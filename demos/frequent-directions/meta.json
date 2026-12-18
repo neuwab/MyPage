@@ -1,0 +1,38 @@
+{
+  "slug": "frequent-directions",
+  "title": "Frequent Directions",
+  "subtitle": "矩阵流式摘要的误差界证明",
+  "summary": "用 d = 3、ℓ = 2 的真实数值例子，逐步演示 Frequent Directions 的插入、SVD、shrink，以及二次型与 trace 的误差界证明。",
+  "category": "algorithms",
+  "tags": [
+    "矩阵 Sketching",
+    "流算法",
+    "SVD",
+    "误差界",
+    "交互证明"
+  ],
+  "keywords": [
+    "FD",
+    "Frequent Directions",
+    "矩阵素描",
+    "矩阵摘要",
+    "Liberty 2013",
+    "协方差误差",
+    "二次型",
+    "trace",
+    "KDD"
+  ],
+  "paper": {
+    "title": "Simple and Deterministic Matrix Sketching",
+    "authors": [
+      "Edo Liberty"
+    ],
+    "year": 2013,
+    "venue": "KDD 2013",
+    "url": ""
+  },
+  "difficulty": "中等",
+  "status": "已整理",
+  "date": "2026-12-17",
+  "featured": true
+}

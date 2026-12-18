@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>演示模板 · 少年游</title>
+<!--
+  TEMPLATE.html — 少年游 · 单页交互演示模板
+
+  使用方法
+  --------
+  1. 复制本文件到 demos/<slug>/index.html（slug 使用小写字母和连字符）
+  2. 在 demos/<slug>/meta.json 填写展品元数据（参考 demos/frequent-directions/meta.json）
+  3. 在项目根目录运行：python scripts/build_catalog.py
+  4. 打开 index.html → 点击展品卡片查看效果
+
+  约定（所有展品保持一致的"外壳"）
+  ---------------------------------
+  - 默认采用「单页长文」：hero → 左侧/顶部目录 → 多个 section 顺序阅读。
+    不要做成整页分步翻页：每步高度不同会让读者点"下一步"时不断跳动。
+  - 单文件、零外部依赖：CSS / JS 全部内联，不引用 CDN（离线与 GitHub Pages 都能打开）
+  - 固定结构：
+      .layout > aside.toc（目录） + main.content（hero + #steps + footer）
+      每个 section.step = .step-head（编号 + 标题） + .state-panel（当前状态） + .step-body（推导 + 提示）
+  - 每个 section 自带自己的状态面板，读者可以上下对照，不存在高度跳动问题
+  - 交互只放在某个 section 内部（例如按钮切换数值），用事件委托 + 局部重渲染，
+    不要在 section 之间切换整页状态
+  - 视觉沿用下方 CSS 变量（浅色 / 深色主题自动适配，阅读器会把主题同步进 data-theme）
+  - 不要在展品里写"返回主页"链接：view.html 阅读器会提供顶部栏和 iframe
+  - 内容数据放在 S 数组：每项 { nav, title, state, body }
+      nav: 目录里的短标签
+      title: 小节标题
+      state: [[标签, 值, 可选色类], ...]；色类可选 ac / ok / warn
+      body(): 返回这一节的 HTML 字符串
+  - 辅助函数：L(...) 公式/推导行，N(...) 提示段，fmt(...) 数字格式化，esc(...) 转义
+  - 矩阵类推导可参考 demos/frequent-directions/index.html 里的 M() 矩阵渲染器
+  - 复制到 demos/ 后，删除页脚的 .template-hint 提示
+-->
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f2f4f7;
+  --panel: #ffffff;
+  --fg: #1d2935;
+  --mut: #64727f;
+  --line: #dbe1e8;
+  --a: #2563a8;
+  --b: #12805f;
+  --e: #c23b55;
+  --mark: #ffe59a;
+  --ac-soft: #e7effa;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 10px 28px rgba(16, 24, 40, 0.06);
+  --sans: "Noto Sans SC", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #10161d;
+    --panel: #1a232d;
+    --fg: #e6ecf3;
+    --mut: #95a3b2;
+    --line: #303c4a;
+    --a: #72aef0;
+    --b: #4cc79f;
+    --e: #f27a8f;
+    --mark: #665516;
+    --ac-soft: #1c3045;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 10px 28px rgba(0, 0, 0, 0.28);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #10161d;
+  --panel: #1a232d;
+  --fg: #e6ecf3;
+  --mut: #95a3b2;
+  --line: #303c4a;
+  --a: #72aef0;
+  --b: #4cc79f;
+  --e: #f27a8f;
+  --mark: #665516;
+  --ac-soft: #1c3045;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.75 var(--sans);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--e);
+  outline-offset: 2px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 16px 56px;
+}
+
+.content {
+  min-width: 0;
+}
+
+.card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+/* ---------- 目录 ---------- */
+.toc {
+  position: sticky;
+  top: 20px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.toc-title {
+  padding: 4px 8px 8px;
+  color: var(--mut);
+  font: 600 11px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.toc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.toc-list a {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  color: var(--mut);
+  font-size: 13px;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.toc-list a span {
+  flex: none;
+  color: var(--mut);
+  font: 600 11px/1 var(--mono);
+}
+
+.toc-list a:hover {
+  background: var(--bg);
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.toc-list a.is-active {
+  background: var(--ac-soft);
+  color: var(--a);
+  font-weight: 600;
+}
+
+.toc-list a.is-active span {
+  color: var(--a);
+}
+
+/* ---------- 顶部说明 ---------- */
+.hero {
+  margin-bottom: 16px;
+}
+
+.eyebrow {
+  margin-bottom: 10px;
+  color: var(--a);
+  font: 600 12px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.hero h1 {
+  margin: 0 0 10px;
+  font-size: clamp(25px, 3.4vw, 34px);
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.lead {
+  margin: 0 0 16px;
+  color: var(--mut);
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--fg);
+  font: 600 12px/1.4 var(--mono);
+}
+
+/* ---------- 步骤 ---------- */
+.step {
+  margin-bottom: 16px;
+  scroll-margin-top: 20px;
+}
+
+.step-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.step-no {
+  flex: none;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: var(--ac-soft);
+  color: var(--a);
+  font: 600 12px/1 var(--mono);
+}
+
+.step-head h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.state-panel {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 28px;
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  text-align: center;
+}
+
+.box small {
+  color: var(--mut);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.box .val {
+  overflow-wrap: anywhere;
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ac { color: var(--a); }
+.ok { color: var(--b); }
+.warn { color: var(--e); }
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 2px;
+  overflow-x: auto;
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.line > * {
+  flex-shrink: 0;
+}
+
+.step-body > .line:first-child {
+  margin-top: 0;
+}
+
+.step-body > .line:last-child {
+  margin-bottom: 0;
+}
+
+.note {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--a);
+  border-radius: 0 8px 8px 0;
+  background: var(--bg);
+  font-size: 15px;
+  line-height: 1.75;
+}
+
+.note code,
+.template-hint code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--fg);
+  font: 12px/1.4 var(--mono);
+}
+
+/* ---------- 交互：局部控件 ---------- */
+.prompt {
+  margin: 0 0 10px;
+  color: var(--mut);
+  font-size: 14px;
+}
+
+.xs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.xs button {
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--fg);
+  font-size: 13px;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.xs button:hover {
+  border-color: var(--mut);
+}
+
+.xs button.pri {
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--panel);
+}
+
+.demo-output {
+  min-height: 32px;
+}
+
+/* ---------- 页脚 ---------- */
+.page-foot {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--mut);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.template-hint {
+  margin: 0;
+}
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 920px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 16px 16px 40px;
+  }
+
+  .toc {
+    position: static;
+    padding: 8px;
+    border-radius: 10px;
+  }
+
+  .toc-title {
+    display: none;
+  }
+
+  .toc-list {
+    flex-direction: row;
+    gap: 4px;
+    padding-bottom: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .toc-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .toc-list a {
+    padding: 6px 9px;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 560px) {
+  .card {
+    padding: 15px;
+  }
+
+  .hero h1 {
+    font-size: 24px;
+  }
+
+  .step-head h2 {
+    font-size: 18px;
+  }
+
+  .state-panel {
+    gap: 10px 16px;
+    padding: 12px;
+  }
+
+  .line {
+    font-size: 13px;
+  }
+
+  .note {
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- 顶部章节导航 ---------- */
+html{scroll-padding-top:74px}
+.topnav{position:sticky;top:10px;z-index:30;display:flex;gap:4px;margin:14px 0 4px;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:999px;box-shadow:var(--shadow);overflow-x:auto;scrollbar-width:none;scrollbar-width:none}
+.topnav::-webkit-scrollbar{display:none}
+.topnav a{flex:none;color:var(--mut);text-decoration:none;white-space:nowrap;padding:5px 11px;border-radius:999px;font-size:13px;line-height:1.5;transition:background .15s,color .15s}
+.topnav a:hover{background:var(--bg);color:var(--fg);text-decoration:none}
+.topnav a.is-active,.topnav a.active{background:var(--fg);color:var(--panel);font-weight:600}
+@media(max-width:760px){.topnav{top:6px;border-radius:12px}.topnav a{padding:5px 9px;font-size:12.5px}}
+
+.layout{display:block;max-width:980px;padding:18px 16px 56px}.content{max-width:none}.toc{display:none}
+</style>
+</head>
+<body>
+<div class="layout">
+  <main class="content">
+    <nav class="topnav" id="toc-links" aria-label="步骤导航"></nav>
+    <header class="card hero">
+      <div class="eyebrow">Interactive Demo · Template</div>
+      <h1>示例：用二分法逼近 √2</h1>
+      <p class="lead">
+        这是 <code>TEMPLATE.html</code> 的可运行示例：所有小节放在同一页顺序阅读，每节自带状态面板与推导。
+        复制本文件到 <code>demos/&lt;slug&gt;/index.html</code>，把下面的 <code>S</code> 数组换成你的算法即可。
+      </p>
+      <div class="hero-meta">
+        <span class="chip">单页长文</span>
+        <span class="chip">状态面板</span>
+        <span class="chip">局部交互</span>
+        <span class="chip">目录联动</span>
+      </div>
+    </header>
+
+    <div id="steps"></div>
+
+    <footer class="page-foot">
+      <!-- 复制到 demos/<slug>/index.html 后，删除下面这行 .template-hint 提示 -->
+      <p class="template-hint">
+        模板说明：复制本文件到 <code>demos/&lt;slug&gt;/index.html</code>，
+        替换 <code>S</code> 数组内容并删除本行提示。
+      </p>
+    </footer>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+
+  const esc = (value) =>
+    String(value == null ? "" : value).replace(/[&<>"']/g, (ch) => {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+    });
+
+  const fmt = (value) =>
+    typeof value === "string" ? value : String(Math.round(value * 1e4) / 1e4).replace("-", "−");
+
+  // 一行推导/公式：纯文本包进 <span>，以 < 开头的内容按 HTML 保留。
+  const L = (...parts) =>
+    `<div class="line">${parts
+      .map((part) => {
+        const text = String(part);
+        return text[0] === "<" ? text : `<span>${text}</span>`;
+      })
+      .join("")}</div>`;
+
+  // 一段提示/解释。
+  const N = (html) => `<p class="note">${html}</p>`;
+
+  // 状态面板：items = [[标签, 值, 可选色类], ...]
+  function renderState(items) {
+    return (items || [])
+      .map(
+        ([label, value, cls]) =>
+          `<div class="box"><small>${esc(label)}</small>` +
+          `<span class="val ${cls || ""}">${esc(fmt(value))}</span></div>`
+      )
+      .join("");
+  }
+
+  // ==================== 在这里替换为你的内容 ====================
+  const S = [
+    {
+      nav: "目标",
+      title: "目标：在 [1, 2] 上找 x² − 2 的零点",
+      state: [
+        ["区间 [lo, hi]", "[1, 2]"],
+        ["中点 m", "—"],
+        ["f(m) = m² − 2", "—"],
+      ],
+      body: () =>
+        L("在 [1, 2] 上找 f(x) = x² − 2 的零点") +
+        L("每轮取中点 m，根据 f(m) 的符号把区间缩小一半") +
+        N(
+          "每个 section 的结构固定：<b>编号 + 标题</b> → <b>状态面板</b> → <b>推导行</b> → <b>提示段</b>。" +
+            "所有小节顺序排在同一页，读者可以自由上下滚动对照。"
+        ),
+    },
+    {
+      nav: "第 1 轮",
+      title: "第 1 轮：m = 1.5，丢掉右半区间",
+      state: [
+        ["区间 [lo, hi]", "[1, 1.5]"],
+        ["中点 m", "1.5"],
+        ["f(m) = m² − 2", "0.25", "ac"],
+      ],
+      body: () =>
+        L("m = (1 + 2) / 2 = 1.5") +
+        L("f(m) = 1.5² − 2 = 0.25 > 0") +
+        L("零点在 m 左侧，令 hi ← m") +
+        N("区间长度从 1 变成 0.5。每一步的数值都在它自己的状态面板里，不需要回头翻页。"),
+    },
+    {
+      nav: "第 2 轮",
+      title: "第 2 轮：m = 1.25，丢掉左半区间",
+      state: [
+        ["区间 [lo, hi]", "[1.25, 1.5]"],
+        ["中点 m", "1.25"],
+        ["f(m) = m² − 2", "−0.4375", "ok"],
+      ],
+      body: () =>
+        L("m = (1 + 1.5) / 2 = 1.25") +
+        L("f(m) = 1.25² − 2 = −0.4375 < 0") +
+        L("零点在 m 右侧，令 lo ← m") +
+        N("色类：<code>ac</code> 主色，<code>ok</code> 绿色，<code>warn</code> 红色，用来强调关键数值。"),
+    },
+    {
+      nav: "第 3 轮",
+      title: "第 3 轮：m = 1.375",
+      state: [
+        ["区间 [lo, hi]", "[1.375, 1.5]"],
+        ["中点 m", "1.375"],
+        ["f(m) = m² − 2", "−0.109375", "ok"],
+      ],
+      body: () =>
+        L("m = (1.25 + 1.5) / 2 = 1.375") +
+        L("f(m) = 1.375² − 2 = −0.109375 < 0") +
+        L("令 lo ← m，区间长度缩到 0.125"),
+    },
+    {
+      nav: "误差界",
+      title: "收尾：误差界",
+      state: [
+        ["区间 [lo, hi]", "[1.375, 1.5]"],
+        ["区间长度", "0.125", "ac"],
+        ["误差上界", "0.0625", "ac"],
+      ],
+      body: () =>
+        `<p class="prompt">切换轮数，看误差上界怎么变化：</p>` +
+        `<div class="xs" id="round-picker" role="group" aria-label="选择迭代轮数"></div>` +
+        `<div class="demo-output" id="round-output" aria-live="polite"></div>` +
+        N(
+          "交互放在单个 section 内部：点击按钮只更新本节里的 <code>#round-picker</code> / <code>#round-output</code>，" +
+            "不切换整页、不改变其他小节高度。收尾步骤留给<b>结论、复杂度、误差界或证明</b>。"
+        ),
+    },
+  ];
+  // ==============================================================
+
+  // ---------- 局部交互示例：切换轮数 ----------
+  const rounds = [
+    { n: 1, interval: "[1, 1.5]", len: "0.5", err: "0.25" },
+    { n: 2, interval: "[1.25, 1.5]", len: "0.25", err: "0.125" },
+    { n: 3, interval: "[1.375, 1.5]", len: "0.125", err: "0.0625" },
+  ];
+  let selectedRound = 2;
+
+  function roundPickerHtml() {
+    return rounds
+      .map(
+        (r, i) =>
+          `<button type="button" class="${i === selectedRound ? "pri" : ""}" ` +
+          `data-round="${i}" aria-pressed="${i === selectedRound}">${r.n} 轮</button>`
+      )
+      .join("");
+  }
+
+  function updateRound() {
+    const picker = $("round-picker");
+    const output = $("round-output");
+    if (!picker || !output) return;
+    const r = rounds[selectedRound];
+    picker.innerHTML = roundPickerHtml();
+    output.innerHTML =
+      L(`轮数 = ${r.n}`) +
+      L(`区间 = ${r.interval}，长度 = ${r.len}`) +
+      L(`√2 的误差上界 = ${r.err}`);
+  }
+
+  function renderAll() {
+    const pad = (i) => String(i + 1).padStart(2, "0");
+
+    const CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳";
+    $("toc-links").innerHTML = S.map(
+      (step, i) => `<a href="#step-${i + 1}">${CIRCLED[i] || pad(i)} ${esc(step.nav)}</a>`
+    ).join("");
+
+    $("steps").innerHTML = S.map(
+      (step, i) =>
+        `<section class="step card" id="step-${i + 1}" aria-labelledby="step-${i + 1}-title">` +
+        `<div class="step-head"><span class="step-no">${pad(i)}</span>` +
+        `<h2 id="step-${i + 1}-title">${esc(step.title)}</h2></div>` +
+        `<div class="state-panel" aria-label="第 ${i + 1} 节的状态">${renderState(step.state)}</div>` +
+        `<div class="step-body">${step.body()}</div>` +
+        `</section>`
+    ).join("");
+
+    updateRound();
+    setupScrollSpy();
+  }
+
+  function setupScrollSpy() {
+    const links = Array.from(document.querySelectorAll("#toc-links a"));
+    if (!links.length) return;
+    const byId = new Map(
+      links.map((link) => [link.getAttribute("href").slice(1), link])
+    );
+
+    const activate = (id) => {
+      links.forEach((link) => {
+        const active = link.getAttribute("href").slice(1) === id;
+        link.classList.toggle("is-active", active);
+        if (active) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
+      });
+    };
+
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const visible = entries
+            .filter((entry) => entry.isIntersecting)
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+          if (visible.length) activate(visible[0].target.id);
+        },
+        { rootMargin: "-12% 0px -70% 0px", threshold: 0 }
+      );
+      byId.forEach((_, id) => {
+        const section = document.getElementById(id);
+        if (section) observer.observe(section);
+      });
+    }
+  }
+
+  $("steps").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-round]");
+    if (!button) return;
+    selectedRound = Number(button.dataset.round);
+    updateRound();
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>

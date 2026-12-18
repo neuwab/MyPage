@@ -1,0 +1,70 @@
+/* 少年游 · 跨页面顶部章节导航 */
+html {
+  scroll-padding-top: 74px;
+}
+
+.topnav {
+  position: sticky;
+  top: 10px;
+  z-index: 30;
+  display: flex;
+  gap: 4px;
+  margin: 14px 0 4px;
+  padding: 5px;
+  background: var(--panel, #fff);
+  border: 1px solid var(--line, #dbe1e8);
+  border-radius: 999px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px rgba(16, 24, 40, 0.07);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.topnav::-webkit-scrollbar {
+  display: none;
+}
+
+.topnav a {
+  flex: none;
+  font-family: var(--sans, system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mut, #64727f);
+  text-decoration: none;
+  white-space: nowrap;
+  padding: 5px 11px;
+  border-radius: 999px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.topnav a:hover {
+  background: var(--bg, #f2f4f7);
+  color: var(--fg, #1d2935);
+  text-decoration: none;
+}
+
+.topnav a.active,
+.topnav a.is-active {
+  background: var(--fg, #1d2935);
+  color: var(--panel, #fff);
+  font-weight: 600;
+}
+
+.topnav a:focus-visible {
+  outline: 2px solid var(--a, #2563a8);
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .topnav {
+    top: 6px;
+    margin: 12px 0 4px;
+    padding: 4px;
+    border-radius: 12px;
+  }
+
+  .topnav a {
+    padding: 5px 9px;
+    font-size: 12.5px;
+  }
+}

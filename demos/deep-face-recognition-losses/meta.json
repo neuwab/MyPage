@@ -1,0 +1,49 @@
+{
+  "slug": "deep-face-recognition-losses",
+  "title": "深度人脸识别：间隔的进化",
+  "subtitle": "从欧氏距离到角度间隔，再到质量自适应",
+  "summary": "沿着 DeepID2、FaceNet、SphereFace、CosFace、ArcFace、Sub-center、MagFace、AdaFace 的脉络，看人脸识别损失如何把间隔从欧氏距离搬到余弦、角度，再交给图像质量决定。",
+  "category": "computer-vision",
+  "tags": [
+    "人脸识别",
+    "度量学习",
+    "角度间隔",
+    "ArcFace",
+    "深度学习",
+    "视觉表征"
+  ],
+  "keywords": [
+    "DeepID2",
+    "FaceNet",
+    "Triplet Loss",
+    "SphereFace",
+    "A-Softmax",
+    "CosFace",
+    "AM-Softmax",
+    "ArcFace",
+    "Sub-center ArcFace",
+    "MagFace",
+    "AdaFace",
+    "margin",
+    "geodesic",
+    "hypersphere",
+    "embedding",
+    "人脸识别损失"
+  ],
+  "paper": {
+    "title": "ArcFace: Additive Angular Margin Loss for Deep Face Recognition",
+    "authors": [
+      "Jiankang Deng",
+      "Jia Guo",
+      "Niannan Xue",
+      "Stefanos Zafeiriou"
+    ],
+    "year": 2019,
+    "venue": "CVPR 2019",
+    "url": "https://arxiv.org/abs/1801.07698"
+  },
+  "difficulty": "中等",
+  "status": "已整理",
+  "date": "2026-12-18",
+  "featured": true
+}

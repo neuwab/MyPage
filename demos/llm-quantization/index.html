@@ -1,0 +1,2212 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>大模型量化：从显存到比特 · 少年游</title>
+<meta name="description" content="从显存计算、Transformer 层解剖、KV Cache、量化流水线，到误差来源、量化实验室与方法时间线，系统理解大模型量化。">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f2f4f7;
+  --panel: #ffffff;
+  --fg: #1d2935;
+  --mut: #64727f;
+  --line: #dbe1e8;
+  --a: #2563a8;
+  --b: #c23b55;
+  --c: #12805f;
+  --d: #8a5cc2;
+  --mark: #ffe59a;
+  --soft: #e7effa;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 10px 28px rgba(16, 24, 40, 0.06);
+  --sans: "Noto Sans SC", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #10161d;
+    --panel: #1a232d;
+    --fg: #e6ecf3;
+    --mut: #95a3b2;
+    --line: #303c4a;
+    --a: #72aef0;
+    --b: #f27a8f;
+    --c: #4cc79f;
+    --d: #b896ea;
+    --mark: #665516;
+    --soft: #1c3045;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 10px 28px rgba(0, 0, 0, 0.28);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #10161d;
+  --panel: #1a232d;
+  --fg: #e6ecf3;
+  --mut: #95a3b2;
+  --line: #303c4a;
+  --a: #72aef0;
+  --b: #f27a8f;
+  --c: #4cc79f;
+  --d: #b896ea;
+  --mark: #665516;
+  --soft: #1c3045;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.8 var(--sans);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: var(--a);
+}
+
+:focus-visible {
+  outline: 2px solid var(--a);
+  outline-offset: 2px;
+}
+
+/* ---------- 整体布局与目录 ---------- */
+.layout {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 16px 56px;
+}
+
+.content {
+  min-width: 0;
+}
+
+.card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.toc {
+  position: sticky;
+  top: 20px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.toc-title {
+  padding: 4px 8px 8px;
+  color: var(--mut);
+  font: 600 11px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.toc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.toc-list a {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  color: var(--mut);
+  font-size: 13px;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.toc-list a span {
+  flex: none;
+  color: var(--mut);
+  font: 600 11px/1 var(--mono);
+}
+
+.toc-list a:hover {
+  background: var(--bg);
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.toc-list a.is-active {
+  background: var(--soft);
+  color: var(--a);
+  font-weight: 600;
+}
+
+.toc-list a.is-active span {
+  color: var(--a);
+}
+
+/* ---------- Hero 与章节 ---------- */
+.hero {
+  margin-bottom: 16px;
+}
+
+.eyebrow {
+  margin-bottom: 10px;
+  color: var(--a);
+  font: 600 12px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.hero h1 {
+  margin: 0 0 10px;
+  font-size: clamp(26px, 3.5vw, 35px);
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.lead {
+  margin: 0 0 16px;
+  color: var(--mut);
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--fg);
+  font: 600 12px/1.4 var(--mono);
+}
+
+.step {
+  margin-bottom: 16px;
+  scroll-margin-top: 20px;
+}
+
+.step-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.step-no {
+  flex: none;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: var(--soft);
+  color: var(--a);
+  font: 600 12px/1 var(--mono);
+}
+
+.step-head h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.note {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--a);
+  border-radius: 0 8px 8px 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.mono {
+  font-family: var(--mono);
+  font-size: 0.92em;
+}
+
+.q {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--a);
+  border-radius: 0 8px 8px 0;
+  background: var(--bg);
+  font-size: 15px;
+}
+
+/* ---------- 01 显存计算器 ---------- */
+.mem-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 14px;
+  margin-top: 4px;
+}
+
+.mem-ctl label {
+  display: block;
+  margin: 8px 0 4px;
+  color: var(--mut);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.btnrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.btnrow button {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 12.5px;
+}
+
+.btnrow button.on {
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--panel);
+}
+
+.mem-out {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.mem-out .big {
+  font: 700 28px/1.2 var(--mono);
+  word-break: break-word;
+}
+
+.mem-out .big.bad { color: var(--b); }
+.mem-out .big.ok { color: var(--c); }
+
+.mem-out .verdict {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.mem-out .verdict.bad { color: var(--b); }
+.mem-out .verdict.ok { color: var(--c); }
+
+.mem-out .row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 3px 0;
+  border-bottom: 1px dashed var(--line);
+  font-size: 13px;
+}
+
+.mem-out .row:last-child { border-bottom: 0; }
+.mem-out .row b { font: 600 12.5px/1.5 var(--mono); }
+
+/* ---------- 02 Transformer 层解剖 ---------- */
+.anat {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.anat-svg {
+  padding: 10px;
+  overflow-x: auto;
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.anat-svg svg {
+  display: block;
+  width: 100%;
+  min-width: 380px;
+  height: auto;
+}
+
+.anat-info {
+  position: sticky;
+  top: 14px;
+  min-height: 320px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.anat-info h3 {
+  margin: 0 0 2px;
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+.anat-info .sub {
+  margin: 0 0 10px;
+  color: var(--mut);
+  font-size: 12.5px;
+}
+
+.pill {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.pill.a { background: color-mix(in srgb, var(--a) 14%, transparent); color: var(--a); }
+.pill.c { background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--c); }
+.pill.d { background: color-mix(in srgb, var(--d) 14%, transparent); color: var(--d); }
+.pill.n { background: var(--line); color: var(--mut); }
+
+.anat-info .row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 3px 0;
+  border-bottom: 1px dashed var(--line);
+  font-size: 13px;
+}
+
+.anat-info .row:last-of-type { border-bottom: 0; }
+.anat-info .row b { font: 600 12.5px/1.5 var(--mono); }
+
+.anat-info .formula-sm {
+  min-height: 34px;
+  margin: 10px 0;
+  padding: 8px 10px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.anat-info .formula-sm math {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+}
+
+.anat-info .formula-sm .raw {
+  color: var(--mut);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.anat-info .desc {
+  margin-top: 8px;
+  color: var(--mut);
+  font-size: 13px;
+  line-height: 1.75;
+}
+
+.quant-bar { margin: 10px 0; }
+
+.quant-bar .qb-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 3px 0;
+  font-size: 12px;
+}
+
+.quant-bar .qb-row .lbl {
+  width: 42px;
+  color: var(--mut);
+  font: 11px/1.4 var(--mono);
+}
+
+.quant-bar .qb-row .bar {
+  flex: 1;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--line);
+}
+
+.quant-bar .qb-row .bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--a);
+  transition: width 0.3s;
+}
+
+.quant-bar .qb-row .val {
+  width: 64px;
+  text-align: right;
+  font: 700 11.5px/1.4 var(--mono);
+}
+
+/* ---------- SVG 通用样式（架构图与实验室图共用） ---------- */
+.dg text {
+  font-family: var(--sans);
+  font-size: 13px;
+  fill: var(--fg);
+}
+
+.dg .sm { font-size: 11px; fill: var(--mut); }
+.dg .b { font-weight: 700; }
+.dg .arr { fill: none; stroke: var(--mut); stroke-width: 1.5; marker-end: url(#arr); }
+.dg .arr.d { stroke: var(--d); marker-end: url(#arrD); }
+.dg .ax { stroke: var(--line); stroke-width: 1; fill: none; }
+.dg .lm { stroke: var(--line); stroke-width: 1.2; fill: none; }
+.dg .dash { fill: none; stroke: var(--d); stroke-width: 1.3; stroke-dasharray: 5 4; }
+.dg .ta { fill: var(--a); }
+.dg .tc { fill: var(--c); }
+.dg .td { fill: var(--d); }
+.dg .fa { fill: var(--a); }
+.dg .fb { fill: var(--b); }
+.dg .fc { fill: var(--c); }
+.dg .fd { fill: var(--d); }
+.dg .ff { fill: var(--a); }
+.dg .la { stroke: var(--a); fill: none; }
+.dg .lb { stroke: var(--b); fill: none; }
+
+.module {
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.module:hover { opacity: 0.82; }
+
+.module.active {
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--a) 40%, transparent));
+}
+
+.module.active rect,
+.module.active circle { stroke-width: 2.8; }
+
+/* ---------- 03 KV Cache ---------- */
+.kv-ctl {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 6px 0 12px;
+  color: var(--mut);
+  font-size: 13px;
+}
+
+.kv-ctl input[type="range"] {
+  flex: 1;
+  min-width: 160px;
+  accent-color: var(--a);
+}
+
+.kv-ctl .val {
+  min-width: 60px;
+  color: var(--fg);
+  font: 700 15px/1.4 var(--mono);
+  text-align: right;
+}
+
+.kv-viz {
+  margin: 10px 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.kv-viz svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.kv-nums {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.kv-nums .card {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg);
+  box-shadow: none;
+}
+
+.kv-nums .card .k {
+  color: var(--mut);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.kv-nums .card .v {
+  margin-top: 2px;
+  font: 700 16px/1.4 var(--mono);
+}
+
+/* ---------- 04 流水线动画 ---------- */
+.pipe-wrap {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.pipe-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pstep {
+  position: relative;
+  flex: 1 1 120px;
+  min-width: 110px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  transition: all 0.3s;
+}
+
+.pstep.on {
+  border-color: var(--a);
+  background: var(--soft);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--a) 18%, transparent);
+}
+
+.pstep.done {
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c) 8%, var(--bg));
+}
+
+.pstep .pn {
+  color: var(--mut);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.pstep .pv {
+  margin-top: 2px;
+  font: 700 15px/1.4 var(--mono);
+  word-break: break-all;
+}
+
+.pstep .pe {
+  margin-top: 2px;
+  color: var(--mut);
+  font: 11px/1.4 var(--mono);
+}
+
+.pstep.on .pv { color: var(--a); }
+
+.pbar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--line);
+}
+
+.pbar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--a);
+  transition: width 0.3s;
+}
+
+.pctrl {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--mut);
+  font-size: 13px;
+}
+
+.pctrl button {
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--fg);
+  font-size: 13px;
+}
+
+.pctrl button.on {
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--panel);
+}
+
+.pctrl button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ---------- 05 实时计算器 ---------- */
+.calcbox {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 10px 0;
+}
+
+.cfield {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.cfield label {
+  display: block;
+  color: var(--mut);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.cfield input,
+.cfield select {
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--fg);
+  font: 14px/1.5 var(--mono);
+}
+
+.cfield .out {
+  margin-top: 4px;
+  font: 700 16px/1.4 var(--mono);
+  word-break: break-all;
+}
+
+.cfield .out.a { color: var(--a); }
+.cfield .out.b { color: var(--b); }
+
+.meter {
+  height: 6px;
+  margin: 3px 0 7px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--line);
+}
+
+.meter i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--c);
+  transition: width 0.25s;
+}
+
+/* ---------- 表格与滑块 ---------- */
+.tblwrap {
+  margin: 10px 0;
+  overflow-x: auto;
+}
+
+table.num {
+  width: 100%;
+  min-width: 640px;
+  overflow: hidden;
+  border-collapse: collapse;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+
+table.num th {
+  padding: 7px 9px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--mut);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+}
+
+table.num td {
+  padding: 6px 9px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+
+table.num th:first-child,
+table.num td:first-child { text-align: left; }
+table.num tr:last-child td { border-bottom: 0; }
+table.num td.hi { color: var(--b); font-weight: 700; }
+table.num td.ok { color: var(--c); font-weight: 700; }
+table.num td.dim { color: var(--mut); }
+
+.slider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  color: var(--mut);
+  font-size: 13px;
+}
+
+.slider input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--a);
+}
+
+.slider output {
+  min-width: 64px;
+  color: var(--fg);
+  font: 12.5px/1.5 var(--mono);
+  text-align: right;
+}
+
+/* ---------- 07 误差分解与 08 实验室 ---------- */
+.lab-card {
+  margin: 0 0 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.lab-card:last-child { margin-bottom: 0; }
+
+.lab-card .yr {
+  color: var(--mut);
+  font: 600 12px/1.4 var(--mono);
+  letter-spacing: 0.04em;
+}
+
+.lab-card h3 {
+  margin: 2px 0 6px;
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+.lab-card > p {
+  margin: 6px 0 10px;
+  color: var(--mut);
+  font-size: 14px;
+}
+
+.lab-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.lab-viz {
+  min-width: 0;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.lab-viz svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.lab-panel { min-width: 0; }
+
+.seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 10px;
+}
+
+.seg button {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--fg);
+  font-size: 12.5px;
+}
+
+.seg button.on {
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--panel);
+}
+
+.readout {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 13px;
+  line-height: 1.85;
+}
+
+.readout .row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 0;
+  border-bottom: 1px dashed var(--line);
+}
+
+.readout .row:last-child { border-bottom: 0; }
+.readout b { font: 600 12.5px/1.5 var(--mono); text-align: right; }
+.readout .nt { margin-top: 6px; color: var(--mut); font-size: 12px; line-height: 1.65; }
+
+/* ---------- 09 方法时间线 ---------- */
+.tl {
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.tl-title {
+  margin-bottom: 8px;
+  color: var(--mut);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.tl-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-left: 4px solid var(--c2, var(--a));
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.tl-era {
+  flex: none;
+  width: 82px;
+  color: var(--c2, var(--a));
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.tl-nodes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.tl-nodes a {
+  padding: 4px 10px;
+  border: 1.5px solid var(--c2, var(--a));
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--fg);
+  font-size: 13px;
+  line-height: 1.5;
+  text-decoration: none;
+}
+
+.tl-nodes a:hover { background: var(--mark); }
+.tl-nodes a i { font-style: normal; opacity: 0.65; margin-left: 3px; font-size: 11px; }
+.tl-arrow { color: var(--mut); font-size: 12px; }
+.tl-note { margin: 8px 2px 0; color: var(--mut); font-size: 12.5px; }
+
+.lineage {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-left: 7px;
+  border-left: 2px solid var(--line);
+  padding-left: 22px;
+}
+
+.lineage article {
+  position: relative;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  scroll-margin-top: 20px;
+}
+
+.lineage article::before {
+  content: "";
+  position: absolute;
+  left: -30px;
+  top: 20px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--panel);
+  border-radius: 50%;
+  background: var(--c2, var(--a));
+}
+
+.lineage .yr {
+  color: var(--c2, var(--a));
+  font: 600 13px/1.4 var(--mono);
+}
+
+.lineage h3 {
+  margin: 2px 0 8px;
+  font-size: 18px;
+  line-height: 1.45;
+}
+
+.lineage .who {
+  margin: 0 0 8px;
+  color: var(--mut);
+  font-size: 13px;
+}
+
+.lineage p {
+  margin: 8px 0;
+  font-size: 14.5px;
+}
+
+.lineage .next {
+  margin: 10px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  color: var(--mut);
+  font-size: 13.5px;
+}
+
+.lineage .next b { color: var(--b); }
+
+.m {
+  padding: 6px 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 15px;
+}
+
+.m math {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+}
+
+/* ---------- 10 方法总结 ---------- */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 12px;
+}
+
+.tabs button {
+  padding: 5px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 13px;
+}
+
+.tabs button.on {
+  border-color: var(--a);
+  background: var(--a);
+  color: #fff;
+}
+
+.method-panel {
+  min-height: 150px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.method-panel h3 {
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+
+.method-panel .where {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--a);
+  font-size: 12px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.method-panel .formula {
+  margin: 8px 0;
+  padding: 8px 10px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  font-family: var(--mono);
+  font-size: 13.5px;
+}
+
+.method-panel p {
+  margin: 6px 0;
+  color: var(--mut);
+  font-size: 14px;
+}
+
+.page-foot {
+  margin-top: 4px;
+  padding: 18px 2px 0;
+  color: var(--mut);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+#deploy table.num th,
+#deploy table.num td { text-align: left; }
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 920px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 16px 16px 40px;
+  }
+
+  .toc {
+    position: static;
+    padding: 8px;
+    border-radius: 10px;
+  }
+
+  .toc-title { display: none; }
+
+  .toc-list {
+    flex-direction: row;
+    gap: 4px;
+    padding-bottom: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .toc-list::-webkit-scrollbar { display: none; }
+  .toc-list a { padding: 6px 9px; white-space: nowrap; }
+}
+
+@media (max-width: 800px) {
+  .mem-grid,
+  .anat,
+  .lab-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .anat-info {
+    position: static;
+    min-height: 0;
+  }
+
+  .card { padding: 15px; }
+  .hero h1 { font-size: 24px; }
+  .step-head h2 { font-size: 18px; }
+  .tl-era { width: 100%; }
+  .lineage { padding-left: 18px; }
+  .lineage article::before { left: -26px; }
+}
+
+@media (max-width: 560px) {
+  .h1,
+  .hero h1 { font-size: 22px; }
+  .step-head h2 { font-size: 17px; }
+  .lab-card { padding: 13px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+</style>
+<link rel="stylesheet" href="../../assets/topnav.css?v=3">
+<style>.layout{display:block;max-width:1020px;padding:18px 16px 56px}.content{max-width:960px;margin:0 auto}.toc{display:none}</style>
+</head>
+<body>
+
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="var(--mut)"/></marker>
+<marker id="arrD" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="var(--d)"/></marker>
+</defs></svg>
+
+<div class="layout">
+<main class="content">
+<nav class="topnav" id="topnav" aria-label="章节导航"></nav>
+<header class="card hero">
+<div class="eyebrow">Interactive Notes · LLM Quantization</div>
+<h1>大模型量化：从显存到比特</h1>
+<p class="lead">先算显存，再拆开一层 Transformer 看每个模块被量化成什么；然后看一个浮点数怎样变成整数、误差从哪里来，以及从 DoReFa 到 BitNet 的量化方法演进。</p>
+<div class="hero-meta">
+<span class="chip">Llama-2-7B</span>
+<span class="chip">显存 / KV Cache</span>
+<span class="chip">INT8 / INT4</span>
+<span class="chip">误差实验室</span>
+</div>
+</header>
+
+<!-- ===== 01 显存计算器 ===== -->
+<section class="step card" id="memory" data-nav="显存计算">
+<div class="step-head"><span class="step-no">01</span><h2>为什么非量化不可：算一下显存</h2></div>
+<div class="mem-grid">
+<div class="mem-ctl">
+<label>模型</label>
+<div class="btnrow" id="m-model"><button type="button" data-m="7B" class="on">7B</button><button type="button" data-m="13B">13B</button><button type="button" data-m="70B">70B</button></div>
+<label>权重精度</label>
+<div class="btnrow" id="m-bits"><button type="button" data-b="FP16" class="on">FP16</button><button type="button" data-b="INT8">INT8</button><button type="button" data-b="INT4">INT4</button></div>
+<label>卡数（每卡 80GB）</label>
+<div class="btnrow" id="m-gpu"><button type="button" data-g="1" class="on">1</button><button type="button" data-g="2">2</button><button type="button" data-g="4">4</button></div>
+</div>
+<div class="mem-out">
+<div class="big" id="mem-big">—</div>
+<div class="verdict" id="mem-verdict"></div>
+<div class="row"><span>权重 W</span><b id="mem-w">—</b></div>
+<div class="row"><span>KV Cache (4K, batch=1)</span><b id="mem-kv">—</b></div>
+<div class="row"><span>总需求</span><b id="mem-tot">—</b></div>
+<div class="row"><span>单卡需求</span><b id="mem-per">—</b></div>
+</div>
+</div>
+<p class="note" id="mem-note"></p>
+</section>
+
+<!-- ===== 02 Transformer 架构图 + 量化 ===== -->
+<section class="step card" id="anatomy" data-nav="层解剖">
+<div class="step-head"><span class="step-no">02</span><h2>一层 Transformer：点击任意模块看量化</h2></div>
+<div class="anat">
+<div class="anat-svg">
+<svg class="dg" id="tf-svg" viewBox="0 0 700 840" role="img" aria-label="Llama-2-7B 一层 Transformer 完整结构，可点击模块查看量化详情">
+<defs>
+<linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--a)" stop-opacity=".14"/><stop offset="100%" stop-color="var(--a)" stop-opacity=".04"/></linearGradient>
+<linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--c)" stop-opacity=".14"/><stop offset="100%" stop-color="var(--c)" stop-opacity=".04"/></linearGradient>
+<linearGradient id="gk" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--d)" stop-opacity=".16"/><stop offset="100%" stop-color="var(--d)" stop-opacity=".05"/></linearGradient>
+<linearGradient id="gn" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--line)" stop-opacity=".5"/><stop offset="100%" stop-color="var(--line)" stop-opacity=".15"/></linearGradient>
+</defs>
+
+<g class="module" data-module="input">
+<rect x="170" y="8" width="200" height="36" rx="9" fill="url(#ga)" stroke="var(--c)" stroke-width="1.5"/>
+<text x="270" y="24" text-anchor="middle" class="b">Input X</text>
+<text x="270" y="37" text-anchor="middle" class="sm">(B, S, 4096)</text>
+</g>
+<path class="arr" d="M270 44 V60"/>
+
+<g class="module" data-module="rmsnorm">
+<rect x="190" y="60" width="160" height="32" rx="9" fill="url(#gn)" stroke="var(--line)" stroke-width="1.5"/>
+<text x="270" y="80" text-anchor="middle" class="b">RMSNorm</text>
+</g>
+<path class="arr" d="M270 92 V108"/>
+
+<line x1="105" y1="108" x2="365" y2="108" class="ax"/>
+<path class="arr" d="M105 108 V122"/>
+<path class="arr" d="M235 108 V122"/>
+<path class="arr" d="M365 108 V122"/>
+
+<g class="module" data-module="qkv">
+<rect x="50" y="122" width="110" height="52" rx="9" fill="url(#gw)" stroke="var(--a)" stroke-width="1.5"/>
+<text x="105" y="142" text-anchor="middle" class="b">q_proj</text>
+<text x="105" y="156" text-anchor="middle" class="sm">4096×4096</text>
+<text x="105" y="169" text-anchor="middle" class="sm ta">16.8M</text>
+<rect x="180" y="122" width="110" height="52" rx="9" fill="url(#gw)" stroke="var(--a)" stroke-width="1.5"/>
+<text x="235" y="142" text-anchor="middle" class="b">k_proj</text>
+<text x="235" y="156" text-anchor="middle" class="sm">4096×4096</text>
+<text x="235" y="169" text-anchor="middle" class="sm ta">16.8M</text>
+<rect x="310" y="122" width="110" height="52" rx="9" fill="url(#gw)" stroke="var(--a)" stroke-width="1.5"/>
+<text x="365" y="142" text-anchor="middle" class="b">v_proj</text>
+<text x="365" y="156" text-anchor="middle" class="sm">4096×4096</text>
+<text x="365" y="169" text-anchor="middle" class="sm ta">16.8M</text>
+</g>
+<path class="arr" d="M105 174 V190"/>
+<path class="arr" d="M235 174 V190"/>
+<path class="arr" d="M365 174 V190"/>
+
+<g class="module" data-module="qkvout">
+<rect x="65" y="190" width="80" height="28" rx="7" fill="url(#ga)" stroke="var(--c)" stroke-width="1.4"/>
+<text x="105" y="209" text-anchor="middle" class="b">Q</text>
+<rect x="195" y="190" width="80" height="28" rx="7" fill="url(#ga)" stroke="var(--c)" stroke-width="1.4"/>
+<text x="235" y="209" text-anchor="middle" class="b">K</text>
+<rect x="325" y="190" width="80" height="28" rx="7" fill="url(#ga)" stroke="var(--c)" stroke-width="1.4"/>
+<text x="365" y="209" text-anchor="middle" class="b">V</text>
+</g>
+
+<path class="arr" d="M105 218 V280 H180 V300"/>
+<path class="arr" d="M235 218 V280 H245 V300"/>
+<path class="arr" d="M365 218 V280 H320 V300"/>
+<path class="dash" d="M300 230 V260 H550 V300"/>
+<text x="316" y="252" class="sm td">K, V →</text>
+
+<g class="module" data-module="kvcache">
+<rect x="420" y="300" width="260" height="90" rx="10" fill="url(#gk)" stroke="var(--d)" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="550" y="322" text-anchor="middle" class="b">KV Cache</text>
+<text x="550" y="338" text-anchor="middle" class="sm">(B, 32, S, 128) × 2</text>
+<text x="550" y="354" text-anchor="middle" class="sm td">每 token 512 KB</text>
+<text x="550" y="370" text-anchor="middle" class="sm td">INT8 / INT4</text>
+</g>
+<path class="arr d" d="M420 325 H380"/>
+
+<g class="module" data-module="attn">
+<rect x="120" y="300" width="260" height="50" rx="10" fill="url(#ga)" stroke="var(--c)" stroke-width="1.5"/>
+<text x="250" y="320" text-anchor="middle" class="b">Attention</text>
+<text x="250" y="336" text-anchor="middle" class="sm">softmax(QKᵀ/√128)·V</text>
+</g>
+<path class="arr" d="M250 350 V366"/>
+
+<g class="module" data-module="oproj">
+<rect x="150" y="366" width="200" height="44" rx="9" fill="url(#gw)" stroke="var(--a)" stroke-width="1.5"/>
+<text x="250" y="386" text-anchor="middle" class="b">o_proj</text>
+<text x="250" y="400" text-anchor="middle" class="sm">4096×4096 · 16.8M</text>
+</g>
+<path class="arr" d="M250 410 V436"/>
+
+<g class="module" data-module="res1">
+<circle cx="250" cy="452" r="16" fill="url(#gn)" stroke="var(--line)" stroke-width="1.5"/>
+<text x="250" y="458" text-anchor="middle" class="b">+</text>
+</g>
+<path d="M170 26 H20 V452 H234" fill="none" stroke="var(--mut)" stroke-width="1.3" stroke-dasharray="5 4" opacity=".45"/>
+<text x="34" y="240" class="sm" opacity=".6" transform="rotate(-90 34 240)">残差 X</text>
+
+<path class="arr" d="M250 468 V486"/>
+<g class="module" data-module="rmsnorm2">
+<rect x="170" y="486" width="160" height="32" rx="9" fill="url(#gn)" stroke="var(--line)" stroke-width="1.5"/>
+<text x="250" y="506" text-anchor="middle" class="b">RMSNorm</text>
+</g>
+<path class="arr" d="M250 518 V534"/>
+
+<line x1="175" y1="534" x2="325" y2="534" class="ax"/>
+<path class="arr" d="M175 534 V548"/>
+<path class="arr" d="M325 534 V548"/>
+
+<g class="module" data-module="ffn">
+<rect x="120" y="548" width="110" height="52" rx="9" fill="url(#gw)" stroke="var(--a)" stroke-width="1.5"/>
+<text x="175" y="568" text-anchor="middle" class="b">gate_proj</text>
+<text x="175" y="582" text-anchor="middle" class="sm">11008×4096</text>
+<text x="175" y="595" text-anchor="middle" class="sm ta">45.1M</text>
+<rect x="270" y="548" width="110" height="52" rx="9" fill="url(#gw)" stroke="var(--a)" stroke-width="1.5"/>
+<text x="325" y="568" text-anchor="middle" class="b">up_proj</text>
+<text x="325" y="582" text-anchor="middle" class="sm">11008×4096</text>
+<text x="325" y="595" text-anchor="middle" class="sm ta">45.1M</text>
+</g>
+<path class="arr" d="M175 600 V616"/>
+<path class="arr" d="M325 600 V616"/>
+
+<g class="module" data-module="silu">
+<rect x="160" y="616" width="180" height="40" rx="9" fill="url(#ga)" stroke="var(--c)" stroke-width="1.5"/>
+<text x="250" y="634" text-anchor="middle" class="b">SiLU(gate) ⊙ up</text>
+<text x="250" y="648" text-anchor="middle" class="sm">(B, S, 11008)</text>
+</g>
+<path class="arr" d="M250 656 V672"/>
+
+<g class="module" data-module="down">
+<rect x="150" y="672" width="200" height="44" rx="9" fill="url(#gw)" stroke="var(--a)" stroke-width="1.5"/>
+<text x="250" y="692" text-anchor="middle" class="b">down_proj</text>
+<text x="250" y="706" text-anchor="middle" class="sm">4096×11008 · 45.1M</text>
+</g>
+<path class="arr" d="M250 716 V736"/>
+
+<g class="module" data-module="res2">
+<circle cx="250" cy="752" r="16" fill="url(#gn)" stroke="var(--line)" stroke-width="1.5"/>
+<text x="250" y="758" text-anchor="middle" class="b">+</text>
+</g>
+<path d="M250 478 H60 V752 H234" fill="none" stroke="var(--mut)" stroke-width="1.3" stroke-dasharray="5 4" opacity=".45"/>
+<text x="74" y="650" class="sm" opacity=".6" transform="rotate(-90 74 650)">残差 X″</text>
+
+<path class="arr" d="M250 768 V784"/>
+<g class="module" data-module="output">
+<rect x="150" y="784" width="200" height="36" rx="9" fill="url(#ga)" stroke="var(--c)" stroke-width="1.5"/>
+<text x="250" y="800" text-anchor="middle" class="b">Output</text>
+<text x="250" y="813" text-anchor="middle" class="sm">(B, S, 4096)</text>
+</g>
+</svg>
+</div>
+<div class="anat-info" id="anat-info">
+<h3>点击左侧任意模块</h3>
+<p class="sub">看它的量化方式、显存对比和公式。</p>
+<p class="desc">颜色：<b style="color:var(--a)">蓝</b> = 权重矩阵，<b style="color:var(--c)">绿</b> = 激活，<b style="color:var(--d)">紫虚线</b> = KV Cache，<b style="color:var(--mut)">灰</b> = 不量化。</p>
+</div>
+</div>
+<p class="note">一层权重约 202M 参数：FFN 135M + attention 67M + norm 少量。32 层约 6.5B，加 embedding 和 lm_head 就是 7B。FFN 是量化最大收益点，KV Cache 只和 attention 有关。</p>
+</section>
+
+<!-- ===== 03 KV Cache ===== -->
+<section class="step card" id="kvcache" data-nav="KV Cache">
+<div class="step-head"><span class="step-no">03</span><h2>KV Cache：每生成一个 token，显存涨多少</h2></div>
+<div class="kv-ctl">
+<label for="kv-s">已生成 token 数 S</label>
+<input type="range" id="kv-s" min="1" max="8192" step="64" value="1024">
+<span class="val" id="kv-s-out">1024</span>
+</div>
+<div class="kv-viz" id="kv-viz"></div>
+<div class="kv-nums" id="kv-nums"></div>
+<p class="note">每 token 的 KV Cache = 2 × 32 层 × 32 头 × 128 维 × 2 字节 = <b>512 KB</b>（FP16，Llama-2-7B）。4K 上下文约 2.1 GB；batch=16 时约 33 GB。量化到 INT8 省一半，INT4 省 3/4。</p>
+</section>
+
+<!-- ===== 04 量化流水线 ===== -->
+<section class="step card" id="pipeline" data-nav="量化流水线">
+<div class="step-head"><span class="step-no">04</span><h2>一个权重怎样变成整数：q_proj 里的一个元素</h2></div>
+<p class="note">量化的是 q_proj 矩阵（4096×4096，FP32 约 64MB）里的一个元素 <span class="mono">w = 0.47</span>。max|W| = 0.91，INT8 对称量化步长 <span class="mono">s = 0.91/127 = 0.0071654</span>。</p>
+<div class="pipe-wrap">
+<div class="pipe-steps" id="psteps"></div>
+<div class="pbar"><i id="pbarfill"></i></div>
+<div class="pctrl">
+<button type="button" id="p-prev" disabled>← 上一步</button>
+<button type="button" id="p-next">下一步 →</button>
+<button type="button" id="p-play" class="on">▶ 自动播放</button>
+<button type="button" id="p-reset">↺ 重置</button>
+<span id="p-progress">0 / 5</span>
+</div>
+</div>
+<p class="note" id="p-explain"></p>
+</section>
+
+<!-- ===== 05 实时计算器 ===== -->
+<section class="step card" id="calculator" data-nav="实时计算器">
+<div class="step-head"><span class="step-no">05</span><h2>实时计算器：随便填，立刻算</h2></div>
+<p>改任意一个格子，输出实时重算。试试 <span class="mono">x = −0.91</span>、把比特调到 4，或把 <span class="mono">z</span> 调到 10。</p>
+<div class="calcbox">
+<div class="cfield"><label for="c-x">x（浮点输入）</label><input type="number" id="c-x" value="0.47" step="0.01"></div>
+<div class="cfield"><label for="c-s">s（步长）</label><input type="number" id="c-s" value="0.0071654" step="0.0001"></div>
+<div class="cfield"><label for="c-z">z（零点）</label><input type="number" id="c-z" value="0" step="1"></div>
+<div class="cfield"><label for="c-b">b（比特）</label>
+<select id="c-b"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="8" selected>8</option></select></div>
+</div>
+<div class="calcbox">
+<div class="cfield"><label>q = clamp(round(x/s)+z)</label><div class="out a" id="o-q">—</div></div>
+<div class="cfield"><label>x̂ = s·(q−z)</label><div class="out a" id="o-xhat">—</div></div>
+<div class="cfield"><label>e = x − x̂</label><div class="out b" id="o-e">—</div></div>
+<div class="cfield"><label>相对误差 |e| / |x|</label><div class="out b" id="o-re">—</div></div>
+</div>
+<div class="meter"><i id="c-meter"></i></div>
+<p class="note" id="c-note"></p>
+</section>
+
+<!-- ===== 06 动态手算表 ===== -->
+<section class="step card" id="handtable" data-nav="手算表">
+<div class="step-head"><span class="step-no">06</span><h2>动态手算表：拖 s，整张表实时重算</h2></div>
+<p>固定 8 个权重，拖步长滑块，每一行的 <span class="mono">w/s</span>、<span class="mono">q</span>、<span class="mono">x̂</span>、<span class="mono">e</span> 和平均 MSE 都会实时更新。</p>
+<label class="slider" for="t-s">步长 s<input type="range" id="t-s" min="0.004" max="0.02" step="0.0001" value="0.0071654"><output id="t-s-out">0.0071654</output></label>
+<div class="tblwrap"><table class="num" id="t-table"></table></div>
+<p class="note" id="t-note"></p>
+</section>
+
+<!-- ===== 07 误差分解 ===== -->
+<section class="step card" id="errors" data-nav="误差分解">
+<div class="step-head"><span class="step-no">07</span><h2>误差从哪来：三种误差的动态分解</h2></div>
+<p>把 30 个小值（[−1, 1] 均匀）加 1 个离群值 10 组成激活向量。拖下面两个滑块，实时看<b>舍入误差、截断误差、步长误差</b>怎样随比特数和离群值大小变化。</p>
+<label class="slider" for="e-bits">比特数 b<input type="range" id="e-bits" min="2" max="8" step="1" value="8"><output id="e-bits-out">8</output></label>
+<label class="slider" for="e-outlier">离群值大小<input type="range" id="e-outlier" min="1" max="20" step="0.5" value="10"><output id="e-outlier-out">10.0</output></label>
+<div class="lab-grid">
+<div class="lab-viz" id="err-svg"></div>
+<div class="lab-panel"><div class="readout" id="err-read"></div></div>
+</div>
+<p class="note">三条误差的定义：<b>舍入误差</b>来自 round（|e| ≤ s/2）；<b>截断误差</b>来自 clamp（离群值被压回边界）；<b>步长误差</b>是格点代表一个区间的方差。离群值越大，步长被撑得越大，小值的舍入误差就越大。</p>
+</section>
+
+<!-- ===== 08 三个实验室 ===== -->
+<section class="step card" id="labs" data-nav="量化实验室">
+<div class="step-head"><span class="step-no">08</span><h2>三个动手实验室</h2></div>
+
+<div class="lab-card" id="lab-round">
+<div class="yr">动手实验室 · 01</div>
+<h3>舍入实验室：RTN vs 自适应舍入</h3>
+<p>拖动「舍入敏感度」，实时看每个权重是否改选方向，以及 Σe² 的变化。</p>
+<div class="lab-grid">
+<div class="lab-viz" id="round-svg"></div>
+<div class="lab-panel">
+<label class="slider" for="round-sens">舍入敏感度<input type="range" id="round-sens" min="0" max="1" step="0.01" value="0.3"><output id="round-sens-out">0.30</output></label>
+<div class="readout" id="round-read"></div>
+</div>
+</div>
+</div>
+
+<div class="lab-card" id="lab-outlier">
+<div class="yr">动手实验室 · 02</div>
+<h3>离群值实验室：SmoothQuant 的 α 怎么选？</h3>
+<p>激活里有一个巨大离群值。拖动 α，把量化难度从激活迁到权重，实时看两边的量化误差和总误差。</p>
+<div class="lab-grid">
+<div class="lab-viz" id="outlier-svg"></div>
+<div class="lab-panel">
+<label class="slider" for="outlier-alpha">缩放因子 α<input type="range" id="outlier-alpha" min="0.1" max="3" step="0.01" value="1"><output id="outlier-alpha-out">1.00</output></label>
+<div class="readout" id="outlier-read"></div>
+</div>
+</div>
+</div>
+
+<div class="lab-card" id="lab-bit">
+<div class="yr">动手实验室 · 03</div>
+<h3>比特宽度实验室：2 bit 到 8 bit 的网格</h3>
+<p>切换比特数，实时看网格密度、步长和 MSE。</p>
+<div class="lab-grid">
+<div class="lab-viz" id="bit-svg"></div>
+<div class="lab-panel">
+<div class="seg" id="bit-seg">
+<button type="button" data-bit="2">2 bit</button>
+<button type="button" data-bit="3">3 bit</button>
+<button type="button" data-bit="4" class="on">4 bit</button>
+<button type="button" data-bit="8">8 bit</button>
+</div>
+<div class="readout" id="bit-read"></div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- ===== 09 方法时间线 ===== -->
+<section class="step card" id="lineage" data-nav="方法时间线">
+<div class="step-head"><span class="step-no">09</span><h2>量化方法时间线：从可训练性到极低比特</h2></div>
+<nav class="tl" aria-label="发展时间线">
+<div class="tl-title">一条主线，三次跃迁</div>
+<div class="tl-row" style="--c2:var(--c)">
+<span class="tl-era">可训练性</span>
+<div class="tl-nodes">
+<a href="#dorefa">DoReFa<i>2016</i></a><span class="tl-arrow">→</span>
+<a href="#twn">TWN<i>2016</i></a><span class="tl-arrow">→</span>
+<a href="#pact">PACT<i>2018</i></a><span class="tl-arrow">→</span>
+<a href="#lsq">LSQ<i>2019</i></a>
+</div>
+</div>
+<div class="tl-row" style="--c2:var(--a)">
+<span class="tl-era">智能舍入</span>
+<div class="tl-nodes">
+<a href="#adar">AdaRound<i>2020</i></a><span class="tl-arrow">→</span>
+<a href="#gptq">GPTQ<i>2022</i></a><span class="tl-arrow">→</span>
+<a href="#smooth">SmoothQuant<i>2022</i></a><span class="tl-arrow">→</span>
+<a href="#awq">AWQ<i>2023</i></a><span class="tl-arrow">→</span>
+<a href="#lab-round">舍入实验室</a>
+</div>
+</div>
+<div class="tl-row" style="--c2:var(--d)">
+<span class="tl-era">极低比特</span>
+<div class="tl-nodes">
+<a href="#qbert">Q-BERT<i>2020</i></a><span class="tl-arrow">→</span>
+<a href="#bitnet">BitNet<i>2024</i></a><span class="tl-arrow">→</span>
+<a href="#lab-outlier">离群值实验室</a>
+</div>
+</div>
+<p class="tl-note">点击任意节点跳到对应章节或实验室。</p>
+</nav>
+<div class="lineage">
+<article id="dorefa" style="--c2:var(--c)">
+<div class="yr">起点 · ICLR 2016</div><h3>DoReFa-Net：把权重、激活、梯度一起量化</h3>
+<p class="who">Zhou et al.（中科院）</p>
+<p>第一个系统性地同时量化<b>权重、激活和梯度</b>的工作。用 STE 让梯度穿过 round，用 tanh / clip 约束范围，证明 1-bit 权重 + 2-bit 激活仍可训练。</p>
+<div class="m">q_w=2\cdot\mathrm{quantize}_k\Big(\frac{\tanh(w)+1}{2}\Big)-1,\qquad q_a=\mathrm{quantize}_k(a)</div>
+<p class="next"><b>遗留问题：</b>统一比特数不够灵活，权重和激活的敏感度不同。</p>
+</article>
+
+<article id="twn" style="--c2:var(--c)">
+<div class="yr">极低比特 · 2016</div><h3>TWN：三值权重 {−1, 0, +1}</h3>
+<p class="who">Li, Liu, Wang et al.</p>
+<p>每个权重约束为 +1、0、−1 乘以缩放因子 α。「0」状态不参与乘法，直接省算力。</p>
+<div class="m">w\approx\alpha\,t,\qquad t\in\{-1,0,1\},\qquad \alpha=\frac{\sum |w_i|}{n},\qquad \Delta=0.75\alpha</div>
+<p class="next"><b>遗留问题：</b>激活裁剪阈值还是手工设定。</p>
+</article>
+
+<article id="pact" style="--c2:var(--c)">
+<div class="yr">可学习裁剪 · 2018</div><h3>PACT：让激活的裁剪阈值自己学</h3>
+<p class="who">Choi et al.</p>
+<p>激活量化前要 clip 到 [0, α]，α 太小学不全、太大浪费动态范围。PACT 把 α 设为可学习参数，加正则项防止无限增大。</p>
+<div class="m">\alpha\in\mathbb R_+,\qquad y=\mathrm{clip}(x,0,\alpha),\qquad \mathcal L=\mathcal L_{\text{task}}+\lambda\sum_l \mathrm{ReLU}(-\alpha_l)</div>
+<p class="next"><b>遗留问题：</b>裁剪阈值学了，但量化步长 s 还是固定的。</p>
+</article>
+
+<article id="lsq" style="--c2:var(--c)">
+<div class="yr">可学习步长 · ICLR 2020</div><h3>LSQ：把步长变成可学习变量</h3>
+<p class="who">Esser, McKinstry, Bablani, Appuswamy, Modha（IBM）</p>
+<p>每层量化步长 s 是网络参数，和权重端到端训练；再加梯度缩放 g 平衡 s 和 w 的梯度尺度。</p>
+<div class="m">q=\mathrm{round}\big(\mathrm{clamp}(w/s,\ Q_{\min},\ Q_{\max})\big),\qquad \hat w=s\,q,\qquad g=\frac{1}{\sqrt{N\,Q_{\min}Q_{\max}}}</div>
+<p class="next"><b>遗留问题：</b>这是 QAT，需要重新训练。预训练模型直接量化，舍入方向还能更聪明吗？</p>
+</article>
+
+<article id="adar" style="--c2:var(--a)">
+<div class="yr">智能舍入 · ICLR 2020</div><h3>AdaRound：舍入不是最近，而是任务最优</h3>
+<p class="who">Nagel, Amjad, van Baalen, Louizos, Blankevoort（高通）</p>
+<p>「round 到最近」并非任务最优。给每个权重软舍入变量 h∈[0,1]，用二阶泰勒近似量化扰动，退火让 h 收敛到 0/1。</p>
+<div class="m">\hat w_i=\lfloor w_i/\Delta\rfloor\Delta+h_i\Delta,\qquad \min_h\ \|Wx-\hat Wx\|^2+\lambda\sum_i h_i(1-h_i)</div>
+<p class="next"><b>遗留问题：</b>逐层二阶优化太慢，百亿模型撑不住。</p>
+</article>
+
+<article id="gptq" style="--c2:var(--a)">
+<div class="yr">二阶补偿 · ICLR 2023</div><h3>GPTQ：逐列量化 + 逆 Hessian 补偿</h3>
+<p class="who">Frantar, Ashkboos, Hoefler, Alistarh</p>
+<p>逐层量化写成 Hessian 加权重构误差最小化。量化第 j 列时用逆 Hessian 补偿此前列引入的误差。</p>
+<div class="m">\min_{\hat W}\ \|WX-\hat WX\|^2,\qquad H=2XX^\top,\qquad \delta_{j}=-\frac{w_j-\hat w_j}{[H^{-1}]_{jj}}\,H^{-1}_{:,j}</div>
+<p class="next"><b>遗留问题：</b>只量化权重，激活还是浮点；激活离群值让 INT8 爆炸。</p>
+</article>
+
+<article id="smooth" style="--c2:var(--b)">
+<div class="yr">离群值迁移 · ICML 2023</div><h3>SmoothQuant：把激活的量化难度迁到权重</h3>
+<p class="who">Xiao, Lin, Seznec, Wu, Demouth, Han（MIT / NVIDIA）</p>
+<p>激活有少数巨大离群点，直接 INT8 挤占动态范围。用一个数学精确等价的逐通道缩放，把难度迁到权重。</p>
+<div class="m">X' = X/\alpha,\qquad W' = W\alpha,\qquad X'W' = XW,\qquad \alpha_j=\frac{\max|X_j|^\beta}{\max|W_j|^{1-\beta}}</div>
+<p class="next"><b>遗留问题：</b>α 是手工公式选的，没考虑显著性。</p>
+</article>
+
+<article id="awq" style="--c2:var(--b)">
+<div class="yr">激活感知 · MLSys 2024 最佳论文</div><h3>AWQ：只保护最显著的 1% 通道</h3>
+<p class="who">Lin, Tang, Tang, Yang, Chen, Wang, Han（MIT / 上交）</p>
+<p>权重中只有约 top 1% 通道（对应激活大的通道）对量化敏感。只对这些显著通道做逐通道缩放，不做反向传播。</p>
+<div class="m">W'_{:,j}=W_{:,j}\cdot s_j,\qquad s_j=\Big(\frac{\max|X_j|}{\max|W_j|}\Big)^{\gamma},\qquad \gamma\in[0,1]</div>
+<p class="next"><b>收束：</b>PTQ 线已经把「不重新训练也能低比特」做到极致。再往下压（2 bit / 1 bit），PTQ 不够。</p>
+</article>
+
+<article id="qbert" style="--c2:var(--d)">
+<div class="yr">Transformer 量化 · ICLR 2020</div><h3>Q-BERT：Hessian 敏感度 + 混合精度</h3>
+<p class="who">Shen, Dong, Ye, Ma, Gholami, Mahoney, Keutzer</p>
+<p>用 Hessian 做层敏感度分析，给不同层分配不同比特数。BERT 上 2 bit 权重、13× 参数压缩、精度退化 &lt;2.3%。</p>
+<div class="m">\text{bitwidth}_l\ \propto\ \mathrm{trace}\big(H_l\big),\qquad H_l=\mathbb E\Big[\frac{\partial^2\mathcal L}{\partial W_l^2}\Big]</div>
+<p class="next"><b>遗留问题：</b>最低还是 2 bit，能不能压到 1.58？</p>
+</article>
+
+<article id="bitnet" style="--c2:var(--d)">
+<div class="yr">极限探索 · 2024</div><h3>BitNet：1.58 比特的三值权重</h3>
+<p class="who">Ma, Wang, Lv, Yang et al.（微软 / 中科院）</p>
+<p>权重压到 {−1, 0, +1}，熵 log₂3 ≈ 1.58 bit。和 TWN 不同，BitNet 是原生低比特训练，从初始化就用三值约束。</p>
+<div class="m">\tilde W=\mathrm{RoundClip}\Big(\frac{W}{\alpha},-1,1\Big),\qquad \alpha=\frac{1}{nm}\sum_{i,j}|W_{ij}|</div>
+<p class="next"><b>收束：</b>从可训练的低比特，到聪明的舍入，再到极限的 1.58 bit——量化一直在回答：<b>用多少个离散值，才能既省算力又不丢精度？</b></p>
+</article>
+</div>
+</section>
+
+<!-- ===== 10 方法总结 ===== -->
+<section class="step card" id="summary" data-nav="方法总结">
+<div class="step-head"><span class="step-no">10</span><h2>一张表收束：量化难度被放到了哪里？</h2></div>
+<div class="tabs" id="method-tabs"></div>
+<div class="method-panel" id="method-panel"></div>
+<p><b>核心线索：</b>量化从「能不能在低比特下训练」→「怎样不重新训练就压到低比特」→「位宽到底能压到多低」。共同点：<b>把量化误差的代价，从最敏感处转移到不敏感处。</b></p>
+<p class="q">一句话记忆：DoReFa 三路量化，TWN 三值权重，PACT 学裁剪，LSQ 学步长，AdaRound 学舍入，GPTQ 二阶补偿，SmoothQuant 迁离群值，AWQ 护显著通道，Q-BERT 分层给比特，BitNet 压到 1.58。</p>
+</section>
+
+<!-- ===== 11 部署决策 ===== -->
+<section class="step card" id="deploy" data-nav="部署决策">
+<div class="step-head"><span class="step-no">11</span><h2>部署决策表：给定模型和硬件，选哪个</h2></div>
+<div class="tblwrap"><table class="num">
+<tr><th>模型</th><th>硬件</th><th>推荐方案</th><th>显存占用</th><th>说明</th></tr>
+<tr><td>7B</td><td>单卡 24GB</td><td>INT4（GPTQ/AWQ）</td><td class="ok">~4GB</td><td>轻松；FP16 也放得下</td></tr>
+<tr><td>13B</td><td>单卡 24GB</td><td>INT4</td><td class="ok">~7GB</td><td>FP16 26GB 放不下</td></tr>
+<tr><td>70B</td><td>单卡 80GB</td><td>INT4</td><td class="ok">~35GB</td><td>刚好；FP16 140GB 不可能</td></tr>
+<tr><td>70B</td><td>2×80GB</td><td>INT8 或 INT4</td><td class="ok">70GB / 35GB</td><td>INT8 精度更好</td></tr>
+<tr><td>任意</td><td>任意</td><td>W8A8（SmoothQuant）</td><td class="ok">权重÷2</td><td>要算力提升选这个</td></tr>
+</table></div>
+<p class="note"><b>选型口诀：</b>显存不够先上 INT4 权重（GPTQ/AWQ）；要算力加速上 W8A8（SmoothQuant）；长上下文再考虑 KV Cache 量化；2 bit 以下还在研究阶段。</p>
+</section>
+
+<footer class="page-foot">
+主要工作：DoReFa-Net (ICLR 2016) · TWN (2016) · PACT (2018) · LSQ (ICLR 2020) · AdaRound (ICLR 2020) · GPTQ (ICLR 2023) · SmoothQuant (ICML 2023) · AWQ (MLSys 2024) · Q-BERT (ICLR 2020) · BitNet (2024)。<br>
+动态演示中的数值均为可复算的讲解用数据；KV Cache 按 Llama-2 系列典型配置估算（7B / 13B / 70B GQA 分别约 512 / 800 / 320 KB 每 token）。
+</footer>
+</main>
+</div>
+
+<script src="../../assets/vendor/katex.min.js"></script>
+<script>
+(function(){
+var $=function(s){return document.querySelector(s)};
+var $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+var clamp=function(x,a,b){return Math.max(a,Math.min(b,x))};
+var fmt=function(x,d){return Number(x).toFixed(d===undefined?3:d)};
+var fmtSig=function(x){
+  if(x===0)return '0';
+  var a=Math.abs(x);
+  if(a<1e-4||a>=1e5)return x.toExponential(2);
+  if(a<0.01)return x.toFixed(4);
+  return x.toFixed(3);
+};
+function renderMath(el,tex){
+  if(window.katex){
+    try{el.innerHTML=katex.renderToString(tex,{displayMode:true,output:'mathml',throwOnError:false,strict:false});return}
+    catch(e){}
+  }
+  el.innerHTML='<span class="raw">'+tex+'</span>';
+}
+
+/* ---------- 顶部章节导航 ---------- */
+(function(){
+  var sections=$$('.step');
+  var toc=$('#topnav');
+  if(!toc)return;
+  var CIRCLED='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
+  toc.innerHTML=sections.map(function(s){
+    var noEl=s.querySelector('.step-no');
+    var num=noEl?parseInt(noEl.textContent,10):0;
+    var label=s.getAttribute('data-nav')||(s.querySelector('h2')?s.querySelector('h2').textContent:'');
+    return '<a href="#'+s.id+'">'+(CIRCLED.charAt(num-1)||(noEl?noEl.textContent.trim():''))+' '+label+'</a>';
+  }).join('');
+})();
+
+/* ---------- 渲染所有公式 ---------- */
+if(window.katex){
+  $$('.m').forEach(function(el){
+    try{el.innerHTML=katex.renderToString(el.textContent,{output:'mathml',displayMode:true,throwOnError:false,strict:false})}
+    catch(e){}
+  });
+}
+
+/* ============ 1. 显存计算器 ============ */
+(function(){
+  var MODELS={
+    '7B':{params:7,kvPerTok:512*1024},
+    '13B':{params:13,kvPerTok:800*1024},
+    '70B':{params:70,kvPerTok:320*1024}
+  };
+  var BYTES={'FP16':2,'INT8':1,'INT4':0.5};
+  var model='7B',bits='FP16',gpus=1,GPU=80;
+  function calc(){
+    var M=MODELS[model],b=BYTES[bits];
+    var wGB=M.params*b;
+    var kvGB=M.kvPerTok*4096/1e9;
+    var tot=wGB+kvGB;
+    var per=tot/gpus;
+    var fits=per<=GPU;
+    $('#mem-big').textContent=fmt(tot,1)+' GB';
+    $('#mem-big').className='big '+(fits?'ok':'bad');
+    $('#mem-w').textContent=fmt(wGB,1)+' GB';
+    $('#mem-kv').textContent=fmt(kvGB,2)+' GB';
+    $('#mem-tot').textContent=fmt(tot,1)+' GB';
+    $('#mem-per').textContent=fmt(per,1)+' GB / 卡';
+    var v=$('#mem-verdict');
+    if(fits){v.textContent='✓ 放得下：每卡 '+fmt(per,1)+' GB';v.className='verdict ok'}
+    else{v.textContent='✗ 放不下：每卡需要 '+fmt(per,1)+' GB，总缺口 '+fmt(tot-gpus*GPU,1)+' GB';v.className='verdict bad'}
+    var note='显存 = 权重 + KV Cache。KV Cache 按 4K 上下文、batch=1 估算。';
+    if(model==='70B'&&bits==='FP16')note='70B 的 FP16 权重 140GB，单卡 80GB 装不下——这就是量化的第一动机。';
+    else if(bits==='INT4')note='INT4 权重 ÷4。70B 从 140GB 降到 35GB，单卡刚好；KV Cache 另算。';
+    else if(bits==='INT8')note='INT8 权重 ÷2。配合 SmoothQuant 还能把激活也做 INT8，算力 ×2–4。';
+    if(model==='70B')note+='（70B 使用 GQA，KV Cache 每 token 约 320 KB）';
+    $('#mem-note').textContent=note;
+  }
+  function bind(id,attr,setter){
+    $$('#'+id+' button').forEach(function(b){
+      b.addEventListener('click',function(){
+        setter(b.getAttribute(attr));
+        $$('#'+id+' button').forEach(function(x){x.classList.toggle('on',x===b)});
+        calc();
+      });
+    });
+  }
+  bind('m-model','data-m',function(v){model=v});
+  bind('m-bits','data-b',function(v){bits=v});
+  bind('m-gpu','data-g',function(v){gpus=+v});
+  calc();
+})();
+
+/* ============ 2. Transformer 模块信息 ============ */
+var INFO={
+  input:{t:'Input X',s:'进入一层的隐藏状态',p:'激活',pc:'c',
+    rows:[['形状','(B, S, 4096)'],['FP16','8 KB / token'],['量化','不量化']],
+    f:null,d:'上一层的输出或 embedding 层的输出。B 是 batch，S 是序列长度，4096 是 Llama-2-7B 的隐藏维度。'},
+  rmsnorm:{t:'RMSNorm',s:'均方根归一化',p:'不量化',pc:'n',
+    rows:[['参数','4096 个 γ'],['形状','(B, S, 4096)'],['量化','不量化']],
+    f:'\\mathrm{RMSNorm}(x)=\\gamma\\odot\\frac{x}{\\sqrt{\\|x\\|_2^2/d}}',
+    d:'对每个 token 的 4096 维向量做归一化。γ 只有 4096 个参数，量化收益极低，通常保持 FP16。'},
+  qkv:{t:'q_proj / k_proj / v_proj',s:'线性投影，产生 Q、K、V',p:'权重 W4/W8',pc:'a',
+    rows:[['形状','4096×4096 × 3'],['参数量','50.3M'],['量化方法','GPTQ / AWQ']],
+    quant:[['FP16',100],['W8',50],['W4',25]],
+    f:'Q=XW_q,\\quad K=XW_k,\\quad V=XW_v',
+    d:'三个独立线性层把 4096 维投影成 Q、K、V。这是 GPTQ/AWQ 量化的主要目标：W4 时从 100MB 降到 25MB。'},
+  qkvout:{t:'Q / K / V',s:'投影后的张量',p:'激活',pc:'c',
+    rows:[['形状','(B, S, 32, 128)'],['FP16','8 KB / token'],['量化','激活量化']],
+    f:null,d:'32 个注意力头，每头 128 维。K 和 V 会被送进 KV Cache；Q 只用于当前 token 的注意力计算。'},
+  kvcache:{t:'KV Cache',s:'缓存的 K 和 V',p:'KV Cache',pc:'d',
+    rows:[['形状','(B, 32, S, 128) × 2'],['每 token','512 KB (FP16)'],['量化方法','KIVI / KVQuant']],
+    quant:[['FP16',100],['INT8',50],['INT4',25]],
+    f:'\\mathrm{Bytes}=2\\times 32\\times 32\\times 128\\times S\\times b',
+    d:'生成第 t 个 token 时，需要前面所有 token 的 K 和 V 来算注意力。缓存避免重复计算，代价是显存随 S 线性增长。INT8 省一半，INT4 省 3/4。'},
+  attn:{t:'Attention',s:'缩放点积注意力',p:'激活',pc:'c',
+    rows:[['输入','Q, K, V'],['输出','(B, S, 32, 128)'],['参数','无']],
+    f:'\\mathrm{softmax}\\!\\left(\\frac{QK^{\\top}}{\\sqrt{d_k}}\\right)V',
+    d:'Q 和 K 的转置做点积，除以 √128 缩放，softmax 后乘 V。K 和 V 从 KV Cache 里取。'},
+  oproj:{t:'o_proj',s:'注意力输出投影',p:'权重 W4/W8',pc:'a',
+    rows:[['形状','4096×4096'],['参数量','16.8M'],['量化方法','GPTQ / AWQ']],
+    quant:[['FP16',34],['W8',17],['W4',8.4]],
+    f:'X^{\\prime\\prime}=\\mathrm{Attn}\\,W_o+X^{\\prime}',
+    d:'把 32 个头的输出拼回 4096 维，投影回隐藏维度，再和输入 X′ 相加。和 q/k/v_proj 一样是量化的主要目标。'},
+  res1:{t:'残差相加',s:'Attention 输出 + 输入',p:'无参数',pc:'n',
+    rows:[['操作','x + Attention(x)'],['参数','无'],['量化','不涉及']],
+    f:null,d:'把 Attention 的输出和原始输入相加。残差连接没有参数，不涉及量化。'},
+  rmsnorm2:{t:'RMSNorm（FFN 前）',s:'第二个归一化',p:'不量化',pc:'n',
+    rows:[['参数','4096 个 γ'],['量化','不量化']],
+    f:'\\mathrm{RMSNorm}(x)=\\gamma\\odot\\frac{x}{\\sqrt{\\|x\\|_2^2/d}}',
+    d:'和第一个 RMSNorm 一样，对残差后的结果做归一化，再送进 FFN。'},
+  ffn:{t:'gate_proj / up_proj',s:'FFN 的两路上投影',p:'权重 W4/W8',pc:'a',
+    rows:[['形状','11008×4096 × 2'],['参数量','90.2M'],['量化方法','GPTQ / AWQ']],
+    quant:[['FP16',180],['W8',90],['W4',45]],
+    f:'\\mathrm{SiLU}(xW_{gate})\\odot xW_{up}',
+    d:'FFN 先把 4096 维扩展到 11008 维（2.7 倍），分两路。这是整层里最大的权重，量化收益也最大。'},
+  silu:{t:'SiLU(gate) ⊙ up',s:'门控激活',p:'激活',pc:'c',
+    rows:[['操作','SiLU(gate) × up'],['形状','(B, S, 11008)'],['量化','激活量化']],
+    f:null,d:'gate 经过 SiLU 激活后和 up 逐元素相乘。这是 SwiGLU 结构，Llama 系列的标配。'},
+  down:{t:'down_proj',s:'FFN 下投影',p:'权重 W4/W8',pc:'a',
+    rows:[['形状','4096×11008'],['参数量','45.1M'],['量化方法','GPTQ / AWQ']],
+    quant:[['FP16',90],['W8',45],['W4',22.5]],
+    f:'\\big(\\mathrm{SiLU}(xW_{gate})\\odot xW_{up}\\big)W_{down}',
+    d:'把 11008 维压回 4096 维，和残差相加得到这一层的输出。'},
+  res2:{t:'残差相加',s:'FFN 输出 + 输入',p:'无参数',pc:'n',
+    rows:[['操作','x + FFN(x)'],['参数','无'],['量化','不涉及']],
+    f:null,d:'把 FFN 的输出和进入 FFN 前的张量相加，得到这一层的最终输出。'},
+  output:{t:'Output',s:'传给下一层',p:'激活',pc:'c',
+    rows:[['形状','(B, S, 4096)'],['去向','下一层 / lm_head'],['量化','不量化']],
+    f:null,d:'一层处理完的结果，形状和输入一样。32 层堆叠后送进 lm_head 做 next token 预测。'}
+};;
+
+var infoEl=$('#anat-info');
+function showMod(id){
+  var d=INFO[id];if(!d)return;
+  $$('.module').forEach(function(m){m.classList.toggle('active',m.getAttribute('data-module')===id)});
+  var h='<h3>'+d.t+'<span class="pill '+d.pc+'">'+d.p+'</span></h3>';
+  h+='<p class="sub">'+d.s+'</p>';
+  d.rows.forEach(function(r){h+='<div class="row"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>'});
+  if(d.quant){
+    h+='<div class="quant-bar">';
+    d.quant.forEach(function(q){
+      h+='<div class="qb-row"><span class="lbl">'+q[0]+'</span><div class="bar"><i style="width:'+q[1]+'%"></i></div><span class="val">'+q[1]+' MB</span></div>';
+    });
+    h+='</div>';
+  }
+  if(d.f){h+='<div class="formula-sm" id="info-formula"></div>'}
+  h+='<p class="desc">'+d.d+'</p>';
+  infoEl.innerHTML=h;
+  if(d.f)renderMath($('#info-formula'),d.f);
+}
+$$('.module').forEach(function(m){
+  m.addEventListener('click',function(){showMod(m.getAttribute('data-module'))});
+});
+showMod('qkv');
+
+/* ============ 3. KV Cache ============ */
+(function(){
+  var L=32,H=32,D=128;
+  var sI=$('#kv-s'),sO=$('#kv-s-out'),kvViz=$('#kv-viz'),kvNums=$('#kv-nums');
+  function kvBytes(bits){return 2*L*H*D*bits/8}
+  function render(){
+    var S=+sI.value;sO.textContent=S;
+    var b16=kvBytes(16),b8=kvBytes(8),b4=kvBytes(4);
+    var g16=S*b16/1e9,g8=S*b8/1e9,g4=S*b4/1e9;
+    var showN=Math.min(8,S);
+    var svg='<svg class="dg" viewBox="0 0 760 190" role="img" aria-label="前若干 token 的 KV Cache 占用"><text x="20" y="22" class="sm">前 '+showN+' 个 token（每个 = K 格 + V 格）</text>';
+    for(var i=0;i<showN;i++){
+      var x=20+i*58;
+      svg+='<rect x="'+x+'" y="42" width="46" height="30" rx="5" fill="url(#gk)" stroke="var(--d)" stroke-width="1.4"/>';
+      svg+='<text x="'+(x+23)+'" y="62" text-anchor="middle" class="sm td">K</text>';
+      svg+='<rect x="'+x+'" y="74" width="46" height="30" rx="5" fill="url(#gk)" stroke="var(--d)" stroke-width="1.4"/>';
+      svg+='<text x="'+(x+23)+'" y="94" text-anchor="middle" class="sm td">V</text>';
+      svg+='<text x="'+(x+23)+'" y="124" text-anchor="middle" class="sm">'+(i+1)+'</text>';
+    }
+    if(S>showN)svg+='<text x="'+(20+showN*58+4)+'" y="82" class="sm">… 还有 '+(S-showN)+' 个</text>';
+    svg+='<text x="540" y="50" class="b">S = '+S+'</text>';
+    svg+='<text x="540" y="72" class="sm">每 token 512 KB</text>';
+    svg+='<text x="540" y="94" class="sm td">FP16 = '+fmt(g16,2)+' GB</text>';
+    svg+='<text x="540" y="116" class="sm td">INT8 = '+fmt(g8,2)+' GB</text>';
+    svg+='<text x="540" y="138" class="sm td">INT4 = '+fmt(g4,2)+' GB</text>';
+    svg+='<text x="540" y="164" class="sm">batch=16 → '+fmt(g16*16,2)+' GB</text>';
+    svg+='</svg>';
+    kvViz.innerHTML=svg;
+    var h='';
+    h+='<div class="card"><div class="k">已生成 token</div><div class="v">'+S+'</div></div>';
+    h+='<div class="card"><div class="k">每 token (FP16)</div><div class="v">512 KB</div></div>';
+    h+='<div class="card"><div class="k">FP16</div><div class="v">'+fmt(g16,2)+' GB</div></div>';
+    h+='<div class="card"><div class="k">INT8</div><div class="v">'+fmt(g8,2)+' GB</div></div>';
+    h+='<div class="card"><div class="k">INT4</div><div class="v">'+fmt(g4,2)+' GB</div></div>';
+    kvNums.innerHTML=h;
+  }
+  sI.addEventListener('input',render);
+  render();
+})();
+
+/* ============ 4. 流水线动画 ============ */
+(function(){
+  var X=0.47,S=0.0071654,Z=0,B=8;
+  var qmax=(1<<(B-1))-1;
+  var steps=[
+    {n:'STEP 1 · ÷s',t:'x / s',calc:function(){return X/S},show:function(v){return fmt(v,2)}},
+    {n:'STEP 2 · +z',t:'x/s + z',calc:function(){return X/S+Z},show:function(v){return fmt(v,2)}},
+    {n:'STEP 3 · round',t:'round(x/s + z)',calc:function(){return Math.round(X/S+Z)},show:function(v){return String(v)}},
+    {n:'STEP 4 · clamp',t:'clamp(q, −'+qmax+', '+qmax+')',calc:function(){return clamp(Math.round(X/S+Z),-qmax,qmax)},show:function(v){return String(v)}},
+    {n:'STEP 5 · 反量化',t:'x̂ = s·(q − z)',calc:function(){return S*(clamp(Math.round(X/S+Z),-qmax,qmax)-Z)},show:function(v){return fmt(v,5)}}
+  ];
+  var cur=0,playing=false,timer=null;
+  var stepsEl=$('#psteps'),barFill=$('#pbarfill'),prog=$('#p-progress'),explain=$('#p-explain');
+  var prevBtn=$('#p-prev'),nextBtn=$('#p-next'),playBtn=$('#p-play'),resetBtn=$('#p-reset');
+  var explains=[
+    '÷s：0.47 / 0.0071654 = 65.59。落在整数格点附近，下一步取整。',
+    '+z：z=0（对称量化），这一步不变。若 z≠0 会把 0 搬到整数中点。',
+    'round：65.59 → 66。单点误差 = 0.47 − 66×s = −0.00292。',
+    'clamp：66 在 [−127,127] 内，不变。越界值会被压回边界，这就是截断误差的来源。',
+    '反量化：x̂ = 0.0071654 × 66 = 0.47292。误差 e = −0.00292，相对误差 0.62%。'
+  ];
+  function render(){
+    stepsEl.innerHTML='';
+    steps.forEach(function(st,i){
+      var d=document.createElement('div');
+      d.className='pstep'+(i<cur?' done':'')+(i===cur?' on':'');
+      var v=st.calc();
+      var val=(i<=cur)?st.show(v):'—';
+      d.innerHTML='<div class="pn">'+st.n+'</div><div class="pv">'+val+'</div><div class="pe">'+st.t+'</div>';
+      stepsEl.appendChild(d);
+    });
+    barFill.style.width=(cur/5*100)+'%';
+    prog.textContent=cur+' / 5';
+    explain.textContent=cur<5?explains[cur]:'完成！q=66，x̂=0.47292，e = −0.00292。整个 4096×4096 矩阵量化后从 64MB 变成 16MB。';
+    prevBtn.disabled=cur<=0;
+    nextBtn.disabled=cur>=5;
+  }
+  function next(){if(cur<5){cur++;render();if(cur>=5)stopPlay()}}
+  function prev(){if(cur>0){cur--;render()}}
+  function stopPlay(){playing=false;playBtn.textContent='▶ 自动播放';playBtn.classList.remove('on');if(timer){clearInterval(timer);timer=null}}
+  function startPlay(){if(cur>=5)cur=0;playing=true;playBtn.textContent='⏸ 暂停';playBtn.classList.add('on');timer=setInterval(function(){if(cur<5)next();else stopPlay()},900)}
+  nextBtn.addEventListener('click',next);
+  prevBtn.addEventListener('click',prev);
+  resetBtn.addEventListener('click',function(){stopPlay();cur=0;render()});
+  playBtn.addEventListener('click',function(){if(playing)stopPlay();else startPlay()});
+  render();
+})();
+
+/* ============ 5. 实时计算器 ============ */
+(function(){
+  var xI=$('#c-x'),sI=$('#c-s'),zI=$('#c-z'),bI=$('#c-b');
+  function calc(){
+    var x=+xI.value,s=+sI.value,z=+zI.value,b=+bI.value;
+    if(!isFinite(x)||!isFinite(s)||!isFinite(z)||s===0)return;
+    var qmax=(1<<(b-1))-1,qmin=-(1<<(b-1));
+    var raw=x/s+z;
+    var q=clamp(Math.round(raw),qmin,qmax);
+    var xhat=s*(q-z);
+    var e=x-xhat;
+    var re=x!==0?Math.abs(e)/Math.abs(x):0;
+    $('#o-q').textContent=q+'  (raw '+fmt(raw,2)+')';
+    $('#o-xhat').textContent=fmt(xhat,5);
+    $('#o-e').textContent=(e>=0?'+':'')+fmt(e,5);
+    $('#o-re').textContent=(re*100).toFixed(2)+'%';
+    $('#c-meter').style.width=Math.min(100,re*100*3)+'%';
+    var note='';
+    if(re<0.005)note='相对误差很小，量化后几乎看不出差别。';
+    else if(re<0.05)note='相对误差在可接受范围（<5%），常见于 INT8 权重。';
+    else note='相对误差偏大——可能是比特数太低、步长太大，或 x 离 0 太近。';
+    $('#c-note').textContent=note+' 相对误差 = |x − x̂| / |x|。';
+  }
+  [xI,sI,zI,bI].forEach(function(el){el.addEventListener('input',calc);el.addEventListener('change',calc)});
+  calc();
+})();
+
+/* ============ 6. 动态手算表 ============ */
+(function(){
+  var W=[[0.85,-0.32,0.12,0.47],[-0.91,0.23,-0.65,0.08]];
+  var flat=[].concat.apply([],W);
+  var sI=$('#t-s'),sOut=$('#t-s-out'),tbl=$('#t-table'),note=$('#t-note');
+  function render(){
+    var s=+sI.value;
+    sOut.textContent=s.toFixed(7);
+    var rows='<tr><th>w (FP32)</th><th>w/s</th><th>q = round</th><th>x̂ = s·q</th><th>e = w − x̂</th><th>e²</th></tr>';
+    var mse=0;
+    flat.forEach(function(w){
+      var q=clamp(Math.round(w/s),-127,127);
+      var xh=s*q,e=w-xh;
+      mse+=e*e;
+      rows+='<tr><td>'+w.toFixed(2)+'</td><td>'+fmt(w/s,2)+'</td><td>'+q+'</td><td>'+fmt(xh,5)+'</td><td class="'+(Math.abs(e)>s/2?'hi':'dim')+'">'+(e>=0?'+':'')+fmt(e,5)+'</td><td>'+e.toExponential(2)+'</td></tr>';
+    });
+    mse/=flat.length;
+    rows+='<tr><td colspan="5"><b>平均 MSE</b></td><td><b>'+mse.toExponential(2)+'</b></td></tr>';
+    tbl.innerHTML=rows;
+    note.textContent='当前步长 s = '+s.toFixed(7)+'；步长越大，q 越稀疏，平均 MSE 越大。对称量化把范围固定在 [−127,127]，所以 s 由 max|W| 决定，这里手动调 s 是为了看误差怎么变。';
+  }
+  sI.addEventListener('input',render);
+  render();
+})();
+
+/* ============ 7. 误差分解动态图 ============ */
+(function(){
+  var bI=$('#e-bits'),oI=$('#e-outlier'),bOut=$('#e-bits-out'),oOut=$('#e-outlier-out');
+  var svgEl=$('#err-svg'),read=$('#err-read');
+  function render(){
+    var b=+bI.value,out=+oI.value;
+    bOut.textContent=b;oOut.textContent=out.toFixed(1);
+    var qmax=(1<<(b-1))-1;
+    var small=[];for(var i=0;i<30;i++)small.push(-1+2*i/29);
+    var maxAbs=out,s=maxAbs/qmax;
+    var roundErr=0,stepErr=0,truncErr=0;
+    small.forEach(function(v){
+      var raw=v/s;
+      var q=clamp(Math.round(raw),-qmax,qmax);
+      var e=v-s*q;
+      roundErr+=e*e;
+      stepErr+=s*s/12;
+    });
+    roundErr/=30;stepErr/=30;
+    var qOut=clamp(Math.round(out/s),-qmax,qmax);
+    var eOut=out-s*qOut;
+    truncErr=eOut*eOut;
+    var tot=roundErr+stepErr+truncErr;
+    var base=120;
+    var vals=[roundErr,stepErr,truncErr];
+    var labels=['舍入误差','步长误差','截断误差'];
+    var cols=['fa','fc','fb'];
+    var maxVal=Math.max.apply(null,vals)||1;
+    var svg='<svg class="dg" viewBox="0 0 320 200" role="img" aria-label="三种量化误差的柱状图"><line x1="20" y1="'+base+'" x2="300" y2="'+base+'" class="ax"/>';
+    vals.forEach(function(v,i){
+      var h=Math.max(2,(v/maxVal)*(base-20));
+      var x=40+i*88;
+      svg+='<rect x="'+x+'" y="'+(base-h)+'" width="52" height="'+h+'" class="'+cols[i]+'" opacity=".65" rx="4"/>';
+      svg+='<text x="'+(x+26)+'" y="'+(base-h-6)+'" text-anchor="middle" class="sm b">'+fmtSig(v)+'</text>';
+      svg+='<text x="'+(x+26)+'" y="'+(base+16)+'" text-anchor="middle" class="sm">'+labels[i]+'</text>';
+    });
+    svg+='<text x="160" y="195" text-anchor="middle" class="sm">b = '+b+'，离群值 = '+out.toFixed(1)+'，s = '+s.toFixed(5)+'</text></svg>';
+    svgEl.innerHTML=svg;
+    var h='';
+    h+='<div class="row"><span>步长 s</span><b>'+s.toFixed(6)+'</b></div>';
+    h+='<div class="row"><span>舍入误差（小值平均）</span><b>'+roundErr.toExponential(2)+'</b></div>';
+    h+='<div class="row"><span>步长误差 s²/12</span><b>'+stepErr.toExponential(2)+'</b></div>';
+    h+='<div class="row"><span>截断误差（离群值）</span><b>'+truncErr.toExponential(2)+'</b></div>';
+    h+='<div class="row"><span>总误差</span><b>'+tot.toExponential(2)+'</b></div>';
+    var ratio=truncErr/(roundErr+stepErr+1e-12);
+    h+='<div class="nt">'+(ratio>1?'⚠ 截断误差已经是舍入+步长误差的 '+ratio.toFixed(1)+' 倍——离群值把动态范围吃光了。':'离群值还在可控范围；继续调大离群值或调小 b 会看到截断误差迅速上升。')+'</div>';
+    read.innerHTML=h;
+  }
+  bI.addEventListener('input',render);oI.addEventListener('input',render);
+  render();
+})();
+
+/* ============ 8. 舍入实验室 ============ */
+(function(){
+  var sensI=$('#round-sens');
+  var W=[0.18,0.32,0.44,0.56,0.63,0.71,0.82,0.91];
+  var grid=5,Wd=220,cx=80,cy=110;
+  function draw(){
+    var sens=+sensI.value;
+    $('#round-sens-out').textContent=sens.toFixed(2);
+    var s='<svg class="dg" viewBox="0 0 320 200" role="img" aria-label="权重在量化网格上的位置与舍入选择">';
+    s+='<line x1="'+cx+'" y1="'+cy+'" x2="'+(cx+Wd)+'" y2="'+cy+'" class="ax"/>';
+    for(var i=0;i<=grid;i++){var x=cx+Wd*i/grid;s+='<line x1="'+x+'" y1="'+(cy-7)+'" x2="'+x+'" y2="'+(cy+7)+'" class="lm"/>'}
+    var errRTN=0,errADA=0,flips=0;
+    W.forEach(function(f,i){
+      var x=cx+Wd*f;
+      var rtn=(f>0.5)?1:0;
+      var ada=rtn;
+      if(sens>0.25&&f>0.35&&f<0.65){
+        var nb=(i>0)?W[i-1]:W[i+1];
+        ada=(nb>0.5)?1:0;
+        if(ada!==rtn)flips++;
+      }
+      var eRTN=f-rtn,eADA=f-ada;
+      errRTN+=eRTN*eRTN;errADA+=eADA*eADA;
+      s+='<circle cx="'+fmt(x,1)+'" cy="'+(cy-26)+'" r="4.5" class="ff" opacity=".8"/>';
+      var xr=cx+Wd*rtn;
+      s+='<line x1="'+fmt(x,1)+'" y1="'+(cy-26)+'" x2="'+fmt(xr,1)+'" y2="'+(cy-7)+'" class="la" stroke-width="1.1" opacity=".55"/>';
+      s+='<circle cx="'+fmt(xr,1)+'" cy="'+(cy-7)+'" r="3.5" class="fa"/>';
+      if(ada!==rtn){
+        var xa=cx+Wd*ada;
+        s+='<line x1="'+fmt(x,1)+'" y1="'+(cy-26)+'" x2="'+fmt(xa,1)+'" y2="'+(cy+7)+'" class="lb" stroke-width="1.3" stroke-dasharray="3 3"/>';
+        s+='<circle cx="'+fmt(xa,1)+'" cy="'+(cy+7)+'" r="3.5" class="fb"/>';
+      }
+    });
+    s+='<text x="'+(cx+Wd/2)+'" y="180" text-anchor="middle" class="sm">权重在相邻格点间的归一化位置 f ∈ [0,1]</text>';
+    s+='<text x="'+(cx-8)+'" y="'+(cy-5)+'" text-anchor="end" class="sm">格点</text>';
+    s+='</svg>';
+    $('#round-svg').innerHTML=s;
+    var h='';
+    h+='<div class="row"><span>RTN 总误差 Σe²</span><b>'+errRTN.toFixed(4)+'</b></div>';
+    h+='<div class="row"><span>自适应舍入 Σe²</span><b>'+errADA.toFixed(4)+'</b></div>';
+    h+='<div class="row"><span>改选权重个数</span><b>'+flips+' / 8</b></div>';
+    h+='<div class="row"><span>误差变化</span><b>'+(errADA<errRTN?'降低 '+((100*(errRTN-errADA)/errRTN)).toFixed(1)+'%':'无改善')+'</b></div>';
+    h+='<div class="nt">敏感度 = 0 退化为 RTN；越大越倾向让相邻权重「舍远」来补偿整体误差。真实 AdaRound 优化的是层输出重构误差，单点 Σe² 反而可能变大。</div>';
+    $('#round-read').innerHTML=h;
+  }
+  sensI.addEventListener('input',draw);draw();
+})();
+
+/* ============ 9. 离群值实验室 ============ */
+(function(){
+  var alphaI=$('#outlier-alpha');
+  var act=[];for(var i=0;i<30;i++)act.push(-1+2*i/29);act.push(10);
+  var wt=[];for(var j=0;j<30;j++)wt.push(-1+2*j/29);
+  function quantErr(vals,bits){
+    var max=Math.max.apply(null,vals.map(Math.abs));
+    var qmax=(1<<(bits-1))-1,s=max/qmax,e=0;
+    vals.forEach(function(v){var q=clamp(Math.round(v/s),-qmax,qmax);e+=(v-s*q)*(v-s*q)});
+    return e/vals.length;
+  }
+  function draw(){
+    var a=+alphaI.value;
+    $('#outlier-alpha-out').textContent=a.toFixed(2);
+    var actS=act.map(function(v){return v/a});
+    var wtS=wt.map(function(v){return v*a});
+    var eA=quantErr(actS,8),eW=quantErr(wtS,8);
+    var eA0=quantErr(act,8),eW0=quantErr(wt,8);
+    var s='<svg class="dg" viewBox="0 0 320 380" role="img" aria-label="激活和权重的量化误差随α变化">';
+    s+='<text x="10" y="18" class="b">激活（缩放前，含离群值 10）</text>';
+    s+='<line x1="20" y1="120" x2="300" y2="120" class="ax"/>';
+    s+='<line x1="160" y1="40" x2="160" y2="120" class="lm" stroke-dasharray="3 3"/>';
+    var maxAct=Math.max.apply(null,act.map(Math.abs));
+    var outH=Math.min(74,(10/maxAct)*74);
+    s+='<rect x="284" y="'+(120-outH)+'" width="14" height="'+outH+'" class="fb" opacity=".7"/>';
+    s+='<text x="278" y="'+(120-outH-4)+'" text-anchor="end" class="sm">离群 10</text>';
+    for(var i=0;i<30;i++){
+      var x=20+(280*i/29);
+      s+='<rect x="'+fmt(x,1)+'" y="114" width="3" height="6" class="fa" opacity=".5"/>';
+    }
+    s+='<text x="160" y="138" text-anchor="middle" class="sm">30 个小值在 [-1,1] + 1 个 10</text>';
+    s+='<text x="10" y="170" class="b">权重量化误差（缩放后）</text>';
+    s+='<line x1="20" y1="260" x2="300" y2="260" class="ax"/>';
+    var wtMax=Math.max.apply(null,wtS.map(Math.abs));
+    for(var j=0;j<30;j++){
+      var x2=20+(280*j/29);
+      var h2=Math.min(34,(Math.abs(wtS[j])/wtMax)*34);
+      s+='<rect x="'+fmt(x2,1)+'" y="'+(260-h2)+'" width="4" height="'+h2+'" class="fc" opacity=".5"/>';
+    }
+    s+='<text x="160" y="278" text-anchor="middle" class="sm">权重分布（缩放后）</text>';
+    s+='<line x1="20" y1="310" x2="300" y2="310" class="ax"/>';
+    var ax=20+280*(a-0.1)/2.9;
+    s+='<circle cx="'+fmt(ax,1)+'" cy="310" r="6" class="fd"/>';
+    s+='<text x="'+fmt(ax,1)+'" y="332" text-anchor="middle" class="sm">α = '+a.toFixed(2)+'</text>';
+    s+='<text x="160" y="360" text-anchor="middle" class="sm">总误差 = 激活 MSE + 权重 MSE</text>';
+    s+='</svg>';
+    $('#outlier-svg').innerHTML=s;
+    var h='';
+    h+='<div class="row"><span>激活 MSE（缩放后）</span><b>'+eA.toExponential(2)+'</b></div>';
+    h+='<div class="row"><span>权重 MSE（缩放后）</span><b>'+eW.toExponential(2)+'</b></div>';
+    h+='<div class="row"><span>未缩放 激活 / 权重</span><b>'+eA0.toExponential(2)+' / '+eW0.toExponential(2)+'</b></div>';
+    var ratio=(eA+eW)/(eA0+eW0+1e-12);
+    h+='<div class="row"><span>总误差变化</span><b>'+(ratio<1?'降低 '+((1-ratio)*100).toFixed(1)+'%':'增加 '+((ratio-1)*100).toFixed(1)+'%')+'</b></div>';
+    h+='<div class="nt">α 小：激活被放大，离群值更突出，激活误差大；α 大：权重被放大，权重量化误差大。中间某个 α 让两边平衡。拖到 2 以上看权重误差怎样迅速上升。</div>';
+    $('#outlier-read').innerHTML=h;
+  }
+  alphaI.addEventListener('input',draw);draw();
+})();
+
+/* ============ 10. 比特宽度实验室 ============ */
+(function(){
+  var bits=4;
+  function draw(){
+    var qmax=(1<<(bits-1))-1,n=(1<<bits);
+    var mse=0,N=200;
+    for(var i=0;i<N;i++){
+      var v=-1+2*i/(N-1),s=1/qmax;
+      var q=clamp(Math.round(v/s),-qmax,qmax);
+      mse+=(v-s*q)*(v-s*q);
+    }
+    mse/=N;
+    var s='<svg class="dg" viewBox="0 0 320 190" role="img" aria-label="不同比特数的量化网格">';
+    s+='<line x1="20" y1="100" x2="300" y2="100" class="ax"/>';
+    for(var j=0;j<n;j++){
+      var x=20+280*j/(n-1);
+      s+='<line x1="'+fmt(x,1)+'" y1="82" x2="'+fmt(x,1)+'" y2="118" class="lm"/>';
+    }
+    s+='<text x="160" y="140" text-anchor="middle" class="sm">'+n+' 个离散格点</text>';
+    s+='<text x="160" y="160" text-anchor="middle" class="sm">步长 s = 1 / '+qmax+'</text>';
+    s+='<text x="160" y="182" text-anchor="middle" class="b">MSE = '+mse.toExponential(2)+'</text>';
+    s+='</svg>';
+    $('#bit-svg').innerHTML=s;
+    var h='';
+    h+='<div class="row"><span>比特数</span><b>'+bits+' bit</b></div>';
+    h+='<div class="row"><span>离散值个数</span><b>'+n+'</b></div>';
+    h+='<div class="row"><span>步长 s</span><b>'+fmt(1/qmax,4)+'</b></div>';
+    h+='<div class="row"><span>均匀量化 MSE</span><b>'+mse.toExponential(2)+'</b></div>';
+    h+='<div class="nt">比特数每加 1，格点数翻倍，MSE 约降为 1/4（均匀量化理论 s²/12）。真实网络不是均匀分布，所以需要各种自适应方法。</div>';
+    $('#bit-read').innerHTML=h;
+  }
+  $$('#bit-seg button').forEach(function(b){
+    b.addEventListener('click',function(){
+      bits=+b.getAttribute('data-bit');
+      $$('#bit-seg button').forEach(function(x){x.classList.toggle('on',x===b)});
+      draw();
+    });
+  });
+  draw();
+})();
+
+/* ============ 11. 总结 tabs ============ */
+(function(){
+  var M=[
+   {n:'DoReFa-Net',w:'QAT · 三路量化',f:'权重/激活/梯度同时量化 + STE',a:'第一个系统性地同时量化权重、激活和梯度的工作，证明 1-bit 权重 + 2-bit 激活可训练。',b:'遗留：统一比特不够灵活，不同层敏感度不同。'},
+   {n:'TWN',w:'QAT · 三值权重',f:'w ≈ α·t, t ∈ {−1,0,1}',a:'三值权重 + 可学习 α，0 状态不参与乘法直接省算力。',b:'遗留：激活裁剪阈值还是手工设定。'},
+   {n:'PACT',w:'QAT · 可学习裁剪',f:'α 可学习，clip(x,0,α)',a:'激活裁剪阈值设为参数，和网络联合优化，正则项防止 α 无限增大。',b:'遗留：步长 s 还是固定的。'},
+   {n:'LSQ',w:'QAT · 可学习步长',f:'s 可学习 + 梯度缩放 g',a:'步长和权重一起端到端训练，g 平衡两者梯度尺度，低比特训练显著更稳。',b:'遗留：这是 QAT，需要重新训练。'},
+   {n:'AdaRound',w:'PTQ · 自适应舍入',f:'软舍入 h ∈ [0,1] 退火到 0/1',a:'证明最近舍入不是任务最优；用二阶泰勒近似 + 退火让舍入方向考虑整体误差。',b:'遗留：逐层二阶优化太慢，大模型撑不住。'},
+   {n:'GPTQ',w:'PTQ · 二阶补偿',f:'逐列量化 + H⁻¹ 补偿',a:'用逆 Hessian 补偿已量化列的误差，单次前向就能把百亿模型压到 3–4 bit。',b:'遗留：只量化权重，激活还是浮点。'},
+   {n:'SmoothQuant',w:'PTQ · 离群值迁移',f:'X/α 与 W·α，乘积不变',a:'数学等价缩放，把激活的量化难度迁移到权重，W8A8 无需训练即可稳定。',b:'遗留：α 是手工公式选的，没考虑显著性。'},
+   {n:'AWQ',w:'PTQ · 激活感知',f:'只对 top 1% 显著通道缩放',a:'不做反向传播，线性复杂度，保护最敏感的少数通道，Llama-2 4-bit 接近 GPTQ。',b:'遗留：位宽再往下压（2 bit、1 bit）PTQ 就不够了。'},
+   {n:'Q-BERT',w:'QAT · Transformer',f:'Hessian 敏感度 + 逐层比特分配',a:'用 Hessian 迹给不同层分配不同比特，BERT 2 bit 权重，13× 压缩。',b:'遗留：最低还是 2 bit。'},
+   {n:'BitNet',w:'原生低比特',f:'三值权重，从头训练，1.58 bit',a:'从初始化就约束权重为 {−1,0,+1}，2B 规模接近 FP16 基线。',b:'方向：原生低比特训练是否可扩展到更大规模。'}
+  ];
+  var tabs=$('#method-tabs'),panel=$('#method-panel');
+  function show(i){
+    $$('#method-tabs button').forEach(function(b,j){b.classList.toggle('on',i===j)});
+    var d=M[i];
+    panel.innerHTML='<h3>'+d.n+'<span class="where">'+d.w+'</span></h3><div class="formula">'+d.f+'</div><p>'+d.a+'</p><p>'+d.b+'</p>';
+  }
+  M.forEach(function(d,i){
+    var b=document.createElement('button');b.type='button';b.textContent=d.n;
+    b.addEventListener('click',function(){show(i)});tabs.appendChild(b);
+  });
+  show(5);
+})();
+
+})();
+</script>
+<script src="../../assets/topnav.js?v=3"></script>
+</body>
+</html>

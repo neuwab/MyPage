@@ -1,0 +1,47 @@
+{
+  "site": {
+    "title": "少年游",
+    "tagline": "Algorithms, Applications & Interactive Proofs",
+    "subtitle": "少年游",
+    "description": "欲买桂花同载酒，终不似，少年游",
+    "author": ""
+  },
+  "categories": [
+    {
+      "id": "algorithms",
+      "name": "算法与理论",
+      "description": "经典算法、复杂度、矩阵与流算法，以及可交互的数学证明。",
+      "color": "#2563a8"
+    },
+    {
+      "id": "machine-learning",
+      "name": "机器学习",
+      "description": "表示学习、负采样、对比学习与相关算法，连接 NLP 与多模态。",
+      "color": "#8a5cc2"
+    },
+    {
+      "id": "computer-vision",
+      "name": "计算机视觉",
+      "description": "人脸识别、视觉表征、检测分割与多模态视觉模型。",
+      "color": "#0e7490"
+    },
+    {
+      "id": "finance",
+      "name": "金融",
+      "description": "定价、风险、投资组合、市场微观结构与量化应用。",
+      "color": "#12805f"
+    },
+    {
+      "id": "embodied-ai",
+      "name": "具身智能",
+      "description": "机器人、控制、感知、规划与强化学习。",
+      "color": "#b45309"
+    },
+    {
+      "id": "other",
+      "name": "其他",
+      "description": "暂时未归类或跨学科的想法、实验与摘录。",
+      "color": "#6b7280"
+    }
+  ]
+}

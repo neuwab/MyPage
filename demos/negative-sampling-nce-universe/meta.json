@@ -1,0 +1,61 @@
+{
+  "slug": "negative-sampling-nce-universe",
+  "title": "负采样与 NCE 元宇宙",
+  "subtitle": "从 softmax 的分母 Z 到 NCE、word2vec、InfoNCE 与 SigLIP",
+  "summary": "沿着「怎么躲开算不动的分母 Z」这条主线，串起 Geyer、NCE、word2vec、Levy & Goldberg、图嵌入、InfoNCE、MoCo、CLIP 与 SigLIP；配有 8 张示意图、3×3 矩阵对比与词向量可视化。",
+  "category": "machine-learning",
+  "tags": [
+    "NCE",
+    "负采样",
+    "对比学习",
+    "信息论",
+    "图嵌入",
+    "MoCo",
+    "综述"
+  ],
+  "keywords": [
+    "Noise Contrastive Estimation",
+    "InfoNCE",
+    "word2vec",
+    "negative sampling",
+    "Geyer",
+    "reverse logistic regression",
+    "Gutmann",
+    "Hyvarinen",
+    "Levy Goldberg",
+    "PMI",
+    "DeepWalk",
+    "LINE",
+    "node2vec",
+    "VERSE",
+    "NetMF",
+    "FREDE",
+    "CPC",
+    "MoCo",
+    "momentum contrast",
+    "momentum encoder",
+    "queue",
+    "SimCLR",
+    "CLIP",
+    "SigLIP",
+    "SimSiam",
+    "He Kaiming",
+    "softmax",
+    "互信息",
+    "对比学习"
+  ],
+  "paper": {
+    "title": "Noise-contrastive estimation: A new estimation principle for unnormalized statistical models",
+    "authors": [
+      "Michael Gutmann",
+      "Aapo Hyvärinen"
+    ],
+    "year": 2010,
+    "venue": "AISTATS 2010",
+    "url": "https://proceedings.mlr.press/v9/gutmann10a.html"
+  },
+  "difficulty": "入门到进阶",
+  "status": "已整理",
+  "date": "2026-12-17",
+  "featured": true
+}

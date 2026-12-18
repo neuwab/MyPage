@@ -1,0 +1,890 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>金融量化：基础入门篇 · 少年游</title>
+<meta name="description" content="金融量化入门：收益来源、核心概念、七个基础算法、四个交互实验室与最小平台五层积木。">
+<link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+<style>
+:root{color-scheme:light;--bg:#f2f4f7;--panel:#fff;--panel-2:#f7f9fb;--fg:#1d2935;--mut:#64727f;--line:#dbe1e8;--line-strong:#c4cfda;--a:#2563a8;--b:#c23b55;--c:#12805f;--d:#8a5cc2;--soft:#e7effa;--warn:#b8860b;--shadow:0 1px 2px rgba(16,24,40,.04),0 10px 28px rgba(16,24,40,.06);--radius:14px;--sans:"Noto Sans SC",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10161d;--panel:#1a232d;--panel-2:#202b37;--fg:#e6ecf3;--mut:#95a3b2;--line:#303c4a;--line-strong:#3f4f61;--a:#72aef0;--b:#f27a8f;--c:#4cc79f;--d:#b896ea;--soft:#1c3045;--warn:#d4a017;--shadow:0 1px 2px rgba(0,0,0,.25),0 10px 28px rgba(0,0,0,.28)}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10161d;--panel:#1a232d;--panel-2:#202b37;--fg:#e6ecf3;--mut:#95a3b2;--line:#303c4a;--line-strong:#3f4f61;--a:#72aef0;--b:#f27a8f;--c:#4cc79f;--d:#b896ea;--soft:#1c3045;--warn:#d4a017;--shadow:0 1px 2px rgba(0,0,0,.25),0 10px 28px rgba(0,0,0,.28)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.8 var(--sans);padding:24px max(16px,env(safe-area-inset-right)) 72px max(16px,env(safe-area-inset-left))}
+.wrap{max-width:960px;margin:auto}
+a{color:var(--a)}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,li:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+h1{font-size:clamp(27px,4vw,34px);line-height:1.25;letter-spacing:-.015em;margin:0 0 8px;text-wrap:balance}
+h2{font-size:21px;line-height:1.4;margin:0 0 10px;text-wrap:balance}
+h3{font-size:16.5px;margin:20px 0 6px}
+p{margin:10px 0}
+.lede{color:var(--mut);font-size:16px;margin:0 0 14px;max-width:760px}
+
+/* Hero + sticky chapter nav */
+.hero{position:relative;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px 26px 22px;box-shadow:var(--shadow)}
+.hero::before{content:"";position:absolute;inset:-40% -10% auto auto;width:420px;height:320px;background:radial-gradient(circle at 70% 30%,color-mix(in srgb,var(--a) 16%,transparent),transparent 65%);pointer-events:none}
+.hero>*{position:relative}
+.eyebrow{font:600 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--a);margin-bottom:12px}
+.hero-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.chip{display:inline-flex;align-items:center;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--mut);font-size:12.5px}
+.chip b{color:var(--fg);font-weight:600;margin-right:4px}
+.topnav{position:sticky;top:10px;z-index:30;display:flex;gap:4px;margin:14px 0 4px;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:999px;box-shadow:var(--shadow);overflow-x:auto;scrollbar-width:none}
+.topnav::-webkit-scrollbar{display:none}
+.topnav a{flex:none;font-size:13px;color:var(--mut);text-decoration:none;white-space:nowrap;padding:5px 11px;border-radius:999px;transition:background .15s,color .15s}
+.topnav a:hover{background:var(--bg);color:var(--fg)}
+.topnav a.active{background:var(--fg);color:var(--panel);font-weight:600}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px 22px 18px;margin-top:18px;box-shadow:var(--shadow);scroll-margin-top:70px}
+.mono{font-family:var(--mono);font-size:.92em}
+.note{font-size:13px;color:var(--mut);line-height:1.75;margin:8px 0}
+.q{background:var(--bg);border-left:3px solid var(--a);border-radius:0 8px 8px 0;padding:10px 14px;margin:12px 0;font-size:14.5px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:4px;vertical-align:middle}
+.tag.a{background:var(--soft);color:var(--a)}.tag.b{background:color-mix(in srgb,var(--b) 14%,transparent);color:var(--b)}
+.tag.c{background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c)}.tag.d{background:color-mix(in srgb,var(--d) 14%,transparent);color:var(--d)}
+.tag.w{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+
+/* 误解对比 */
+.myth{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.myth .box{border-radius:10px;padding:12px 14px;font-size:13.5px;line-height:1.7}
+.myth .box.bad{background:color-mix(in srgb,var(--b) 8%,var(--bg));border:1px solid color-mix(in srgb,var(--b) 30%,var(--line))}
+.myth .box.good{background:color-mix(in srgb,var(--c) 8%,var(--bg));border:1px solid color-mix(in srgb,var(--c) 30%,var(--line))}
+.myth .box .h{font-weight:700;font-size:12px;margin-bottom:4px}
+.myth .box.bad .h{color:var(--b)}.myth .box.good .h{color:var(--c)}
+
+/* 地图 */
+.map{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.map .col{background:var(--bg);border-radius:10px;padding:12px 14px;border-top:3px solid var(--c2,var(--a))}
+.map .col .h{font-weight:700;font-size:14px}
+.map .col .s{font-size:12px;color:var(--mut);margin:4px 0 6px}
+.map .col .it{font-size:12.5px;color:var(--fg);padding:2px 0}
+
+/* 概念卡片 */
+.grid-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 13px;transition:border-color .15s,transform .15s}
+.card:hover{border-color:var(--line-strong);transform:translateY(-1px)}
+.card .k{font-size:12px;color:var(--mut);font-weight:700;letter-spacing:.04em}
+.card .f{font-family:var(--mono);font-size:12.5px;margin:4px 0;color:var(--a);overflow-x:auto;white-space:nowrap}
+.card .v{font-size:12.5px;color:var(--mut);line-height:1.6}
+
+/* 算法卡片 */
+.algo{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:9px 0}
+.algo .hd{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.algo .nm{font-weight:700;font-size:15px}
+.algo .one{font-size:13px;color:var(--mut);margin:4px 0}
+.algo .row{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;border-bottom:1px dashed var(--line);padding:3px 0}
+.algo .row:last-of-type{border-bottom:0}
+.algo .row span{color:var(--mut);flex:none}
+.algo .row b{font-family:var(--sans);font-weight:600;font-size:12.5px;text-align:right}
+.algo .fm{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:7px 0;overflow-x:auto}
+.algo .fm .katex-display{margin:.25em 0;text-align:center}
+.algo .fm .katex{font-size:1.02em}
+.algo .fm .raw{font-family:var(--mono);font-size:11.5px;color:var(--mut)}
+
+/* 实验室 */
+.lab{background:var(--bg);border-radius:12px;padding:15px;margin:10px 0;border:1px solid var(--line)}
+.lab .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:13px;color:var(--mut);margin:4px 0;padding:2px 0}
+.lab .ctl label{font-size:12px;font-weight:600;color:var(--mut);flex:none;min-width:86px}
+.lab .ctl input[type=range]{flex:1;min-width:120px;accent-color:var(--a);cursor:pointer}
+.lab .ctl .val{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--fg);min-width:60px;text-align:right}
+.lab .chart{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;margin:10px 0}
+.lab .chart svg{display:block;width:100%;height:auto}
+.lab .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:10px 0 4px}
+.lab .stats .s{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+.lab .stats .s .k{font-size:11px;color:var(--mut);font-weight:600}
+.lab .stats .s .v{font-family:var(--mono);font-size:15px;font-weight:700;margin-top:2px}
+.lab .stats .s .v.pos{color:var(--c)}.lab .stats .s .v.neg{color:var(--b)}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.btnrow button,.copy-btn,.check-bar button{font-size:12.5px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:5px 11px;transition:border-color .15s,background .15s}
+.btnrow button:hover,.copy-btn:hover,.check-bar button:hover{border-color:var(--line-strong);background:var(--panel-2)}
+.btnrow button.on{background:var(--fg);border-color:var(--fg);color:var(--panel)}
+
+/* 平台五层 */
+.layers{display:flex;flex-direction:column;gap:6px;margin:12px 0}
+.layer{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--c2,var(--a));border-radius:8px;padding:9px 12px;font-size:13px}
+.layer .num{font-family:var(--mono);font-weight:700;font-size:12px;color:var(--c2,var(--a))}
+.layer .nm{font-weight:700;flex:none}
+.layer .ds{color:var(--mut);font-size:12px;margin-left:auto;text-align:right}
+
+/* 代码 */
+.code-wrap{position:relative;margin:10px 0}
+.copy-btn{position:absolute;top:9px;right:10px;background:#1c2836;color:#c9d6e4;border:1px solid #334457;font-size:12px;z-index:2}
+.copy-btn:hover{background:#263648;border-color:#4a607a}
+pre.code{background:#0f1720;color:#d7e2ee;border-radius:10px;padding:14px 14px 12px;overflow-x:auto;font-family:var(--mono);font-size:12px;line-height:1.7;margin:0;border:1px solid #1c2938}
+pre.code .c{color:#7a8b9c}pre.code .k{color:#7aa2f7}pre.code .s{color:#9ece6a}
+
+/* 坑 */
+.pitfalls{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin:10px 0}
+.pitfall{background:var(--bg);border-left:3px solid var(--b);border-radius:0 8px 8px 0;padding:9px 12px;font-size:13px;line-height:1.7}
+.pitfall b{color:var(--b)}
+
+/* checklist */
+.check-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 4px;font-size:13px;color:var(--mut)}
+.check-bar #check-progress{font-weight:600}
+.check-bar #check-progress.done{color:var(--c)}
+.check{list-style:none;padding:0;margin:8px 0}
+.check li{padding:7px 10px 7px 32px;position:relative;font-size:14px;border-bottom:1px dashed var(--line);border-radius:7px;cursor:pointer;transition:background .15s}
+.check li:hover{background:var(--bg)}
+.check li:last-child{border-bottom:0}
+.check li::before{content:"☐";position:absolute;left:6px;top:6px;font-size:16px;color:var(--mut)}
+.check li.done{color:var(--mut)}
+.check li.done::before{content:"☑";color:var(--c)}
+
+@media(max-width:760px){
+  .myth,.map{grid-template-columns:1fr}
+  body{padding-top:16px}
+  h1{font-size:25px}
+  .hero{padding:20px 16px 18px;border-radius:14px}
+  .panel{padding:16px 14px 12px;border-radius:12px}
+  .topnav{top:6px;border-radius:12px}
+  .topnav a{padding:5px 9px;font-size:12.5px}
+  .layer{align-items:flex-start;flex-wrap:wrap}
+  .layer .ds{margin-left:22px;text-align:left;flex-basis:100%}
+  .lab{padding:12px}
+  .lab .ctl label{min-width:74px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+<div class="eyebrow">金融量化 · 基础入门</div>
+<h1>金融量化：基础入门篇</h1>
+<p class="lede">不预测明天涨跌，而是用规则和统计优势做重复决策。学完这一篇，你能独立跑通「数据 → 信号 → 回测 → 指标 → 风控」的最小闭环。</p>
+<div class="hero-meta">
+<span class="chip"><b>4</b> 个交互实验室</span>
+<span class="chip"><b>7</b> 个基础算法</span>
+<span class="chip"><b>8</b> 个核心概念</span>
+<span class="chip"><b>5</b> 层最小平台</span>
+</div>
+</header>
+<nav class="topnav" id="topnav" aria-label="章节导航">
+<a href="#myth">① 误解</a><a href="#map">② 收益来源</a><a href="#concepts">③ 核心概念</a><a href="#algos">④ 算法</a><a href="#lab1">⑤ 复利回撤</a><a href="#lab2">⑥ 双均线</a><a href="#lab3">⑦ 配对交易</a><a href="#lab4">⑧ 过拟合</a><a href="#platform">⑨ 平台</a><a href="#pitfalls">⑩ 常见坑</a><a href="#check">⑪ 自查</a>
+</nav>
+
+<!-- ===== 1. 先纠正三个误解 ===== -->
+<section class="panel" id="myth">
+<h2>① 先纠正三个误解</h2>
+<div class="myth">
+<div class="box bad"><div class="h">误解</div>量化就是预测明天涨跌，预测准就能赚钱。</div>
+<div class="box good"><div class="h">实际上</div>量化赚的是<b>统计优势</b>：不要求每次都赢，只要求「赢的时候赚得多、输的时候亏得少」，样本足够大时正期望会显现。</div>
+</div>
+<div class="myth">
+<div class="box bad"><div class="h">误解</div>回测曲线漂亮，实盘就能赚钱。</div>
+<div class="box good"><div class="h">实际上</div>回测和实盘之间隔着<b>滑点、手续费、冲击成本、过拟合</b>四道墙。回测年化 30% 的策略，实盘打个对折是常态。</div>
+</div>
+<div class="myth">
+<div class="box bad"><div class="h">误解</div>量化就是高频交易。</div>
+<div class="box good"><div class="h">实际上</div>高频只是量化的一小支。多因子、配对交易、趋势跟踪都是量化，持仓周期可以从分钟到数月。</div>
+</div>
+<p class="q">先记住一句话：<b>回测赚钱 ≠ 实盘赚钱。</b>这一篇的每个实验室，都会让你亲眼看到这句话。</p>
+</section>
+
+<!-- ===== 2. 钱从哪里来 ===== -->
+<section class="panel" id="map">
+<h2>② 一张地图：钱从哪里来</h2>
+<p>量化策略的收益，本质上来自三种市场「缝隙」。理解这一点，比记住十个策略名字更重要。</p>
+<div class="map">
+<div class="col" style="--c2:var(--a)">
+<div class="h">Beta：市场波动</div>
+<div class="s">承担市场整体风险获得的补偿</div>
+<div class="it">· 牛市买入持有</div>
+<div class="it">· 指数增强的基准部分</div>
+<div class="it">· 长期赚的是「经济增长」</div>
+</div>
+<div class="col" style="--c2:var(--c)">
+<div class="h">相对价值：价差偏离</div>
+<div class="s">同一类资产之间的短暂价差</div>
+<div class="it">· 配对交易 / 统计套利</div>
+<div class="it">· 市场中性，不赌方向</div>
+<div class="it">· 赚的是「关系回归」</div>
+</div>
+<div class="col" style="--c2:var(--d)">
+<div class="h">交易性收益：买卖价差</div>
+<div class="s">提供流动性带来的微小价差</div>
+<div class="it">· 高频做市</div>
+<div class="it">· 单笔利润极薄</div>
+<div class="it">· 靠高胜率 + 巨大成交量</div>
+</div>
+</div>
+<p class="note">这一篇重点讲前两类：Beta 用双均线/趋势理解，相对价值用配对交易理解。第三类（高频）只讲概念，不实操。</p>
+</section>
+
+<!-- ===== 3. 核心概念卡片 ===== -->
+<section class="panel" id="concepts">
+<h2>③ 核心概念卡片：量化最常用的八个词</h2>
+<p>每张卡片：一个公式、一个数字例子。看不懂公式先看数字。</p>
+<div class="grid-cards">
+<div class="card"><div class="k">收益率</div><div class="f">r = (P₁ − P₀) / P₀</div><div class="v">100 买入、110 卖出 → r = 10%。</div></div>
+<div class="card"><div class="k">年化收益</div><div class="f">(1 + r)²⁵² − 1</div><div class="v">日收益 0.05%，一年 252 个交易日 → 年化约 13.4%。</div></div>
+<div class="card"><div class="k">波动率</div><div class="f">σ = std(r) × √252</div><div class="v">日波动 1% → 年化波动约 15.9%。</div></div>
+<div class="card"><div class="k">夏普比率</div><div class="f">(年化收益 − 无风险) / 年化波动</div><div class="v">年化 15%、波动 10%、无风险 2% → 夏普 1.3。夏普 &gt; 1 算不错。</div></div>
+<div class="card"><div class="k">最大回撤</div><div class="f">max(1 − 净值 / 历史高点)</div><div class="v">净值从 1.5 跌到 1.1 → 回撤 26.7%。</div></div>
+<div class="card"><div class="k">胜率 / 盈亏比</div><div class="f">胜率 = 赢次数 / 总次数</div><div class="v">胜率 45%、盈亏比 2:1，期望仍为正。</div></div>
+<div class="card"><div class="k">换手率</div><div class="f">成交额 / 组合市值</div><div class="v">年换手 20 倍意味着一年买卖 20 次，手续费不可忽略。</div></div>
+<div class="card"><div class="k">样本内 / 样本外</div><div class="f">IS / OOS</div><div class="v">用 2018–2020 调参、2021–2022 验证。样本外才是真相。</div></div>
+</div>
+</section>
+
+<!-- ===== 4. 基础算法卡片 ===== -->
+<section class="panel" id="algos">
+<h2>④ 基础算法：只选能串成闭环的七个</h2>
+<p>选算法的原则：可解释、日频数据就能跑、能暴露典型坑。不选高频、期权、深度学习因子。</p>
+
+<div class="algo">
+<div class="hd"><span class="nm">1. 双均线 / 动量</span><span class="tag a">趋势跟踪</span></div>
+<div class="one">短期均线站上长期均线就持有，跌破就空仓。最简单的可回测策略。</div>
+<div class="fm" data-tex="\text{信号} = \begin{cases}1, & MA_{short} > MA_{long}\\ 0, & \text{否则}\end{cases}"></div>
+<div class="row"><span>参数</span><b>快线 10 日 / 慢线 60 日</b></div>
+<div class="row"><span>平台对应</span><b>策略层 → 信号</b></div>
+<div class="row"><span>常见坑</span><b>震荡市频繁打脸，手续费吃掉收益</b></div>
+</div>
+
+<div class="algo">
+<div class="hd"><span class="nm">2. 配对交易 / 均值回归</span><span class="tag c">市场中性</span></div>
+<div class="one">两只股票价差长期稳定，价差拉大时做空强的、做多弱的，等回归平仓。</div>
+<div class="fm" data-tex="s_t = p_t^{(1)} - \beta\, p_t^{(2)},\qquad |s_t| > k\sigma \Rightarrow \text{开仓}"></div>
+<div class="row"><span>参数</span><b>β 回归系数、k 阈值（常用 2）</b></div>
+<div class="row"><span>平台对应</span><b>策略层 → 信号（多空）</b></div>
+<div class="row"><span>常见坑</span><b>协整关系可能永久断裂，价差不再回归</b></div>
+</div>
+
+<div class="algo">
+<div class="hd"><span class="nm">3. CAPM / Fama-French 三因子</span><span class="tag a">因子入门</span></div>
+<div class="one">理解「收益来自哪些暴露」的框架，不是交易信号本身。</div>
+<div class="fm" data-tex="E[R_i] - R_f = \alpha_i + \beta_i (E[R_m] - R_f) + s_i\,SMB + h_i\,HML"></div>
+<div class="row"><span>参数</span><b>β、s、h 回归系数</b></div>
+<div class="row"><span>平台对应</span><b>因子层 → 收益归因</b></div>
+<div class="row"><span>常见坑</span><b>把 alpha 误当成「策略收益」，其实可能是未建模的风险暴露</b></div>
+</div>
+
+<div class="algo">
+<div class="hd"><span class="nm">4. 等权 / 风险平价组合</span><span class="tag a">组合</span></div>
+<div class="one">从单策略到组合：给每个标的分配权重。</div>
+<div class="fm" data-tex="w_i = \frac{1/\sigma_i}{\sum_j 1/\sigma_j}\quad(\text{风险平价})\qquad w_i = \frac{1}{N}\quad(\text{等权})"></div>
+<div class="row"><span>参数</span><b>无（等权）/ 波动率（风险平价）</b></div>
+<div class="row"><span>平台对应</span><b>组合层 → 权重</b></div>
+<div class="row"><span>常见坑</span><b>风险平价依赖波动率估计，估计不稳权重就乱</b></div>
+</div>
+
+<div class="algo">
+<div class="hd"><span class="nm">5. 向量化回测</span><span class="tag c">平台核心</span></div>
+<div class="one">用 pandas 向量化计算持仓 × 收益，最快能跑通的最小回测。</div>
+<div class="fm" data-tex="\text{净值}_t = \text{净值}_{t-1}\times(1 + w_{t-1}\,r_t - c\,|w_{t-1}-w_{t-2}|)"></div>
+<div class="row"><span>参数</span><b>c 手续费率（万三）</b></div>
+<div class="row"><span>平台对应</span><b>回测层</b></div>
+<div class="row"><span>常见坑</span><b>用 t 日信号做 t 日收益——未来数据泄漏</b></div>
+</div>
+
+<div class="algo">
+<div class="hd"><span class="nm">6. 滚动波动率 / GARCH 概念</span><span class="tag d">风险</span></div>
+<div class="one">波动率不是常数，会聚集。理解这一点，才能设好止损和仓位。</div>
+<div class="fm" data-tex="\sigma_t^2 = \omega + \alpha\,r_{t-1}^2 + \beta\,\sigma_{t-1}^2"></div>
+<div class="row"><span>参数</span><b>ω, α, β</b></div>
+<div class="row"><span>平台对应</span><b>风险层 → 仓位上限</b></div>
+<div class="row"><span>常见坑</span><b>把历史波动率当未来波动率，极端行情下严重低估</b></div>
+</div>
+
+<div class="algo">
+<div class="hd"><span class="nm">7. 基础风控：止损 + 仓位上限</span><span class="tag b">风控</span></div>
+<div class="one">平台不能只有信号，必须能「拒单」。</div>
+<div class="fm" data-tex="\text{仓位} = \min\!\big(w_{\max},\ \frac{\text{风险预算}}{\sigma_{\text{持仓}}}\big)"></div>
+<div class="row"><span>参数</span><b>单标的上限 20%、组合回撤 15% 清仓</b></div>
+<div class="row"><span>平台对应</span><b>风控层</b></div>
+<div class="row"><span>常见坑</span><b>止损太紧被震荡打掉，太松回撤失控</b></div>
+</div>
+</section>
+
+<!-- ===== 5. 实验室 1：复利与回撤 ===== -->
+<section class="panel" id="lab1">
+<h2>⑤ 实验室 1：复利与回撤</h2>
+<p>拖年化收益、波动率、初始资金，看净值和最大回撤怎么变。<b>关键观察</b>：高收益往往伴随大回撤。</p>
+<div class="lab">
+<div class="ctl"><label>年化收益</label><input type="range" id="l1-ret" min="2" max="30" step="1" value="15"><span class="val" id="l1-ret-out">15%</span></div>
+<div class="ctl"><label>年化波动</label><input type="range" id="l1-vol" min="5" max="40" step="1" value="15"><span class="val" id="l1-vol-out">15%</span></div>
+<div class="ctl"><label>初始资金</label><input type="range" id="l1-cap" min="1" max="100" step="1" value="10"><span class="val" id="l1-cap-out">10 万</span></div>
+<div class="chart" id="l1-chart"></div>
+<div class="stats" id="l1-stats"></div>
+<p class="note">用蒙特卡洛生成 300 条日收益路径：图中展示 5 条代表性路径，指标基于全部 300 条。同一组参数每次运行路径都会变化——这就是「收益是分布，不是一条线」。</p>
+</div>
+</section>
+
+<!-- ===== 6. 实验室 2：双均线回测 ===== -->
+<section class="panel" id="lab2">
+<h2>⑥ 实验室 2：双均线回测</h2>
+<p>拖快线 / 慢线，实时看信号、净值、交易次数、手续费影响。</p>
+<div class="lab">
+<div class="ctl"><label>快线</label><input type="range" id="l2-fast" min="3" max="19" step="1" value="5"><span class="val" id="l2-fast-out">5 日</span></div>
+<div class="ctl"><label>慢线</label><input type="range" id="l2-slow" min="20" max="120" step="5" value="60"><span class="val" id="l2-slow-out">60 日</span></div>
+<div class="ctl"><label>手续费（万分之一）</label><input type="range" id="l2-fee" min="0" max="30" step="1" value="3"><span class="val" id="l2-fee-out">0.03%</span></div>
+<div class="ctl"><label>行情序列</label><span class="note" style="margin:0;flex:1">模拟 500 个交易日：趋势 + 震荡 + 跳空</span><div class="btnrow"><button type="button" id="l2-regen">重新生成行情</button></div></div>
+<div class="chart" id="l2-chart"></div>
+<div class="stats" id="l2-stats"></div>
+<p class="note">用一条模拟价格序列（含趋势 + 震荡 + 跳空）演示。观察：手续费从 0 调到 0.3%，高频换手的策略会被吃掉多少。</p>
+</div>
+</section>
+
+<!-- ===== 7. 实验室 3：配对交易 ===== -->
+<section class="panel" id="lab3">
+<h2>⑦ 实验室 3：配对交易</h2>
+<p>拖价差阈值，看开平仓点；打开「关系断裂」开关，看价差不再回归会发生什么。</p>
+<div class="lab">
+<div class="ctl"><label>开仓阈值 k（标准差）</label><input type="range" id="l3-k" min="1" max="3" step="0.1" value="2"><span class="val" id="l3-k-out">2.0</span></div>
+<div class="ctl"><label>价差噪声</label><input type="range" id="l3-noise" min="0.05" max="0.3" step="0.01" value="0.1"><span class="val" id="l3-noise-out">0.10</span></div>
+<div class="ctl"><span style="font-size:11px;font-weight:700;color:var(--mut)">关系断裂</span>
+<div class="btnrow"><button data-break="off" class="on">关闭</button><button data-break="on">打开</button></div></div>
+<div class="chart" id="l3-chart"></div>
+<div class="stats" id="l3-stats"></div>
+<p class="note">价差是均值回归过程。打开「关系断裂」后，后半段价差不再回归——这正是配对交易最怕的情况：协整关系永久失效。</p>
+</div>
+</section>
+
+<!-- ===== 8. 实验室 4：过拟合 ===== -->
+<section class="panel" id="lab4">
+<h2>⑧ 实验室 4：过拟合</h2>
+<p>同一策略，在样本内调参很漂亮，切到样本外立刻变差。拖动「样本内/外分割点」看效果。</p>
+<div class="lab">
+<div class="ctl"><label>样本内比例</label><input type="range" id="l4-split" min="20" max="80" step="5" value="50"><span class="val" id="l4-split-out">50%</span></div>
+<div class="ctl"><label>调参强度（越大越拟合噪声）</label><input type="range" id="l4-over" min="0" max="1" step="0.05" value="0.6"><span class="val" id="l4-over-out">0.60</span></div>
+<div class="chart" id="l4-chart"></div>
+<div class="stats" id="l4-stats"></div>
+<p class="note">红色是样本内表现，蓝色是样本外表现。调参强度越大，样本内越漂亮、样本外越差——这就是曲线拟合。</p>
+</div>
+</section>
+
+<!-- ===== 9. 最小平台五层 ===== -->
+<section class="panel" id="platform">
+<h2>⑨ 最小平台：五层积木</h2>
+<p>学完上面四节，你可以用不到 200 行 Python 搭一个最小闭环。每一层只做一件事。</p>
+<div class="layers">
+<div class="layer" style="--c2:var(--a)"><span class="num">1</span><span class="nm">数据层</span><span class="ds">AKShare / yfinance / CSV → date, symbol, OHLCV</span></div>
+<div class="layer" style="--c2:var(--c)"><span class="num">2</span><span class="nm">策略层</span><span class="ds">输入 DataFrame，输出信号 Series（-1/0/1 或权重）</span></div>
+<div class="layer" style="--c2:var(--b)"><span class="num">3</span><span class="nm">回测层</span><span class="ds">持仓、手续费、滑点、净值曲线</span></div>
+<div class="layer" style="--c2:var(--d)"><span class="num">4</span><span class="nm">指标层</span><span class="ds">年化、波动、夏普、最大回撤、换手率</span></div>
+<div class="layer" style="--c2:var(--warn)"><span class="num">5</span><span class="nm">展示层</span><span class="ds">净值曲线、回撤曲线、持仓表、指标卡</span></div>
+</div>
+
+<h3>最小代码骨架（可直接改）</h3>
+<div class="code-wrap"><button class="copy-btn" id="copy-code" type="button">复制代码</button><pre class="code"><span class="c"># data.py —— 数据层</span>
+<span class="k">import</span> pandas <span class="k">as</span> pd
+df = pd.read_csv(<span class="s">"prices.csv"</span>, parse_dates=[<span class="s">"date"</span>])
+df = df.sort_values(<span class="s">"date"</span>).set_index(<span class="s">"date"</span>)
+
+<span class="c"># signal.py —— 策略层</span>
+<span class="k">def</span> <span class="s">dual_ma</span>(close, fast=10, slow=60):
+    ma_f = close.rolling(fast).mean()
+    ma_s = close.rolling(slow).mean()
+    <span class="k">return</span> (ma_f &gt; ma_s).astype(<span class="k">int</span>).shift(1)  <span class="c"># shift 防未来数据</span>
+
+<span class="c"># backtest.py —— 回测层</span>
+<span class="k">def</span> <span class="s">backtest</span>(price, signal, fee=0.0003):
+    ret = price.pct_change().fillna(0)
+    pos = signal.fillna(0)
+    turnover = pos.diff().abs().fillna(0)
+    strat_ret = pos * ret - turnover * fee
+    nav = (1 + strat_ret).cumprod()
+    <span class="k">return</span> nav, strat_ret
+
+<span class="c"># metrics.py —— 指标层</span>
+<span class="k">def</span> <span class="s">metrics</span>(nav, ret):
+    n = len(ret)
+    ann_ret = nav.iloc[-1] ** (252/n) - 1
+    ann_vol = ret.std() * (252 ** 0.5)
+    sharpe = (ann_ret - 0.02) / ann_vol <span class="k">if</span> ann_vol &gt; 0 <span class="k">else</span> 0
+    dd = (nav / nav.cummax() - 1).min()
+    <span class="k">return</span> dict(ann_ret=ann_ret, ann_vol=ann_vol, sharpe=sharpe, mdd=dd)</pre></div>
+<p class="note">这四段代码加上 matplotlib 画图，就是最小平台。下一步再补风控层（仓位上限、止损）和模拟盘对接。</p>
+</section>
+
+<!-- ===== 10. 常见坑 ===== -->
+<section class="panel" id="pitfalls">
+<h2>⑩ 六个最常见的坑</h2>
+<div class="pitfalls">
+<div class="pitfall"><b>未来数据泄漏</b><br>用 t 日的信号做 t 日的收益，回测漂亮实盘归零。信号必须 shift(1)。</div>
+<div class="pitfall"><b>忽略交易成本</b><br>高频换手策略手续费能吃掉一半以上收益。回测必须扣费。</div>
+<div class="pitfall"><b>全样本调参</b><br>用全部历史调出来的参数，对未来没有预测力。必须样本外验证。</div>
+<div class="pitfall"><b>幸存者偏差</b><br>只回测现在还活着的股票，忽略了退市、被并购的——收益被高估。</div>
+<div class="pitfall"><b>把回测当实盘</b><br>回测是「理想执行」，实盘有滑点、流动性、情绪干扰。</div>
+<div class="pitfall"><b>忽略策略容量</b><br>小资金能跑的策略，大资金进去会把价差吃平。</div>
+</div>
+</section>
+
+<!-- ===== 11. 验收 checklist ===== -->
+<section class="panel" id="check">
+<h2>⑪ 学完自查：能打勾就能进下一部</h2>
+<div class="check-bar"><span id="check-progress">已完成 0 / 8</span><button type="button" id="check-reset">重置</button></div>
+<ul class="check">
+<li>能说清 Beta、相对价值、交易性收益三类收益来源的区别</li>
+<li>能手算夏普比率和最大回撤</li>
+<li>能写出双均线信号，并解释为什么要 shift(1)</li>
+<li>能跑通一次回测，输出净值、回撤、夏普、交易次数</li>
+<li>能解释为什么手续费会吃掉高频策略的收益</li>
+<li>能说清配对交易的盈利逻辑和最大风险</li>
+<li>能区分样本内和样本外，并解释过拟合是怎么发生的</li>
+<li>搭出五层最小平台，至少能跑一个策略</li>
+</ul>
+<p class="q">下一部（进阶篇）：多因子挖掘与因子检验、组合优化与风险模型、交易成本与执行、事件驱动回测、机器学习因子、期权定价、GARCH 与高频概念。</p>
+</section>
+
+</div>
+
+<script src="../../assets/vendor/katex.min.js"></script>
+<script>
+(function(){
+var $=function(s){return document.querySelector(s)};
+var $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+var fmt=function(x,d){return Number(x).toFixed(d===undefined?2:d)};
+
+/* 渲染公式 */
+$$('.fm').forEach(function(el){
+  var tex=el.getAttribute('data-tex');
+  if(window.katex){
+    try{el.innerHTML=katex.renderToString(tex,{displayMode:true,throwOnError:true,strict:false});return}catch(e){}
+  }
+  el.innerHTML='<span class="raw">'+tex+'</span>';
+});
+
+/* 工具：生成随机正态 */
+function randn(){
+  var u=0,v=0;
+  while(u===0)u=Math.random();
+  while(v===0)v=Math.random();
+  return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);
+}
+
+/* 工具：画净值曲线 */
+function drawNav(svgEl, navs, labels, colors, w, h){
+  var n=navs[0].length;
+  var min=Infinity,max=-Infinity;
+  navs.forEach(function(arr){arr.forEach(function(v){if(v<min)min=v;if(v>max)max=v})});
+  var pad=0.05;
+  var lo=min-(max-min)*pad, hi=max+(max-min)*pad;
+  var x0=40,y0=10,x1=w-10,y1=h-30;
+  var sx=function(i){return x0+(x1-x0)*i/(n-1)};
+  var sy=function(v){return y1-(y1-y0)*(v-lo)/(hi-lo)};
+  var s='<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="xMidYMid meet">';
+  // grid
+  for(var g=0;g<=4;g++){
+    var y=y0+(y1-y0)*g/4;
+    s+='<line x1="'+x0+'" y1="'+y+'" x2="'+x1+'" y2="'+y+'" stroke="var(--line)" stroke-width="1"/>';
+    s+='<text x="'+(x0-6)+'" y="'+(y+4)+'" text-anchor="end" font-size="10" fill="var(--mut)">'+fmt(hi-(hi-lo)*g/4,2)+'</text>';
+  }
+  navs.forEach(function(arr,k){
+    var pts=[];
+    for(var i=0;i<n;i+=Math.max(1,Math.floor(n/200))){pts.push(fmt(sx(i),1)+','+fmt(sy(arr[i]),1))}
+    s+='<polyline fill="none" stroke="'+colors[k]+'" stroke-width="1.8" points="'+pts.join(' ')+'"/>';
+  });
+  // legend
+  labels.forEach(function(lb,k){
+    var lx=x0+k*((x1-x0)/labels.length);
+    s+='<line x1="'+lx+'" y1="'+(h-8)+'" x2="'+(lx+16)+'" y2="'+(h-8)+'" stroke="'+colors[k]+'" stroke-width="2"/>';
+    s+='<text x="'+(lx+20)+'" y="'+(h-4)+'" font-size="11" fill="var(--mut)">'+lb+'</text>';
+  });
+  s+='</svg>';
+  svgEl.innerHTML=s;
+}
+
+/* ===== 实验室 1：复利与回撤 ===== */
+(function(){
+  var retI=$('#l1-ret'),volI=$('#l1-vol'),capI=$('#l1-cap');
+  var retO=$('#l1-ret-out'),volO=$('#l1-vol-out'),capO=$('#l1-cap-out');
+  var chart=$('#l1-chart'),stats=$('#l1-stats');
+  function run(){
+    var annRet=+retI.value/100, annVol=+volI.value/100, cap=+capI.value;
+    retO.textContent=(annRet*100).toFixed(0)+'%';
+    volO.textContent=(annVol*100).toFixed(0)+'%';
+    capO.textContent=cap+' 万';
+    var mu=annRet/252, sigma=annVol/Math.sqrt(252);
+    var navs=[], sampleNavs=[], mddMax=0, mddAvg=0, winCount=0;
+    var nPaths=300, showPaths=5, T=252;
+    for(var p=0;p<nPaths;p++){
+      var nav=[1];
+      for(var t=1;t<=T;t++){
+        var r=mu+sigma*randn();
+        nav.push(nav[t-1]*(1+r));
+      }
+      if(p<showPaths) sampleNavs.push(nav);
+      var peak=nav[0], mdd=0;
+      nav.forEach(function(v){if(v>peak)peak=v;mdd=Math.min(mdd,v/peak-1)});
+      mddMax=Math.max(mddMax,-mdd);
+      mddAvg+=-mdd;
+      if(nav[T]>=1) winCount++;
+      navs.push(nav);
+    }
+    mddAvg/=nPaths;
+    var winProb=winCount/nPaths;
+    drawNav(chart,sampleNavs,['路径1','路径2','路径3','路径4','路径5'],
+      ['var(--a)','var(--c)','var(--d)','var(--b)','var(--mut)'],460,200);
+    var finalAvg=0;
+    navs.forEach(function(nav){finalAvg+=nav[nav.length-1]});
+    finalAvg/=nPaths;
+    var sharpe=(annRet-0.02)/annVol;
+    var h='';
+    h+='<div class="s"><div class="k">平均期末净值（300 条）</div><div class="v '+(finalAvg>=1?'pos':'neg')+'">'+fmt(finalAvg,2)+'</div></div>';
+    h+='<div class="s"><div class="k">期末资金（平均）</div><div class="v '+(finalAvg>=1?'pos':'neg')+'">'+fmt(cap*finalAvg,1)+' 万</div></div>';
+    h+='<div class="s"><div class="k">夏普</div><div class="v">'+fmt(sharpe,2)+'</div></div>';
+    h+='<div class="s"><div class="k">期末为正的概率</div><div class="v">'+(winProb*100).toFixed(1)+'%</div></div>';
+    h+='<div class="s"><div class="k">最大回撤（最差路径）</div><div class="v neg">'+(mddMax*100).toFixed(1)+'%</div></div>';
+    h+='<div class="s"><div class="k">最大回撤（平均）</div><div class="v neg">'+(mddAvg*100).toFixed(1)+'%</div></div>';
+    stats.innerHTML=h;
+  }
+  [retI,volI,capI].forEach(function(el){el.addEventListener('input',run)});
+  run();
+})();
+
+/* ===== 实验室 2：双均线回测 ===== */
+(function(){
+  var fastI=$('#l2-fast'),slowI=$('#l2-slow'),feeI=$('#l2-fee');
+  var fastO=$('#l2-fast-out'),slowO=$('#l2-slow-out'),feeO=$('#l2-fee-out');
+  var chart=$('#l2-chart'),stats=$('#l2-stats');
+  // 生成一条模拟价格：趋势 + 震荡 + 跳空
+  var T=500, price=[];
+  function genPrice(){
+    price=[100];
+    for(var t=1;t<T;t++){
+      var drift=(t<150?0.001:(t<300?-0.0008:0.0006));
+      var vol=0.015;
+      var shock=Math.random()<0.02?randn()*0.05:0;
+      price.push(price[t-1]*(1+drift+vol*randn()+shock));
+    }
+  }
+  genPrice();
+  function ma(arr,n){
+    var out=[];
+    for(var i=0;i<arr.length;i++){
+      if(i<n-1){out.push(NaN);continue}
+      var s=0;for(var j=i-n+1;j<=i;j++)s+=arr[j];
+      out.push(s/n);
+    }
+    return out;
+  }
+  function run(){
+    var fast=+fastI.value, slow=+slowI.value, fee=+feeI.value/10000;
+    fastO.textContent=fast+' 日';slowO.textContent=slow+' 日';feeO.textContent=(fee*100).toFixed(2)+'%';
+    var mf=ma(price,fast), ms=ma(price,slow);
+    // 信号：快>慢 → 1，否则 0，shift(1)
+    var sig=[0], pos=[0];
+    for(var i=1;i<T;i++){
+      var s=(mf[i]>ms[i])?1:0;
+      sig.push(s);
+      pos.push((mf[i-1]>ms[i-1])?1:0);
+    }
+    var nav=[1], trades=0, feeSum=0, peak=1, mdd=0;
+    var bh=[price[0]/price[0]];
+    for(var i=1;i<T;i++){
+      var r=price[i]/price[i-1]-1;
+      var p=pos[i], pPrev=pos[i-1];
+      var turn=Math.abs(p-pPrev);
+      if(turn>0)trades++;
+      feeSum+=turn*fee;
+      var sr=p*r-turn*fee;
+      nav.push(nav[i-1]*(1+sr));
+      bh.push(bh[i-1]*(1+r));
+      if(nav[i]>peak)peak=nav[i];
+      mdd=Math.min(mdd,nav[i]/peak-1);
+    }
+    drawNav(chart,[nav,bh],['双均线','买入持有'],['var(--a)','var(--mut)'],460,200);
+    var annRet=Math.pow(nav[T-1],252/T)-1;
+    var rets=[];for(var i=1;i<T;i++)rets.push(nav[i]/nav[i-1]-1);
+    var mean=rets.reduce(function(a,b){return a+b},0)/rets.length;
+    var variance=rets.reduce(function(a,b){return a+(b-mean)*(b-mean)},0)/rets.length;
+    var annVol=Math.sqrt(variance)*Math.sqrt(252);
+    var sharpe=(annRet-0.02)/annVol;
+    var h='';
+    h+='<div class="s"><div class="k">期末净值</div><div class="v pos">'+fmt(nav[T-1],2)+'</div></div>';
+    h+='<div class="s"><div class="k">年化收益</div><div class="v pos">'+(annRet*100).toFixed(1)+'%</div></div>';
+    h+='<div class="s"><div class="k">年化波动</div><div class="v">'+(annVol*100).toFixed(1)+'%</div></div>';
+    h+='<div class="s"><div class="k">夏普</div><div class="v">'+fmt(sharpe,2)+'</div></div>';
+    h+='<div class="s"><div class="k">最大回撤</div><div class="v neg">'+(mdd*100).toFixed(1)+'%</div></div>';
+    h+='<div class="s"><div class="k">交易次数</div><div class="v">'+trades+'</div></div>';
+    h+='<div class="s"><div class="k">手续费累计</div><div class="v neg">'+(feeSum*100).toFixed(2)+'%</div></div>';
+    stats.innerHTML=h;
+  }
+  [fastI,slowI,feeI].forEach(function(el){el.addEventListener('input',run)});
+  var regen=$('#l2-regen'); if(regen) regen.addEventListener('click',function(){genPrice();run();});
+  run();
+})();
+
+/* ===== 实验室 3：配对交易 ===== */
+(function(){
+  var kI=$('#l3-k'),noiseI=$('#l3-noise');
+  var kO=$('#l3-k-out'),noiseO=$('#l3-noise-out');
+  var chart=$('#l3-chart'),stats=$('#l3-stats');
+  var breakMode='off';
+  // 生成价差：OU 过程
+  var T=400, base=[0];
+  for(var t=1;t<T;t++){
+    base.push(0.85*base[t-1]+0.1*randn());
+  }
+  function run(){
+    var k=+kI.value, noise=+noiseI.value;
+    kO.textContent=k.toFixed(1);noiseO.textContent=noise.toFixed(2);
+    // 生成价差
+    var spread=[];
+    for(var t=0;t<T;t++){
+      var v=base[t]+noise*randn();
+      if(breakMode==='on' && t>T*0.6){
+        // 关系断裂：后半段价差漂移
+        v+= (t-T*0.6)*0.01;
+      }
+      spread.push(v);
+    }
+    // 计算滚动均值/标准差（过去 60 天）
+    var mean=[],std=[];
+    for(var i=0;i<T;i++){
+      if(i<20){mean.push(0);std.push(1);continue}
+      var seg=spread.slice(i-20,i);
+      var m=seg.reduce(function(a,b){return a+b},0)/seg.length;
+      var v=seg.reduce(function(a,b){return a+(b-m)*(b-m)},0)/seg.length;
+      mean.push(m);std.push(Math.sqrt(v)+1e-6);
+    }
+    // 交易信号
+    var pos=[0], nav=[1], trades=0, wins=0, losses=0, openPos=0, openPrice=0;
+    var peak=1,mdd=0;
+    for(var i=1;i<T;i++){
+      var z=(spread[i]-mean[i])/std[i];
+      var p=pos[i-1];
+      // 开仓
+      if(p===0){
+        if(z>k){p=-1;openPos=-1;openPrice=spread[i];trades++}
+        else if(z<-k){p=1;openPos=1;openPrice=spread[i];trades++}
+      } else {
+        // 平仓：z 回到 0 附近
+        if(Math.abs(z)<0.3){
+          var pnl=(spread[i]-openPrice)*openPos;
+          if(pnl>0)wins++; else losses++;
+          p=0;
+        }
+      }
+      pos.push(p);
+      // 计算收益：价差变化 × 持仓
+      var ds=spread[i]-spread[i-1];
+      var sr=p*ds*0.01; // 缩放
+      nav.push(nav[i-1]*(1+sr));
+      if(nav[i]>peak)peak=nav[i];
+      mdd=Math.min(mdd,nav[i]/peak-1);
+    }
+    // 画图：spread + 阈值带 + 净值
+    var n=T;
+    var min=Math.min.apply(null,spread), max=Math.max.apply(null,spread);
+    var pad=(max-min)*0.1;
+    var lo=min-pad, hi=max+pad;
+    var w=460,h=200,x0=40,y0=10,x1=w-10,y1=h-30;
+    var sx=function(i){return x0+(x1-x0)*i/(n-1)};
+    var sy=function(v){return y1-(y1-y0)*(v-lo)/(hi-lo)};
+    var s='<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="xMidYMid meet">';
+    for(var g=0;g<=4;g++){
+      var y=y0+(y1-y0)*g/4;
+      s+='<line x1="'+x0+'" y1="'+y+'" x2="'+x1+'" y2="'+y+'" stroke="var(--line)" stroke-width="1"/>';
+    }
+    // 阈值带
+    s+='<polyline fill="none" stroke="var(--b)" stroke-width="1" stroke-dasharray="4 3" points="'+
+      spread.map(function(_,i){return fmt(sx(i),1)+','+fmt(sy(mean[i]+k*std[i]),1)}).join(' ')+'"/>';
+    s+='<polyline fill="none" stroke="var(--b)" stroke-width="1" stroke-dasharray="4 3" points="'+
+      spread.map(function(_,i){return fmt(sx(i),1)+','+fmt(sy(mean[i]-k*std[i]),1)}).join(' ')+'"/>';
+    // 均值线
+    s+='<polyline fill="none" stroke="var(--mut)" stroke-width="1" points="'+
+      spread.map(function(_,i){return fmt(sx(i),1)+','+fmt(sy(mean[i]),1)}).join(' ')+'"/>';
+    // 价差
+    s+='<polyline fill="none" stroke="var(--a)" stroke-width="1.8" points="'+
+      spread.map(function(_,i){return fmt(sx(i),1)+','+fmt(sy(spread[i]),1)}).join(' ')+'"/>';
+    // 开仓点
+    for(var i=1;i<T;i++){
+      if(pos[i]!==pos[i-1]){
+        var cx=sx(i), cy=sy(spread[i]);
+        s+='<circle cx="'+fmt(cx,1)+'" cy="'+fmt(cy,1)+'" r="3.5" fill="'+(pos[i]>0?'var(--c)':'var(--b)')+'"/>';
+      }
+    }
+    s+='<text x="'+(x0+10)+'" y="'+(h-6)+'" font-size="11" fill="var(--mut)">蓝:价差 灰:均值 红虚:阈值带 绿点:开多 红点:开空</text>';
+    s+='</svg>';
+    chart.innerHTML=s;
+    var finalNav=nav[T-1];
+    var winRate=trades>0?wins/(wins+losses+1e-9):0;
+    var hh='';
+    hh+='<div class="s"><div class="k">期末净值</div><div class="v '+(finalNav>1?'pos':'neg')+'">'+fmt(finalNav,2)+'</div></div>';
+    hh+='<div class="s"><div class="k">交易次数</div><div class="v">'+trades+'</div></div>';
+    hh+='<div class="s"><div class="k">胜率</div><div class="v">'+(winRate*100).toFixed(0)+'%</div></div>';
+    hh+='<div class="s"><div class="k">最大回撤</div><div class="v neg">'+(mdd*100).toFixed(1)+'%</div></div>';
+    hh+='<div class="s"><div class="k">状态</div><div class="v">'+(breakMode==='on'?'关系断裂':'正常回归')+'</div></div>';
+    stats.innerHTML=hh;
+  }
+  kI.addEventListener('input',run);noiseI.addEventListener('input',run);
+  $$('[data-break]').forEach(function(b){
+    b.addEventListener('click',function(){
+      breakMode=b.getAttribute('data-break');
+      $$('[data-break]').forEach(function(x){x.classList.toggle('on',x===b)});
+      run();
+    });
+  });
+  run();
+})();
+
+/* ===== 实验室 4：过拟合 ===== */
+(function(){
+  var splitI=$('#l4-split'),overI=$('#l4-over');
+  var splitO=$('#l4-split-out'),overO=$('#l4-over-out');
+  var chart=$('#l4-chart'),stats=$('#l4-stats');
+  var T=400;
+  // 生成真实收益：有微弱正信号 + 噪声
+  var trueRet=[], noiseArr=[];
+  for(var t=0;t<T;t++){
+    trueRet.push(0.0005+0.01*randn());
+    noiseArr.push(0.01*randn());
+  }
+  function run(){
+    var split=+splitI.value/100, over=+overI.value;
+    splitO.textContent=(split*100).toFixed(0)+'%';
+    overO.textContent=over.toFixed(2);
+    var cut=Math.floor(T*split);
+    // 样本内：调参找到「最优」策略，表现被 over 放大
+    // 样本外：真实表现，被 over 反向侵蚀
+    var isRet=[], oosRet=[];
+    for(var t=0;t<T;t++){
+      var noise=noiseArr[t];
+      // 样本内：加正向拟合偏差
+      var isr=trueRet[t]+over*0.002+noise*0.5;
+      // 样本外：过拟合反噬，收益被侵蚀
+      var oosr=trueRet[t]-over*0.003+noise*0.5;
+      isRet.push(t<cut?isr:0);
+      oosRet.push(t>=cut?oosr:0);
+    }
+    // 画两条净值：样本内和样本外
+    var navIS=[1], navOOS=[1];
+    for(var t=1;t<T;t++){
+      navIS.push(t<cut?navIS[t-1]*(1+isRet[t]):navIS[t-1]);
+      navOOS.push(t>=cut?navOOS[t-1]*(1+oosRet[t]):navOOS[t-1]);
+    }
+    // 归一化到同一坐标系
+    var all=navIS.concat(navOOS).filter(function(v){return isFinite(v)});
+    var min=Math.min.apply(null,all), max=Math.max.apply(null,all);
+    var pad=(max-min)*0.1;
+    var lo=min-pad, hi=max+pad;
+    var w=460,h=200,x0=40,y0=10,x1=w-10,y1=h-30;
+    var sx=function(i){return x0+(x1-x0)*i/(T-1)};
+    var sy=function(v){return y1-(y1-y0)*(v-lo)/(hi-lo)};
+    var s='<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="xMidYMid meet">';
+    for(var g=0;g<=4;g++){
+      var y=y0+(y1-y0)*g/4;
+      s+='<line x1="'+x0+'" y1="'+y+'" x2="'+x1+'" y2="'+y+'" stroke="var(--line)" stroke-width="1"/>';
+    }
+    // 分割线
+    var cx=sx(cut);
+    s+='<line x1="'+cx+'" y1="'+y0+'" x2="'+cx+'" y2="'+y1+'" stroke="var(--mut)" stroke-width="1.5" stroke-dasharray="5 4"/>';
+    s+='<text x="'+(cx+6)+'" y="'+(y0+14)+'" font-size="11" fill="var(--mut)">样本内 | 样本外</text>';
+    // 样本内曲线（红）
+    var pts1=[],pts2=[];
+    for(var i=0;i<cut;i+=Math.max(1,Math.floor(cut/150))){pts1.push(fmt(sx(i),1)+','+fmt(sy(navIS[i]),1))}
+    for(var i=cut;i<T;i+=Math.max(1,Math.floor((T-cut)/150))){pts2.push(fmt(sx(i),1)+','+fmt(sy(navOOS[i]),1))}
+    s+='<polyline fill="none" stroke="var(--b)" stroke-width="2" points="'+pts1.join(' ')+'"/>';
+    s+='<polyline fill="none" stroke="var(--a)" stroke-width="2" points="'+pts2.join(' ')+'"/>';
+    s+='<text x="'+(x0+10)+'" y="'+(h-6)+'" font-size="11" fill="var(--mut)">红:样本内表现 蓝:样本外表现</text>';
+    s+='</svg>';
+    chart.innerHTML=s;
+    var isRetTotal=navIS[cut-1]-1;
+    var oosRetTotal=navOOS[T-1]-1;
+    var hh='';
+    hh+='<div class="s"><div class="k">样本内收益</div><div class="v pos">'+(isRetTotal*100).toFixed(1)+'%</div></div>';
+    hh+='<div class="s"><div class="k">样本外收益</div><div class="v '+(oosRetTotal>=0?'pos':'neg')+'">'+(oosRetTotal*100).toFixed(1)+'%</div></div>';
+    hh+='<div class="s"><div class="k">差距</div><div class="v neg">'+((isRetTotal-oosRetTotal)*100).toFixed(1)+'%</div></div>';
+    hh+='<div class="s"><div class="k">调参强度</div><div class="v">'+over.toFixed(2)+'</div></div>';
+    stats.innerHTML=hh;
+  }
+  splitI.addEventListener('input',run);overI.addEventListener('input',run);
+  run();
+})();
+})();
+
+/* ===== 交互增强：章节导航、清单、代码复制 ===== */
+(function(){
+  var nav=document.getElementById('topnav');
+  if(nav){
+    var links=Array.prototype.slice.call(nav.querySelectorAll('a'));
+    var map={};
+    links.forEach(function(a){
+      var id=a.getAttribute('href').slice(1), el=document.getElementById(id);
+      if(el) map[id]=a;
+    });
+    function setActive(id){
+      links.forEach(function(a){a.classList.toggle('active',a===map[id]);});
+      var a=map[id];
+      if(a && nav.scrollWidth>nav.clientWidth){
+        var target=a.offsetLeft-nav.clientWidth/2+a.clientWidth/2;
+        nav.scrollTo({left:Math.max(0,target),behavior:'smooth'});
+      }
+    }
+    if('IntersectionObserver' in window){
+      var obs=new IntersectionObserver(function(entries){
+        entries.forEach(function(en){ if(en.isIntersecting) setActive(en.target.id); });
+      },{rootMargin:'-18% 0px -72% 0px',threshold:0});
+      Object.keys(map).forEach(function(id){obs.observe(document.getElementById(id));});
+    }
+  }
+})();
+
+(function(){
+  var items=Array.prototype.slice.call(document.querySelectorAll('#check .check li'));
+  if(!items.length) return;
+  var prog=document.getElementById('check-progress'), reset=document.getElementById('check-reset');
+  var key='shaonianyou-quant-checklist-v1';
+  var saved=[];
+  try{ saved=JSON.parse(localStorage.getItem(key)||'[]'); }catch(e){ saved=[]; }
+  items.forEach(function(li,i){
+    if(saved[i]) li.classList.add('done');
+    li.setAttribute('role','checkbox');
+    li.setAttribute('tabindex','0');
+    li.setAttribute('aria-checked', li.classList.contains('done')?'true':'false');
+    function toggle(){
+      li.classList.toggle('done');
+      li.setAttribute('aria-checked', li.classList.contains('done')?'true':'false');
+      save(); update();
+    }
+    li.addEventListener('click',toggle);
+    li.addEventListener('keydown',function(e){
+      if(e.key===' '||e.key==='Enter'){e.preventDefault();toggle();}
+    });
+  });
+  function save(){
+    try{ localStorage.setItem(key, JSON.stringify(items.map(function(li){return li.classList.contains('done')}))); }catch(e){}
+  }
+  function update(){
+    var done=items.filter(function(li){return li.classList.contains('done')}).length;
+    if(prog){ prog.textContent='已完成 '+done+' / '+items.length; prog.classList.toggle('done',done===items.length); }
+  }
+  if(reset) reset.addEventListener('click',function(){
+    items.forEach(function(li){li.classList.remove('done');li.setAttribute('aria-checked','false');});
+    save(); update();
+  });
+  update();
+})();
+
+(function(){
+  var btn=document.getElementById('copy-code');
+  if(!btn) return;
+  btn.addEventListener('click',function(){
+    var pre=document.querySelector('.code-wrap pre.code');
+    if(!pre) return;
+    var text=pre.innerText;
+    function done(ok){
+      btn.textContent=ok?'已复制 ✓':'复制失败';
+      setTimeout(function(){btn.textContent='复制代码';},1600);
+    }
+    function fallback(){
+      try{
+        var ta=document.createElement('textarea');
+        ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+        document.body.appendChild(ta); ta.select();
+        var ok=document.execCommand('copy');
+        ta.remove(); done(ok);
+      }catch(e){done(false);}
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){done(true);},fallback);
+    }else fallback();
+  });
+})();
+</script>
+</body>
+</html>

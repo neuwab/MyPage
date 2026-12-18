@@ -1,0 +1,937 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>深度人脸识别：间隔的进化</title>
+<meta name="description" content="从欧氏距离到余弦、角度间隔，再到质量自适应：深度人脸识别损失函数演化长页。">
+<link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+<style>
+:root{color-scheme:light;--bg:#f2f4f7;--panel:#fff;--fg:#1d2935;--mut:#64727f;--line:#dbe1e8;--a:#2563a8;--b:#c23b55;--c:#12805f;--d:#8a5cc2;--mark:#ffe59a;--sans:"Noto Sans SC",system-ui,"PingFang SC","Microsoft YaHei",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10161d;--panel:#1a232d;--fg:#e6ecf3;--mut:#95a3b2;--line:#303c4a;--a:#72aef0;--b:#f27a8f;--c:#4cc79f;--d:#b896ea;--mark:#665516;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10161d;--panel:#1a232d;--fg:#e6ecf3;--mut:#95a3b2;--line:#303c4a;--a:#72aef0;--b:#f27a8f;--c:#4cc79f;--d:#b896ea;--mark:#665516;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.8 var(--sans);padding:28px max(16px,env(safe-area-inset-right)) 64px max(16px,env(safe-area-inset-left))}
+.wrap{max-width:820px;margin:auto}
+h1{font-size:28px;line-height:1.35;margin:0 0 8px;text-wrap:balance}
+h2{font-size:21px;line-height:1.4;margin:2px 0 10px;text-wrap:balance}
+h3{font-size:18px;margin:24px 0 6px}
+p{margin:10px 0}
+a{color:var(--a)}
+.lede{color:var(--mut)}
+.svg-defs{position:absolute;width:0;height:0;overflow:hidden}
+.intro{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px 20px 8px;margin-top:22px}
+.intro h3:first-of-type{margin-top:6px}
+.q{border-left:0;background:var(--bg);border-radius:6px;padding:10px 14px}
+.intro dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px;margin:10px 0 16px}
+.intro dt{font-weight:600}.intro dd{margin:0;min-width:0;color:var(--mut)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.three div{background:var(--bg);border-radius:8px;padding:10px 12px;font-size:13.5px;line-height:1.65}
+.three b{display:block;font-size:12px;letter-spacing:.04em;margin-bottom:2px}
+.three .t1 b{color:var(--a)}.three .t2 b{color:var(--b)}.three .t3 b{color:var(--c)}
+.tl{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:22px 0 30px}
+.tl-title{font-size:13px;font-weight:600;color:var(--mut);margin-bottom:8px}
+.tl-row{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;background:var(--bg);border-left:4px solid var(--c2);margin-top:6px}
+.tl-era{flex:none;width:76px;font-size:12px;font-weight:700;color:var(--c2)}
+.tl-nodes{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:13px}
+.tl-nodes a{text-decoration:none;color:var(--fg);padding:2px 9px;border-radius:999px;border:1.5px solid var(--c2);background:var(--panel)}
+.tl-nodes a:hover,.tl-nodes a:focus-visible{background:var(--mark);outline:none}
+.tl-nodes a small{color:var(--mut);font-family:var(--mono);font-size:11px;margin-left:2px}
+.tl-nodes .arr{color:var(--mut);font-size:11px}
+.anatomy{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 18px 12px;margin:0 0 30px}
+.anatomy .yr{font-family:var(--mono);font-size:12px;color:var(--c);letter-spacing:.08em}
+.pipe-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:inherit;font-size:13px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:6px 11px;cursor:pointer}
+.seg button.on{background:var(--fg);border-color:var(--fg);color:var(--panel)}
+.pipe-note{font-size:13px;color:var(--mut);line-height:1.65;min-height:2.8em;margin:4px 0 0}
+.fig{margin:16px 0;background:var(--bg);border-radius:10px;padding:12px 12px 8px}
+.figscroll{overflow-x:auto}
+.figscroll .dg{min-width:620px}
+.fig figcaption{font-size:13px;color:var(--mut);margin-top:6px;line-height:1.65}
+.dg{display:block;width:100%;height:auto}
+.dg text{font-family:var(--sans);font-size:13px;fill:var(--fg)}
+.dg .sm{font-size:11px;fill:var(--mut)}
+.dg .mut{fill:var(--mut)}
+.dg .b{font-weight:700}
+.dg .mono{font-family:var(--mono)}
+.dg .center{text-anchor:middle}
+.dg .box{fill:var(--panel);stroke:var(--line);stroke-width:1.6}
+.dg .box.a{stroke:var(--a)}.dg .box.b{stroke:var(--b)}.dg .box.c{stroke:var(--c)}.dg .box.d{stroke:var(--d)}
+.dg .box.dsh{stroke-dasharray:5 4}
+.dg .tens{fill:var(--a);fill-opacity:.16;stroke:var(--a);stroke-width:1.5}
+.dg .tens.v{fill:var(--c);fill-opacity:.25;stroke:var(--c)}
+.dg .arr{fill:none;stroke:var(--mut);stroke-width:1.5;marker-end:url(#arr)}
+.dg .arr.b{stroke:var(--b);marker-end:url(#arrB)}
+.dg .arr.c{stroke:var(--c);marker-end:url(#arrC)}
+.dg .dash{fill:none;stroke:var(--mut);stroke-width:1.3;stroke-dasharray:5 4}
+.dg .soft{opacity:.28}
+.line{border-left:2px solid var(--line);margin:0 0 0 7px;display:flex;flex-direction:column;gap:22px}
+article{position:relative;margin-left:22px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;min-width:0;scroll-margin-top:12px}
+article::before{content:"";position:absolute;left:-31px;top:22px;width:12px;height:12px;border-radius:50%;background:var(--c2,var(--a));border:2px solid var(--bg)}
+.yr{font-family:var(--mono);font-size:13px;color:var(--c2,var(--a))}
+.who{font-size:13px;color:var(--mut);margin:0}
+.eq{font-family:var(--mono);font-size:13.5px;background:var(--bg);border-radius:6px;padding:9px 12px;overflow-x:auto;white-space:pre;line-height:1.85}
+.next{font-size:15px;border-top:1px solid var(--line);padding-top:10px;margin-bottom:0}
+.next b{color:var(--b)}
+.m{overflow-x:auto;overflow-y:hidden;margin:10px 0;padding:10px 14px;border-radius:8px;background:var(--bg);font-size:16.5px;line-height:1.4}
+.m .katex-display{margin:.15em 0;text-align:center}
+.m::-webkit-scrollbar{height:6px}
+.der{margin:14px 0 4px;border-top:1px dashed var(--line);padding-top:8px}
+summary.dh{cursor:pointer;font-size:13px;letter-spacing:.06em;color:var(--c2,var(--a));font-weight:600}
+.der p{font-size:14px;color:var(--mut);margin:10px 0 2px}
+.mi{font-family:var(--mono);font-size:14px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.tabs button{font:inherit;font-size:13px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:6px 10px;cursor:pointer}
+.tabs button.on{background:var(--fg);border-color:var(--fg);color:var(--panel)}
+.tw{overflow-x:auto}
+table.cmp{font-family:var(--sans);font-size:14px;border-spacing:0;min-width:600px;width:100%}
+.cmp th,.cmp td{text-align:left;vertical-align:top;padding:8px;border-bottom:1px solid var(--line)}
+.cmp th{color:var(--mut);font-weight:600}
+.method-panel{background:var(--bg);border-radius:8px;padding:12px 14px;font-size:14px;line-height:1.75}
+.method-panel .frm{font-family:var(--mono);font-size:14px;color:var(--c2,var(--fg))}
+.lab-card{scroll-margin-top:12px}
+.lab-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin:12px 0}
+.lab-viz{background:var(--bg);border-radius:10px;padding:10px;min-width:0}
+.lab-panel{min-width:0;display:flex;flex-direction:column;gap:10px}
+.slider{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut)}
+.slider .row{display:flex;justify-content:space-between;gap:8px}
+.slider output{font-family:var(--mono);color:var(--fg);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--c)}
+.readout{background:var(--bg);border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.85}
+.ro-row{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--line);padding:2px 0}
+.ro-row:last-of-type{border-bottom:0}
+.ro-row b{font-family:var(--mono);color:var(--fg)}
+.ro-note{color:var(--mut);font-size:12.5px;margin-top:4px;line-height:1.65}
+.foot{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);color:var(--mut);font-size:13px}
+@media(max-width:720px){.three{grid-template-columns:1fr}.lab-grid{grid-template-columns:1fr}}
+@media(max-width:560px){body{padding-top:18px}h1{font-size:24px}article{padding:14px 15px}.intro{padding:16px 15px 4px}.tl-row{align-items:flex-start}.tl-era{width:62px}}
+</style>
+<link rel="stylesheet" href="../../assets/topnav.css?v=3">
+</head>
+<body>
+<svg class="svg-defs" aria-hidden="true"><defs>
+  <marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="var(--mut)"/></marker>
+  <marker id="arrB" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="var(--b)"/></marker>
+  <marker id="arrC" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="var(--c)"/></marker>
+  <symbol id="faceIcon" viewBox="0 0 80 96">
+    <rect x="1" y="1" width="78" height="94" rx="12" fill="var(--panel)" stroke="var(--line)" stroke-width="2"/>
+    <path d="M14 95C15 78 26 71 40 71C54 71 65 78 66 95Z" fill="var(--a)" opacity=".32"/>
+    <path d="M33 71L40 78L47 71" fill="none" stroke="var(--a)" stroke-width="2" opacity=".85"/>
+    <path d="M17 46C15 22 26 10 40 10C54 10 65 22 63 46C63 55 59 62 55 65L25 65C21 62 17 55 17 46Z" fill="#5b4033"/>
+    <ellipse cx="40" cy="45" rx="19.5" ry="22" fill="#ffd9c2"/>
+    <path d="M20 40C20 22 29 14 40 14C51 14 60 22 60 40C56 30 51 27 46 30C42 24 33 24 28 31C25 33 22 36 20 40Z" fill="#5b4033"/>
+    <path d="M40 14C38 8 42 5 46 7" fill="none" stroke="#5b4033" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="31" cy="45" r="3.2" fill="#2b2b2b"/><circle cx="32" cy="44" r="1" fill="#fff"/>
+    <circle cx="49" cy="45" r="3.2" fill="#2b2b2b"/><circle cx="50" cy="44" r="1" fill="#fff"/>
+    <ellipse cx="25" cy="52" rx="4" ry="2.2" fill="#f59aa0" opacity=".6"/>
+    <ellipse cx="55" cy="52" rx="4" ry="2.2" fill="#f59aa0" opacity=".6"/>
+    <path d="M35 55Q40 61 45 55" fill="none" stroke="#7a4a3a" stroke-width="2" stroke-linecap="round"/>
+    <path d="M55 27l2.6 3.2-2.6 3.2-2.6-3.2Z" fill="var(--mark)" stroke="var(--line)" stroke-width=".6"/>
+  </symbol>
+</defs></svg>
+
+<div class="wrap">
+  <h1>深度人脸识别：间隔的进化</h1>
+  <p class="lede">八种方法，一条主线：把「像不像」从欧氏距离搬到余弦、角度，最后交给每张脸自己的质量来决定。</p>
+  <nav class="topnav" id="topnav" aria-label="章节导航">
+    <a href="#intro">① 导读</a><a href="#anatomy">② 模型图</a><a href="#deepid2">③ DeepID2</a><a href="#facenet">④ FaceNet</a><a href="#sphereface">⑤ SphereFace</a><a href="#cosface">⑥ CosFace</a><a href="#arcface">⑦ ArcFace</a><a href="#lab-angle">⑧ 角度实验室</a><a href="#subcenter">⑨ Sub-center</a><a href="#magface">⑩ MagFace</a><a href="#adaface">⑪ AdaFace</a><a href="#lab-quality">⑫ 质量实验室</a><a href="#summary">⑬ 总结</a>
+  </nav>
+
+  <section class="intro" id="intro">
+    <h2>先读这里：5 分钟看懂这条主线</h2>
+    <h3>1. 模型先把一张脸压成一个向量</h3>
+    <p>不管用哪一种损失，模型骨架都差不多：一张 112×112 的人脸照片进 CNN，最后输出一个 512 维特征向量 <b>f</b>（embedding）。我们希望：<b>同一个人的 f 靠得近，不同人的 f 离得远。</b></p>
+    <p>训练时一般会在 f 后面接一个分类层：每个身份有一个权重向量 W<sub>j</sub>，可以理解成「这个人的类中心」。模型用 f 和每个 W<sub>j</sub> 的夹角 θ<sub>j</sub> 判断身份，余弦相似度是：</p>
+    <div class="m">\cos\theta_j=\frac{f_i\cdot W_j}{\|f_i\|\,\|W_j\|}</div>
+    <h3>2. 普通分类只要求「赢一点」，间隔要求「赢得足够多」</h3>
+    <p>Softmax 只要求真实类别的 cos θ<sub>y</sub> 比别的类大一点点就能把 loss 压低。可这样得到的决策边界很窄，边界附近的人脸稍微换个角度、光线就可能被认错。<b>Margin loss 的想法就是：让真实类别不仅要赢，还要多赢一个间隔 m。</b></p>
+    <p>不同方法唯一的区别是：<b>这个 m 加在哪里。</b></p>
+    <div class="three">
+      <div class="t1"><b>阶段一 · 欧氏空间</b>DeepID2、FaceNet：直接在向量距离上拉近同类、推远异类。</div>
+      <div class="t2"><b>阶段二 · 余弦 / 角度</b>SphereFace 角度乘 m；CosFace 余弦减 m；ArcFace 角度加 m。</div>
+      <div class="t3"><b>阶段三 · 质量与噪声</b>Sub-center 抗标签噪声；MagFace、AdaFace 让间隔随特征范数（质量）自适应。</div>
+    </div>
+    <h3>3. 读下去会用到的几个词</h3>
+    <dl>
+      <dt>embedding</dt><dd>CNN 输出的人脸特征向量 f，后续所有角度、距离都算在它身上。</dd>
+      <dt>θ<sub>j</sub></dt><dd>特征 f 和类别中心 W<sub>j</sub> 的夹角；cos θ<sub>j</sub> 越大越像。</dd>
+      <dt>margin m</dt><dd>人为加的间隔，迫使真实类别以更大的优势胜出。</dd>
+      <dt>scale s</dt><dd>余弦 logits 的放大倍数，把 [−1,1] 的余弦拉到合适的 softmax 尺度。</dd>
+      <dt>超球面</dt><dd>所有长度为 1 的向量所在的空间；归一化后，内积就是余弦，距离就是角度。</dd>
+    </dl>
+  </section>
+
+  <nav class="tl" aria-label="发展时间线">
+    <div class="tl-title">一张地图：三次跃迁</div>
+    <div class="tl-row" style="--c2:var(--a)">
+      <span class="tl-era">欧氏距离</span>
+      <div class="tl-nodes"><a href="#deepid2">DeepID2<small>2014</small></a><span class="arr">→</span><a href="#facenet">FaceNet<small>2015</small></a></div>
+    </div>
+    <div class="tl-row" style="--c2:var(--b)">
+      <span class="tl-era">余弦 / 角度</span>
+      <div class="tl-nodes"><a href="#sphereface">SphereFace<small>2017</small></a><span class="arr">→</span><a href="#cosface">CosFace<small>2018</small></a><span class="arr">→</span><a href="#arcface">ArcFace<small>2019</small></a></div>
+    </div>
+    <div class="tl-row" style="--c2:var(--c)">
+      <span class="tl-era">噪声 / 质量</span>
+      <div class="tl-nodes"><a href="#subcenter">Sub-center<small>2020</small></a><a href="#magface">MagFace<small>2021</small></a><a href="#adaface">AdaFace<small>2022</small></a></div>
+    </div>
+  </nav>
+
+  <section class="anatomy" id="anatomy">
+    <div class="yr">MODEL ANATOMY</div>
+    <h2>先把模型摊开：一张脸怎样变成一个角度</h2>
+    <p>下图是整套方法共用的骨架。切换「训练态 / 推理态」看左右两条路径：</p>
+    <div class="pipe-tools">
+      <div class="seg" id="pipe-seg"><button type="button" class="on" data-pipe="train">训练态：分类 / margin loss</button><button type="button" data-pipe="infer">推理态：两张脸比余弦</button></div>
+    </div>
+    <div class="pipe" id="pipe" data-mode="train">
+      <div class="figscroll"><svg class="dg" viewBox="0 0 900 300" role="img" aria-label="人脸识别模型结构：输入人脸、CNN 主干、512 维 embedding、L2 归一化，训练时与类别中心算角度，推理时两张脸比余弦">
+        <rect x="10" y="92" width="82" height="100" rx="12" fill="var(--panel)" stroke="var(--a)" stroke-width="1.8"/>
+        <use href="#faceIcon" x="18" y="100" width="66" height="80"/>
+        <text class="sm center" x="51" y="210">人脸 112×112×3</text>
+        <line class="arr" x1="96" y1="142" x2="116" y2="142"/>
+        <text class="sm" x="128" y="82">CNN Backbone</text>
+        <rect class="box a" x="128" y="92" width="92" height="100" rx="10"/>
+        <text class="center b" x="174" y="128">Stem</text><text class="sm center" x="174" y="146">Conv 3×3</text>
+        <line class="arr" x1="224" y1="142" x2="242" y2="142"/>
+        <rect class="box a" x="246" y="92" width="124" height="100" rx="10"/>
+        <text class="center b" x="308" y="122">Residual Blocks</text><text class="sm center" x="308" y="140">IR / SE · BN · PReLU</text><text class="sm center" x="308" y="158">× N</text>
+        <path class="dash" d="M246 112H228V172H246"/><text class="sm" x="232" y="186">skip</text>
+        <line class="arr" x1="374" y1="142" x2="392" y2="142"/>
+        <rect class="box c" x="396" y="92" width="112" height="100" rx="10"/>
+        <text class="center b" x="452" y="122">Embedding</text>
+        <g fill="var(--c)" opacity=".65"><rect x="412" y="140" width="6" height="28" rx="2"/><rect x="421" y="132" width="6" height="36" rx="2"/><rect x="430" y="146" width="6" height="22" rx="2"/><rect x="439" y="126" width="6" height="42" rx="2"/><rect x="448" y="138" width="6" height="30" rx="2"/><rect x="457" y="134" width="6" height="34" rx="2"/><rect x="466" y="144" width="6" height="24" rx="2"/><rect x="475" y="130" width="6" height="38" rx="2"/><rect x="484" y="142" width="6" height="26" rx="2"/></g>
+        <text class="sm center" x="452" y="184">512-d 向量 f</text>
+        <line class="arr" x1="512" y1="142" x2="530" y2="142"/>
+        <rect class="box c" x="534" y="108" width="90" height="68" rx="10"/>
+        <text class="center b" x="579" y="136">L2 归一化</text><text class="sm center mono" x="579" y="156">‖f‖ = 1</text>
+        <path class="arr b train-layer" d="M628 124C660 124 664 86 694 86"/>
+        <path class="arr c infer-layer" d="M628 160C660 160 664 210 694 210"/>
+        <g class="train-layer">
+          <rect class="box b" x="698" y="30" width="192" height="112" rx="10"/>
+          <text class="b" x="710" y="52">训练态：和类别中心算角度</text>
+          <line x1="712" y1="106" x2="790" y2="70" stroke="var(--a)" stroke-width="2" marker-end="url(#arr)"/>
+          <line x1="712" y1="106" x2="756" y2="116" stroke="var(--b)" stroke-width="2" marker-end="url(#arrB)"/>
+          <text class="sm" x="730" y="92">f</text><text class="sm" x="772" y="66">W_y</text>
+          <path d="M768 78A58 58 0 0 1 758 112" fill="none" stroke="var(--b)" stroke-width="1.5"/>
+          <text class="sm" x="782" y="102">θ+m</text>
+          <text class="sm" x="807" y="62">ArcFace：</text><text class="sm mono" x="807" y="78">cos(θ_y+m)</text>
+          <text class="sm" x="807" y="100">+ 其它类</text><text class="sm" x="807" y="116">→ softmax → loss</text>
+        </g>
+        <g class="infer-layer">
+          <rect class="box c" x="698" y="162" width="192" height="112" rx="10"/>
+          <text class="b" x="710" y="184">推理态：比余弦 / 检索底库</text>
+          <use href="#faceIcon" x="712" y="198" width="34" height="42"/>
+          <use href="#faceIcon" x="756" y="198" width="34" height="42"/>
+          <line x1="752" y1="220" x2="770" y2="220" stroke="var(--c)" stroke-width="1.8"/>
+          <text class="sm" x="802" y="210">f₁ · f₂ = cos θ</text>
+          <text class="sm" x="802" y="228">&gt; τ ？同一个人</text>
+          <text class="sm" x="802" y="246">否则：不同人</text>
+          <text class="sm" x="802" y="264">1:N → 和底库找最近邻</text>
+        </g>
+      </svg></div>
+    </div>
+    <p class="pipe-note" id="pipe-note">训练态：分类层 W 是每个身份的类中心；损失函数改造的正是「f 与 W_y 之间的角度 / 余弦」。</p>
+
+    <h3>主干里面：图越缩越小，通道越翻越多</h3>
+    <p>以 ArcFace 常用的 IR-50 为例：4 个 stage 里分别堆 3、4、14、3 个残差块；每进入下一个 stage，空间尺寸减半、通道数翻倍，最后把 7×7×512 的特征图压成一个 512 维向量。</p>
+<div class="fig">
+<div class="figscroll">
+<svg class="dg" viewBox="0 0 880 215" role="img" aria-label="IR-50 主干的特征图尺寸变化：112×112×3 到 7×7×512，再变成 512 维向量">
+<g>
+<rect class="tens" x="53" y="55" width="14" height="100" rx="3"/>
+<rect class="tens" x="162" y="55" width="26" height="100" rx="3"/>
+<rect class="tens" x="282" y="69" width="26" height="72" rx="3"/>
+<rect class="tens" x="401" y="79" width="38" height="52" rx="3"/>
+<rect class="tens" x="519" y="87" width="52" height="36" rx="3"/>
+<rect class="tens" x="636" y="93" width="68" height="24" rx="3"/>
+<rect class="tens v" x="795" y="50" width="10" height="110" rx="3"/>
+</g>
+<path class="arr" d="M86 105 H140"/><path class="arr" d="M208 105 H262"/><path class="arr" d="M328 105 H378"/><path class="arr" d="M460 105 H496"/><path class="arr" d="M590 105 H610"/>
+<path class="arr c" d="M722 105 H772"/>
+<text x="747" y="82" text-anchor="middle" class="sm">BN · Dropout</text>
+<text x="747" y="96" text-anchor="middle" class="sm">Flatten → FC</text>
+<text x="60" y="30" text-anchor="middle" class="b">输入</text>
+<text x="175" y="30" text-anchor="middle" class="b">Stem</text>
+<text x="295" y="30" text-anchor="middle" class="b">Stage 1 · ×3</text>
+<text x="420" y="30" text-anchor="middle" class="b">Stage 2 · ×4</text>
+<text x="545" y="30" text-anchor="middle" class="b">Stage 3 · ×14</text>
+<text x="670" y="30" text-anchor="middle" class="b">Stage 4 · ×3</text>
+<text x="800" y="30" text-anchor="middle" class="b td" style="fill:var(--c)">embedding</text>
+<text x="60" y="180" text-anchor="middle" class="sm">112×112×3</text>
+<text x="175" y="180" text-anchor="middle" class="sm">112×112×64</text>
+<text x="295" y="180" text-anchor="middle" class="sm">56×56×64</text>
+<text x="420" y="180" text-anchor="middle" class="sm">28×28×128</text>
+<text x="545" y="180" text-anchor="middle" class="sm">14×14×256</text>
+<text x="670" y="180" text-anchor="middle" class="sm">7×7×512</text>
+<text x="800" y="180" text-anchor="middle" class="sm">512-d</text>
+<text x="440" y="206" text-anchor="middle" class="sm">方块高度 ≈ 空间尺寸，方块宽度 ≈ 通道数（示意比例）</text>
+</svg>
+</div>
+<figcaption>越往深处，每个位置看到的范围越大、语义越抽象；最后的全连接把整张脸的信息汇成一个身份向量。</figcaption>
+</div>
+    <h3>一个残差块里有什么</h3>
+<div class="fig">
+<div class="figscroll">
+<svg class="dg" viewBox="0 0 780 170" role="img" aria-label="IR-SE 残差块：BN、卷积、BN、PReLU、卷积、BN、SE 通道调制，与 shortcut 相加">
+<circle cx="24" cy="100" r="5" class="fa"/>
+<path class="arr" d="M30 100 H46"/>
+<rect class="box a" x="50" y="80" width="50" height="40" rx="8"/><text x="75" y="105" text-anchor="middle">BN</text>
+<path class="arr" d="M102 100 H114"/>
+<rect class="box a" x="116" y="80" width="76" height="40" rx="8"/><text x="154" y="105" text-anchor="middle">Conv 3×3</text>
+<path class="arr" d="M194 100 H206"/>
+<rect class="box a" x="208" y="80" width="50" height="40" rx="8"/><text x="233" y="105" text-anchor="middle">BN</text>
+<path class="arr" d="M260 100 H272"/>
+<rect class="box b" x="274" y="80" width="62" height="40" rx="8"/><text x="305" y="105" text-anchor="middle">PReLU</text>
+<path class="arr" d="M338 100 H350"/>
+<rect class="box a" x="352" y="80" width="84" height="40" rx="8"/><text x="394" y="98" text-anchor="middle">Conv 3×3</text><text x="394" y="113" text-anchor="middle" class="sm">stride 1 / 2</text>
+<path class="arr" d="M438 100 H450"/>
+<rect class="box a" x="452" y="80" width="50" height="40" rx="8"/><text x="477" y="105" text-anchor="middle">BN</text>
+<path class="arr" d="M504 100 H518"/>
+<rect class="box d dsh" x="520" y="72" width="108" height="56" rx="8"/><text x="574" y="96" text-anchor="middle" class="b">SE（可选）</text><text x="574" y="114" text-anchor="middle" class="sm">GAP → FC → σ → 逐通道乘</text>
+<path class="arr" d="M630 100 H648"/>
+<circle cx="664" cy="100" r="15" class="box"/><text x="664" y="106" text-anchor="middle" class="b">+</text>
+<path class="arr" d="M680 100 H742"/>
+<text x="760" y="105" text-anchor="middle" class="sm">输出</text>
+<path class="dash" d="M24 94 V44 H664 V82" style="marker-end:url(#arr)"/>
+<text x="344" y="36" text-anchor="middle" class="sm">shortcut：形状不变直接相加；stride=2 时先过 1×1 Conv + BN</text>
+</svg>
+</div>
+<figcaption>BN 放在卷积前面是 IR（Improved Residual）块的特点；PReLU 替代 ReLU；SE 给每个通道学一个 0–1 的权重，强调有用的通道。</figcaption>
+</div>
+  </section>
+
+  <div class="line">
+    <article id="deepid2" style="--c2:var(--a)">
+      <div class="yr">2014 · 起点</div>
+      <h2>DeepID2：两件事一起做</h2>
+      <p class="who">Sun, Wang, Tang · NIPS 2014</p>
+      <p>最早的人脸深度表征不是靠单一损失，而是让一个 CNN 同时干两件事：一边做<b>身份分类</b>，一边做<b>成对验证</b>。</p>
+      <div class="fig">
+        <svg class="dg" viewBox="0 0 760 220" role="img" aria-label="DeepID2 结构：两张人脸共享 CNN 得到 f_i 和 f_j，一路做 softmax 识别损失，一路做对比验证损失">
+          <use href="#faceIcon" x="10" y="24" width="52" height="64"/><use href="#faceIcon" x="10" y="128" width="52" height="64"/>
+          <text class="sm center" x="36" y="210">f_i / f_j</text>
+          <path class="arr" d="M64 56H106M64 160H106"/>
+          <rect class="box a" x="110" y="46" width="92" height="124" rx="10"/>
+          <text class="center b" x="156" y="100">共享 CNN</text><text class="sm center" x="156" y="118">特征提取</text>
+          <path class="arr b" d="M202 106H248"/><path class="arr c" d="M202 160H248"/>
+          <rect class="box b" x="252" y="34" width="150" height="62" rx="10"/>
+          <text class="center b" x="327" y="58">识别分支</text><text class="sm center" x="327" y="76">Softmax → Ident</text>
+          <rect class="box c" x="252" y="130" width="150" height="62" rx="10"/>
+          <text class="center b" x="327" y="154">验证分支</text><text class="sm center" x="327" y="172">成对距离 → Verif</text>
+          <rect class="box" x="446" y="56" width="300" height="116" rx="10"/>
+          <text class="b" x="462" y="84">总损失</text>
+          <text class="mono" x="462" y="112">L = Ident + λ · Verif</text>
+          <text class="sm" x="462" y="138">Ident：把每张脸推向正确的身份</text>
+          <text class="sm" x="462" y="156">Verif：同类拉近，异类推开超过 m</text>
+          <path class="arr" d="M420 92H442M420 150H442"/>
+        </svg>
+        <figcaption>DeepID2：同一个 CNN 接两个头，分类损失和成对验证损失联合优化。</figcaption>
+      </div>
+      <div class="m">\mathrm{Ident}(f_i,\ell_i)=-\log\hat p_{\ell_i}</div>
+      <div class="m">\mathrm{Verif}(f_i,f_j,y_{ij})=\begin{cases}\frac{1}{2}\|f_i-f_j\|_2^2, &amp; y_{ij}=1\\[4pt]\frac{1}{2}\max(0,\,m-\|f_i-f_j\|_2)^2, &amp; y_{ij}=-1\end{cases}</div>
+      <div class="m">\mathcal L=\mathrm{Ident}(f_i,\ell_i)+\lambda\,\mathrm{Verif}(f_i,f_j,y_{ij})</div>
+      <p><b>怎么读：</b>Ident 管「每个人的类中心对不对」，Verif 直接管「两两之间的距离」，λ 平衡两者。</p>
+      <details class="der"><summary class="dh">再看一眼：两项分别在干什么</summary>
+        <p>令 d = ‖f_i − f_j‖。同类样本的损失是 ½d²，对 d 的梯度就是 d，越远推得越狠；异类样本的损失是 ½max(0,m−d)²，只有 d &lt; m 时才产生推力 −(m−d)_+。</p>
+        <div class="m">y_{ij}=1:\ \ \frac{\partial}{\partial d}\frac12 d^2=d\quad(\text{越近越好})</div>
+        <div class="m">y_{ij}=-1:\ \ \frac{\partial}{\partial d}\frac12\max(0,m-d)^2=-(m-d)_+\quad(\text{太近才推远})</div>
+      </details>
+      <p class="next"><b>遗留问题：</b>这里的欧氏距离和分类 logit 的尺度纠缠在一起，很难精确规定「同类应该比异类近多少」。能不能把间隔直接定义在一个干净的几何空间里？</p>
+    </article>
+
+    <article id="facenet" style="--c2:var(--a)">
+      <div class="yr">2015 · 把脸变成球面上的点</div>
+      <h2>FaceNet：Triplet Loss</h2>
+      <p class="who">Schroff, Kalenichenko, Philbin · CVPR 2015</p>
+      <p>FaceNet 干脆抛开分类头：embedding 直接 L2 归一化到单位超球面上，然后只优化三元组 <b>(anchor, positive, negative)</b>。目标是让「锚–正」距离比「锚–负」距离小至少一个间隔 m。</p>
+      <div class="fig">
+        <svg class="dg" viewBox="0 0 760 240" role="img" aria-label="FaceNet 三元组损失示意图：锚点与正样本距离近，与负样本距离远，满足 d_ap + m 小于 d_an">
+          <use href="#faceIcon" x="14" y="46" width="46" height="56"/><use href="#faceIcon" x="14" y="122" width="46" height="56"/><use href="#faceIcon" x="14" y="198" width="46" height="56"/>
+          <text class="sm center" x="37" y="40">anchor</text><text class="sm center" x="37" y="116">positive</text><text class="sm center" x="37" y="192">negative</text>
+          <path class="arr" d="M64 74H104M64 150H104M64 226H104"/>
+          <rect class="box a" x="108" y="58" width="86" height="176" rx="10"/>
+          <text class="center b" x="151" y="136">共享 CNN</text><text class="sm center" x="151" y="156">+ L2 归一化</text>
+          <circle cx="500" cy="140" r="104" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="4 5"/>
+          <circle cx="390" cy="128" r="7" fill="var(--a)"/><text class="b" x="378" y="118">a</text>
+          <circle cx="462" cy="86" r="7" fill="var(--c)"/><text class="b" x="470" y="82">p</text>
+          <circle cx="562" cy="196" r="7" fill="var(--b)"/><text class="b" x="570" y="204">n</text>
+          <line x1="397" y1="124" x2="455" y2="90" stroke="var(--c)" stroke-width="2"/>
+          <line x1="397" y1="132" x2="555" y2="192" stroke="var(--b)" stroke-width="2"/>
+          <text class="sm" x="410" y="94">d(a,p)</text><text class="sm" x="462" y="172">d(a,n)</text>
+          <text class="mono b" x="660" y="88">d(a,p) + m</text><text class="mono b" x="688" y="108">&lt; d(a,n)</text>
+          <text class="sm" x="660" y="138">希望留出间隔 m</text>
+          <path class="arr" d="M194 146H276"/>
+          <text class="sm" x="282" y="140">得到三个球面向量</text>
+        </svg>
+        <figcaption>FaceNet：同一个 CNN 编码 anchor / positive / negative，在超球面上用三元组距离定义间隔。</figcaption>
+      </div>
+      <div class="m">\mathcal{L}_{\text{triplet}}=\sum_{i=1}^{N}\left(\|f(x_i^a)-f(x_i^p)\|_2^2-\|f(x_i^a)-f(x_i^n)\|_2^2+m\right)_+</div>
+      <div class="m">\|f(x)\|_2=1</div>
+      <p><b>为什么归一化很重要：</b>在单位球面上，欧氏距离和夹角只差一个单调关系 <span class="mi">‖f₁−f₂‖² = 2 − 2cosθ</span>。也就是说，优化距离其实已经在优化角度。</p>
+      <details class="der"><summary class="dh">三元组怎么选？为什么不能全用</summary>
+        <p>随机三元组大多数太简单（d(a,n) 本来就远），梯度为 0。FaceNet 用 online semi-hard mining：在每个 batch 内挑满足 d(a,p) &lt; d(a,n) 但最接近边界的负样本，让训练既有梯度又不至于被极端离群点带偏。</p>
+      </details>
+      <p class="next"><b>遗留问题：</b>三元组数量爆炸、挖掘麻烦；而且归一化之后，为什么不直接在角度 / 余弦上定义间隔？</p>
+    </article>
+
+    <article id="sphereface" style="--c2:var(--b)">
+      <div class="yr">2017 · 第一次进入角度空间</div>
+      <h2>SphereFace / A-Softmax：把角度乘上 m</h2>
+      <p class="who">Liu, Wen, Yu, Li, Raj · CVPR 2017</p>
+      <p>先把权重归一化 <span class="mi">‖W_j‖=1</span>，这样 logit 直接变成 <span class="mi">‖f_i‖ cosθ_j</span>：分类只和角度有关。然后对真实类别的夹角<b>乘以整数 m</b>：</p>
+      <div class="fig">
+        <svg class="dg" viewBox="0 0 760 250" role="img" aria-label="SphereFace 的角度乘法间隔：二分类边界从中间移向真实类一侧；右侧画出 cosθ 与 cos2θ 曲线说明非单调">
+          <circle cx="185" cy="125" r="92" fill="none" stroke="var(--line)" stroke-width="1.5"/>
+          <line x1="185" y1="125" x2="277" y2="125" stroke="var(--a)" stroke-width="2"/><text class="b" x="282" y="130">W₁</text>
+          <line x1="185" y1="125" x2="139" y2="45" stroke="var(--b)" stroke-width="2"/><text class="b" x="128" y="38">W₂</text>
+          <line x1="185" y1="125" x2="237" y2="52" stroke="var(--c)" stroke-width="2" marker-end="url(#arrC)"/><text class="b" x="242" y="52" fill="var(--c)">f</text>
+          <path d="M217 125A32 32 0 0 0 213 103" fill="none" stroke="var(--c)" stroke-width="1.5"/>
+          <text class="sm" x="222" y="112">θ</text>
+          <line x1="185" y1="125" x2="232" y2="210" stroke="var(--b)" stroke-width="1.5" stroke-dasharray="5 4"/>
+          <text class="sm" x="238" y="210">边界 cos(mθ)=cosθ₂</text>
+          <path d="M160 125A25 25 0 0 0 150 102" fill="none" stroke="var(--b)" stroke-width="2"/>
+          <text class="sm" x="112" y="118">mθ</text>
+          <text class="sm" x="30" y="232">边界被推向真实类 W₁ 一侧：真实类需要更大的角度余量</text>
+
+          <line x1="410" y1="70" x2="730" y2="70" stroke="var(--line)"/><line x1="410" y1="180" x2="730" y2="180" stroke="var(--line)"/>
+          <text class="sm" x="410" y="58">cos θ（单调）→ 稳定</text>
+          <polyline fill="none" stroke="var(--c)" stroke-width="2" points="420,70 545,180 700,180" opacity="0"/>
+          <polyline fill="none" stroke="var(--c)" stroke-width="2" points="420,73 440,73 460,75 480,78 500,82 520,88 540,95 560,103 580,112 600,122 620,133 640,145 660,157 680,168 700,176 720,180"/>
+          <polyline fill="none" stroke="var(--b)" stroke-width="2" points="420,70 432,70 444,70 456,71 468,73 480,75 492,79 504,83 516,88 528,94 540,100 552,108 564,116 576,125 588,135 600,145 612,155 624,165 636,174 648,180 660,176 672,168 684,157 696,145 708,133 720,122"/>
+          <text class="sm" x="410" y="205">cos(2θ)</text>
+          <text class="sm" x="475" y="205">θ = π/m 后开始回头：非单调 → 难优化</text>
+          <line x1="740" y1="40" x2="740" y2="40"/>
+          <rect x="420" y="222" width="10" height="4" fill="var(--b)"/><text class="sm" x="436" y="228">cos(2θ)</text>
+          <rect x="520" y="222" width="10" height="4" fill="var(--c)"/><text class="sm" x="536" y="228">cos θ</text>
+        </svg>
+        <figcaption>左：SphereFace 用 mθ 把真实类别的角度放大，边界向真实类靠近。右：m&gt;1 时 cos(mθ) 非单调，是优化不稳定的来源。</figcaption>
+      </div>
+      <div class="m">\mathcal{L}_{\text{AS}}=-\frac{1}{N}\sum_{i=1}^{N}\log\frac{e^{\|f_i\|\cos(m\theta_{y_i})}}{e^{\|f_i\|\cos(m\theta_{y_i})}+\sum_{j\neq y_i}e^{\|f_i\|\cos\theta_j}}</div>
+      <p><b>约束：</b><span class="mi">θ_{y_i} ∈ [0, π/m]</span>。决策边界为 <span class="mi">cos(mθ₁) = cosθ₂</span>。m 是整数，m=1 退化成普通 softmax。</p>
+      <details class="der"><summary class="dh">二分类时边界在哪里？</summary>
+        <p>设两个类中心夹角为 φ，θ₁ + θ₂ = φ。边界 cos(mθ₁)=cosθ₂，在约束区间内解为 mθ₁ = θ₂，即 θ₁ = φ/(m+1)。m 越大，边界越靠近 W₁，真实类可占的角度扇区越小。</p>
+      </details>
+      <p class="next"><b>遗留问题：</b>乘法间隔几何直观，但 cos(mθ) 在 m&gt;1 时非单调，需要退火、minimal m 等技巧；优化不稳定。能不能不改变余弦函数的单调性？</p>
+    </article>
+
+    <article id="cosface" style="--c2:var(--b)">
+      <div class="yr">2018 · 余弦上的固定减法</div>
+      <h2>CosFace / AM-Softmax：在余弦上减 m</h2>
+      <p class="who">Wang et al. · CVPR 2018</p>
+      <p>把特征和权重都做 L2 归一化，然后直接在<b>余弦值</b>上减一个间隔 m：<span class="mi">cosθ_y − m</span>。由于 cosθ 在 [0,π] 上单调递减，优化起来非常稳定。</p>
+      <div class="m">\mathcal{L}_{\text{CF}}=-\frac{1}{N}\sum_{i=1}^{N}\log\frac{e^{s(\cos\theta_{y_i}-m)}}{e^{s(\cos\theta_{y_i}-m)}+\sum_{j\neq y_i}e^{s\cos\theta_j}}</div>
+      <p><b>决策边界：</b><span class="mi">cosθ₁ − m = cosθ₂</span>。典型超参：s ≈ 64，m ≈ 0.35。</p>
+      <div class="fig">
+        <svg class="dg" viewBox="0 0 760 150" role="img" aria-label="CosFace 在余弦轴上的间隔：真实类别余弦值减去 m，边界移到真实类别一侧">
+          <line x1="60" y1="88" x2="700" y2="88" stroke="var(--line)" stroke-width="2"/>
+          <text class="sm" x="60" y="112">cos=1</text><text class="sm" x="668" y="112">cos=-1</text>
+          <line x1="250" y1="58" x2="250" y2="118" stroke="var(--mut)"/><text class="sm center" x="250" y="136">cosθ₂</text>
+          <line x1="520" y1="58" x2="520" y2="118" stroke="var(--c)" stroke-width="2"/><text class="sm center" x="520" y="136" fill="var(--c)">cosθ₁</text>
+          <rect x="365" y="72" width="155" height="32" rx="6" fill="var(--b)" opacity=".18"/>
+          <text class="sm center" x="442" y="54" fill="var(--b)">margin m（在余弦值上直接减掉）</text>
+          <line x1="365" y1="58" x2="365" y2="118" stroke="var(--b)" stroke-width="2" stroke-dasharray="5 4"/>
+          <text class="sm center" x="365" y="136" fill="var(--b)">边界 cosθ₁−m</text>
+          <text class="sm" x="60" y="40">真实类别（类别 1）的余弦要减去 m 之后，仍要赢过其它类别的 cosθ₂</text>
+        </svg>
+        <figcaption>CosFace 把间隔直接减在余弦值上：边界整体向真实类别一侧移动，不改变 cos 的单调性。</figcaption>
+      </div>
+      <details class="der"><summary class="dh">和 SphereFace 的差别</summary>
+        <p>在角度空间里，「余弦减 m」不是均匀的角度间隔：θ 越小，cosθ 曲线越平，同样的 m 对应的角度变化越大；在 θ 较大时则相反。但它单调、容易优化，工程上非常有效。</p>
+      </details>
+      <p class="next"><b>遗留问题：</b>余弦减法虽然稳定，但它在角度空间里的含义不均匀。能不能把间隔直接加到角度上，让它在整个超球面上都对应同样的测地距离？</p>
+    </article>
+
+    <article id="arcface" style="--c2:var(--b)">
+      <div class="yr">2019 · 角度上的固定加法</div>
+      <h2>ArcFace：把 m 加到角度上</h2>
+      <p class="who">Deng, Guo, Xue, Zafeiriou · CVPR 2019</p>
+      <p>ArcFace 把间隔直接加在<b>角度</b>上：真实类别的 logit 用 <span class="mi">cos(θ_y + m)</span>。它在超球面上对应精确的<b>测地距离间隔</b>，几何解释最干净，也是之后最主流的 baseline。</p>
+      <div class="m">\mathcal{L}_{\text{Arc}}=-\frac{1}{N}\sum_{i=1}^{N}\log\frac{e^{s\cos(\theta_{y_i}+m)}}{e^{s\cos(\theta_{y_i}+m)}+\sum_{j\neq y_i}e^{s\cos\theta_j}}</div>
+      <p><b>决策边界：</b><span class="mi">cos(θ₁ + m) = cosθ₂</span>。当两类中心夹角为 φ 时，边界在 <span class="mi">θ₁ = (φ − m) / 2</span>，真实类需要多让出 m/2 的角度。典型超参：s=64，m=0.5（弧度）。</p>
+      <div class="fig">
+        <svg class="dg" viewBox="0 0 760 220" role="img" aria-label="ArcFace 几何：单位圆上 W1 与 W2 夹角 φ，特征 f 与 W1 夹角 θ，决策边界在 (φ-m)/2，间隔 m 对应测地距离">
+          <circle cx="220" cy="112" r="92" fill="none" stroke="var(--line)" stroke-width="1.5"/>
+          <line x1="220" y1="112" x2="312" y2="112" stroke="var(--a)" stroke-width="2"/><text class="b" x="318" y="118">W₁</text>
+          <line x1="220" y1="112" x2="174" y2="32" stroke="var(--b)" stroke-width="2"/><text class="b" x="160" y="26">W₂</text>
+          <line x1="220" y1="112" x2="270" y2="38" stroke="var(--c)" stroke-width="2" marker-end="url(#arrC)"/><text class="b" x="276" y="38" fill="var(--c)">f</text>
+          <path d="M252 112A32 32 0 0 0 248 92" fill="none" stroke="var(--c)" stroke-width="1.5"/>
+          <text class="sm" x="258" y="100">θ</text>
+          <path d="M274 42A54 54 0 0 0 266 70" fill="none" stroke="var(--b)" stroke-width="2"/>
+          <text class="sm" x="282" y="58" fill="var(--b)">m</text>
+          <line x1="220" y1="112" x2="262" y2="185" stroke="var(--b)" stroke-width="1.5" stroke-dasharray="5 4"/>
+          <text class="sm" x="268" y="185">边界 (φ−m)/2</text>
+          <text class="sm" x="420" y="48">把 W₁、W₂ 看成球面上的两个类中心，</text>
+          <text class="sm" x="420" y="68">特征 f 落到哪个区域，就判为哪一类。</text>
+          <text class="sm" x="420" y="98">ArcFace 把边界朝真实类方向推了 m/2 的角度，</text>
+          <text class="sm" x="420" y="118">这个 m 是球面上的弧长（测地距离），</text>
+          <text class="sm" x="420" y="138">所以它在任何方向上含义都一致。</text>
+          <text class="sm b" x="420" y="168">典型：s = 64，m = 0.5 rad ≈ 28.6°</text>
+        </svg>
+        <figcaption>ArcFace：加性角度间隔对应超球面上的测地距离；边界从 φ/2 移到 (φ−m)/2，真实类需要多留出 m/2 的余量。</figcaption>
+      </div>
+      <details class="der"><summary class="dh">二分类推导：为什么边界是 (φ−m)/2</summary>
+        <p>两类中心夹角为 φ，θ₁+θ₂=φ。边界满足 cos(θ₁+m)=cosθ₂，在 [0,π] 内角度相等：θ₁+m=θ₂=φ−θ₁，解得 θ₁=(φ−m)/2。相比普通 softmax 的 φ/2，边界向 W₁ 方向移动了 m/2。</p>
+      </details>
+      <p class="next"><b>遗留问题：</b>当训练数据变成百万级身份、从互联网抓来的标签充满噪声时，每个类只有一个中心还够吗？</p>
+    </article>
+
+    <article class="lab-card" id="lab-angle" style="--c2:var(--b)">
+      <div class="yr">动手实验室 · 01</div>
+      <h2>角度实验室：边界被推到了哪里？</h2>
+      <p>假设只有两个类，类中心 W₁ 与 W₂ 夹角 120°。拖动特征 f 的方向 θ，切换损失与间隔 m，观察决策边界、真实类 logit 和概率如何变化。</p>
+      <div class="lab-grid">
+        <div class="lab-viz" id="angle-svg"></div>
+        <div class="lab-panel">
+          <div class="seg" id="angle-methods">
+            <button type="button" class="on" data-am="softmax">Softmax</button>
+            <button type="button" data-am="sphere">SphereFace</button>
+            <button type="button" data-am="cos">CosFace</button>
+            <button type="button" data-am="arc">ArcFace</button>
+          </div>
+          <label class="slider"><span class="row"><span>f 与 W₁ 的夹角 θ₁</span><output id="angle-theta-out">60°</output></span><input type="range" id="angle-theta" min="0" max="120" step="1" value="60"></label>
+          <label class="slider"><span class="row"><span id="angle-m-label">间隔 m</span><output id="angle-m-out">—</output></span><input type="range" id="angle-m" min="0" max="1.2" step="0.01" value="0.5" disabled></label>
+          <div class="readout" id="angle-readout"></div>
+        </div>
+      </div>
+      <p class="note" style="background:var(--bg);border-radius:6px;padding:10px 14px;margin-top:8px">蓝 / 橙扇区分别是判为类别 1 / 类别 2 的区域；虚线是决策边界。下方曲线是两类得分 z₁、z₂ 随 θ₁ 的变化，交点就是边界。切换到 SphereFace 并把 m 调大，θ 超过 π/m 后 cos(mθ) 会先回升再下降——这正是它优化不稳定的来源。</p>
+    </article>
+
+    <article id="subcenter" style="--c2:var(--c)">
+      <div class="yr">2020 · 多子中心</div>
+      <h2>Sub-center ArcFace：给每类多个中心</h2>
+      <p class="who">Deng et al. · ECCV 2020</p>
+      <p>大规模网络抓来的人脸数据标签很脏：同一个「人」下面可能混进另一张脸，或者同一个人的姿态、年龄跨度太大。一个类只用<b>一个</b>中心 W_y 时，这些噪声样本会硬生生把主中心拖歪。</p>
+      <p>Sub-center ArcFace 的做法很直接：每个类别放 <b>K 个子中心</b> W<sub>y</sub><sup>(1)</sup>…W<sub>y</sub><sup>(K)</sup>，训练时让特征 f 找和它<b>最相似的那个子中心</b>，再用这个最大余弦走 ArcFace：</p>
+      <div class="fig">
+        <svg class="dg" viewBox="0 0 760 230" role="img" aria-label="Sub-center ArcFace 示意：同一类别有多个子中心，噪声样本可以靠近边缘子中心，不把主中心带偏">
+          <circle cx="210" cy="118" r="96" fill="none" stroke="var(--line)" stroke-width="1.5"/>
+          <line x1="210" y1="118" x2="250" y2="118" stroke="var(--mut)" stroke-dasharray="4 4"/>
+          <circle cx="275" cy="66" r="7" fill="var(--c)"/><text class="sm" x="286" y="62">子中心 1</text>
+          <circle cx="300" cy="118" r="8" fill="var(--c)"/><text class="sm" x="314" y="122">主中心</text>
+          <circle cx="264" cy="164" r="7" fill="var(--c)"/><text class="sm" x="274" y="180">子中心 2</text>
+          <circle cx="164" cy="62" r="6" fill="var(--b)"/><text class="sm" x="174" y="56">噪声样本 f</text>
+          <line x1="168" y1="66" x2="270" y2="63" stroke="var(--b)" stroke-width="1.8" stroke-dasharray="5 4"/>
+          <line x1="168" y1="66" x2="296" y2="112" stroke="var(--mut)" stroke-width="1.2" stroke-dasharray="3 4"/>
+          <text class="sm" x="218" y="56" fill="var(--b)">max_k cos∠ 选它</text>
+          <text class="sm" x="430" y="62">单中心时：噪声样本离 W_y 很远，</text>
+          <text class="sm" x="430" y="82">它会产生很大的梯度，把主中心拖偏。</text>
+          <text class="sm" x="430" y="112">多子中心时：它只要靠近某个子中心就行，</text>
+          <text class="sm" x="430" y="132">主中心聚拢干净样本，边缘子中心吸收噪声。</text>
+          <text class="sm b" x="430" y="166">cosθ_y = max_k cos∠(f, W_y^(k))</text>
+        </svg>
+        <figcaption>Sub-center：每类 K 个子中心，取最大余弦参与 ArcFace，让标签噪声有地方可去。</figcaption>
+      </div>
+      <div class="m">\cos\theta_{y_i}=\max_{k\in\{1,\dots,K\}}\cos\angle(f_i,W_{y_i}^{(k)})</div>
+      <div class="fig">
+        <div class="seg" id="sub-k" style="margin-bottom:8px">
+          <button type="button" class="on" data-subk="1">K = 1</button>
+          <button type="button" data-subk="2">K = 2</button>
+          <button type="button" data-subk="3">K = 3</button>
+        </div>
+        <div id="sub-svg"></div>
+        <figcaption id="sub-cap"></figcaption>
+      </div>
+      <p>然后把这个最大余弦代进 ArcFace 形式的损失里。K 越大，能容纳的子模式越多；代价是每个类多存 K 个中心向量。</p>
+      <details class="der"><summary class="dh">为什么能抗噪声？</summary>
+        <p>ArcFace 希望真实类的角度尽量小。如果一张错标样本属于另一人，单中心会让整个 W_y 向它偏移；多中心时只要有一个子中心负责吸收这类离群样本，其余子中心和干净样本之间的角度就不会被破坏。</p>
+      </details>
+      <p class="next"><b>遗留问题：</b>还有一个被一直忽略的标量——特征向量的长度 a = ‖f‖。它其实在悄悄告诉我们这张脸有多「清楚」。</p>
+    </article>
+    <article id="magface" style="--c2:var(--d)">
+      <div class="yr">2021 · 模长即质量</div>
+      <h2>MagFace：让间隔随模长变大</h2>
+      <p class="who">Meng et al. · CVPR 2021</p>
+      <p>MagFace 注意到：特征模长 <span class="mi">a_i = ‖f_i‖</span> 和图像质量高度相关。清晰、正脸、无遮挡的样本通常模长更大；模糊、低分辨率、大姿态的样本模长更小。与其对所有样本用同一个固定间隔，不如让质量本身决定间隔：</p>
+      <div class="m">\mathcal{L}_i=-\log\frac{e^{s\cos(\theta_{y_i}+m(a_i))}}{e^{s\cos(\theta_{y_i}+m(a_i))}+\sum_{j\neq y_i}e^{s\cos\theta_j}}+\lambda_g\,g(a_i)</div>
+      <p>高质量（模长大）的样本获得更大的角度间隔，低质量（模长小）的样本间隔减小，避免对本来就认不清的样本施加过强约束；<span class="mi">g(a_i)</span> 是模长正则项。</p>
+      <div class="fig">
+        <svg class="dg" viewBox="0 0 760 230" role="img" aria-label="MagFace 示意：低质量模糊人脸特征模长小，间隔小；高质量清晰人脸特征模长大，间隔大">
+          <defs><filter id="blurLow"><feGaussianBlur stdDeviation="2.4"/></filter></defs>
+          <rect class="box" x="24" y="30" width="86" height="98" rx="10"/>
+          <use href="#faceIcon" x="34" y="42" width="66" height="82" filter="url(#blurLow)"/>
+          <text class="sm center" x="67" y="148">低质量 · 模糊</text>
+          <line x1="67" y1="180" x2="140" y2="180" stroke="var(--a)" stroke-width="3" marker-end="url(#arr)" opacity=".7"/>
+          <text class="sm" x="78" y="198">a 小</text>
+          <rect x="200" y="30" width="86" height="98" rx="10" fill="var(--panel)" stroke="var(--d)" stroke-width="1.8"/>
+          <use href="#faceIcon" x="210" y="42" width="66" height="82"/>
+          <text class="sm center" x="243" y="148">高质量 · 清晰</text>
+          <line x1="243" y1="180" x2="330" y2="180" stroke="var(--d)" stroke-width="5" marker-end="url(#arr)" opacity=".8"/>
+          <text class="sm" x="256" y="198">a 大</text>
+          <path d="M380 110H710" stroke="var(--line)"/>
+          <path d="M400 140C470 130 550 86 690 52" fill="none" stroke="var(--d)" stroke-width="2.2"/>
+          <text class="sm" x="405" y="160">m(a)：单调递增（示意）</text>
+          <line x1="400" y1="140" x2="400" y2="150" stroke="var(--mut)"/>
+          <line x1="690" y1="52" x2="690" y2="150" stroke="var(--mut)"/>
+          <text class="sm center" x="400" y="170">低质量</text><text class="sm center" x="690" y="170">高质量</text>
+          <text class="sm b" x="405" y="42">m(a) 随模长增大</text>
+        </svg>
+        <figcaption>MagFace：模长当作质量代理；质量越高，角度间隔 m(a) 越大；低质量样本不被过度惩罚。</figcaption>
+      </div>
+      <details class="der"><summary class="dh">g(a_i) 在管什么？</summary>
+        <p>如果只加自适应间隔，网络可能通过把模长压到很小来逃避 margin。MagFace 用正则项 g(a_i) 约束模长分布，并配合 ArcFace 的 margin 让学习到的模长范围和质量形成稳定的对应关系。具体函数形式论文中有线性设计；这里只强调趋势。</p>
+      </details>
+      <p class="next"><b>遗留问题：</b>MagFace 用一个随模长单调变化的间隔；AdaFace 想把间隔拆成两个可调的部分——角度偏移和加性偏移。</p>
+    </article>
+    <article id="adaface" style="--c2:var(--d)">
+      <div class="yr">2022 · 双重自适应</div>
+      <h2>AdaFace：角度偏移 + 加性偏移</h2>
+      <p class="who">Kim, Jain, Liu · CVPR 2022</p>
+      <p>AdaFace 同样用特征范数估计质量，但真实类别的 logit 同时带两个偏移：<b>角度偏移</b> <span class="mi">g_angle</span> 和<b>加性偏移</b> <span class="mi">g_add</span>，都由标准化后的范数 <span class="mi">ẑ ∈ [−1, 1]</span> 决定。论文取：</p>
+      <div class="m">g_{\text{angle}}=-m\,\hat z,\qquad g_{\text{add}}=m\,\hat z+m</div>
+      <p>其中 <span class="mi">ẑ</span> 先在一个 batch 内用特征范数的均值 μ、标准差 σ 做标准化，再截断到 [−1, 1]。</p>
+      <div class="m">f(\theta_j,m)_{\text{AdaFace}}=\begin{cases}s\big(\cos(\theta_{y_i}+g_{\text{angle}})-g_{\text{add}}\big), &amp; j=y_i\\[4pt] s\cos\theta_j, &amp; j\neq y_i\end{cases}</div>
+      <p>这样设计很巧妙：<b>低范数</b>（ẑ&lt;0）时 g_angle 为正、g_add 变小，形状接近 ArcFace；<b>ẑ=0</b> 时 g_angle=0、g_add=m，恰好退化成 CosFace；<b>高范数</b>（ẑ&gt;0）时角度偏移变负、加性偏移继续增大，对真实类 logit 的总扣分更强，要求也更严格。</p>
+      <div class="fig">
+        <svg class="dg" viewBox="0 0 760 220" role="img" aria-label="AdaFace 示意：标准化范数 z 从 -1 到 1 时，g_angle 从 +m 降到 -m，g_add 从 0 升到 2m">
+          <line x1="90" y1="110" x2="690" y2="110" stroke="var(--line)"/>
+          <line x1="390" y1="30" x2="390" y2="190" stroke="var(--line)" stroke-dasharray="4 4"/>
+          <line x1="90" y1="180" x2="690" y2="180" stroke="var(--line)"/>
+          <line x1="90" y1="40" x2="90" y2="180" stroke="var(--line)"/>
+          <path d="M100 58 L680 162" fill="none" stroke="var(--d)" stroke-width="2.6"/>
+          <path d="M100 162 L680 58" fill="none" stroke="var(--b)" stroke-width="2.6" stroke-dasharray="6 4"/>
+          <circle cx="390" cy="110" r="4" fill="var(--c)"/>
+          <text class="sm" x="470" y="76" fill="var(--d)">g_angle = −m·ẑ（正 → 负）</text>
+          <text class="sm" x="450" y="174" fill="var(--b)">g_add = m·ẑ + m（0 → 2m）</text>
+          <text class="sm center" x="90" y="204">低范数 ẑ=−1</text>
+          <text class="sm center" x="390" y="204">ẑ=0（CosFace）</text>
+          <text class="sm center" x="690" y="204">高范数 ẑ=+1</text>
+          <text class="sm" x="100" y="32">真实类 logit 的两个偏移随标准化范数 ẑ 的变化</text>
+        </svg>
+        <figcaption>AdaFace：g_angle = −mẑ 随范数增大而减小，g_add = mẑ + m 随范数增大而增大；低质量接近 ArcFace，高质量叠加更强的总扣分。</figcaption>
+      </div>
+      <details class="der"><summary class="dh">和 MagFace 的对比</summary>
+        <p>MagFace 的核心是「m 随 a 增大」，AdaFace 的核心是「真实类 logit 里同时有 angle 和 additive 两个由范数控制的偏移」。两者都把「质量」这件事显式地放进了 margin 里，而不是让网络自己去猜。</p>
+      </details>
+      <p class="next"><b>收束：</b>从 2014 到 2022，间隔的位置从欧氏距离搬到了余弦、角度，最后交给每张脸自己的质量来决定。</p>
+    </article>
+    <article class="lab-card" id="lab-quality" style="--c2:var(--d)">
+      <div class="yr">动手实验室 · 02</div>
+      <h2>质量实验室：模长怎样改变间隔？</h2>
+      <p>把特征范数 a = ‖f‖ 当成图像质量的代理：拖一下滑块，看低质量人脸如何获得更小的约束、高质量人脸如何被要求更严格。<b>数值和函数是示意，用来展示趋势，不是论文原参数。</b>真实类与 f 的夹角固定在约 42°，用来比较对真实类 logit 的扣分。</p>
+      <div class="lab-grid">
+        <div class="lab-viz" id="quality-svg"></div>
+        <div class="lab-panel">
+          <div class="seg" id="quality-methods">
+            <button type="button" class="on" data-qm="mag">MagFace</button>
+            <button type="button" data-qm="ada">AdaFace</button>
+          </div>
+          <label class="slider"><span class="row"><span>特征范数 a = ‖f‖</span><output id="quality-a-out">0.80</output></span><input type="range" id="quality-a" min="0.2" max="1.4" step="0.01" value="0.8"></label>
+          <div class="readout" id="quality-readout"></div>
+        </div>
+      </div>
+    </article>
+  </div>
+
+
+  <section class="card" id="summary" style="margin-top:24px">
+    <div class="yr" style="color:var(--c)">SUMMARY</div>
+    <h2>一张表收束：间隔被放到了哪里？</h2>
+    <div class="tabs" id="method-tabs"></div>
+    <div class="method-panel" id="method-panel">交互切换将在第 4 批接入；下面先给出完整对照表。</div>
+    <details class="der" style="border-top:1px solid var(--line);margin-top:14px" open><summary class="dh">完整对照表</summary>
+      <div class="tw" style="margin-top:8px"><table class="cmp">
+        <tr><th>算法</th><th>间隔注入位置</th><th>核心形式</th><th>优化特点</th></tr>
+        <tr><td>DeepID2</td><td>欧氏空间（对比损失）</td><td>‖fᵢ−fⱼ‖₂</td><td>分类 + 验证联合，模长纠缠</td></tr>
+        <tr><td>FaceNet</td><td>欧氏空间（三元组）</td><td>‖a−p‖² − ‖a−n‖² + m</td><td>嵌入球面约束</td></tr>
+        <tr><td>SphereFace</td><td>角度乘法</td><td>cos(mθ_y)</td><td>几何直观，但非单调、不稳定</td></tr>
+        <tr><td>CosFace</td><td>余弦加法</td><td>cosθ_y − m</td><td>稳定，余弦空间直接可控</td></tr>
+        <tr><td>ArcFace</td><td>角度加法</td><td>cos(θ_y + m)</td><td>测地距离对应，主流 baseline</td></tr>
+        <tr><td>Sub-center ArcFace</td><td>角度加法 + 多中心</td><td>max_k cosθ_y^(k)</td><td>抗标签噪声</td></tr>
+        <tr><td>MagFace</td><td>角度加法 + 模长自适应</td><td>m(aᵢ)</td><td>质量感知，模长 = 质量代理</td></tr>
+        <tr><td>AdaFace</td><td>角度加法 + 范数自适应</td><td>g_angle(‖f‖), g_add(‖f‖)</td><td>质量感知，双重自适应偏移</td></tr>
+      </table></div>
+    </details>
+    <p style="margin-top:14px">这条脉络的核心线索很清晰：<b>间隔从「欧氏距离」迁移到「余弦 / 角度空间」，再进一步让间隔本身随样本质量自适应。</b>ArcFace 是这条脉络的收敛点，Sub-center、MagFace、AdaFace 是在它之上的关键补丁。</p>
+  </section>
+
+  <div class="foot">深度人脸识别损失演化 · 第 4 批已完成：交互实验室与总结切换</div>
+</div>
+
+<script src="../../assets/vendor/katex.min.js"></script>
+<script>
+document.querySelectorAll(".m").forEach(function(el){
+  try { el.innerHTML = katex.renderToString(el.textContent, {displayMode:true, strict:false, trust:false}); } catch (_) {}
+});
+(function(){
+  var pipe = document.getElementById("pipe");
+  var note = document.getElementById("pipe-note");
+  var notes = {
+    train: "训练态：分类层 W 是每个身份的类中心；损失函数改造的正是「f 与 W_y 之间的角度 / 余弦」。",
+    infer: "推理态：分类层可以扔掉，两张脸各自出 embedding 直接比余弦，或用底库向量做最近邻检索。"
+  };
+  var buttons = document.querySelectorAll("#pipe-seg button");
+  buttons.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var mode = btn.getAttribute("data-pipe");
+      pipe.setAttribute("data-mode", mode);
+      note.textContent = notes[mode];
+      buttons.forEach(function(b){ b.classList.toggle("on", b === btn); });
+    });
+  });
+  var style = document.createElement("style");
+  style.textContent = ".pipe[data-mode='train'] .infer-layer{opacity:.28}.pipe[data-mode='infer'] .train-layer{opacity:.28}.train-layer,.infer-layer{transition:opacity .2s}";
+  document.head.appendChild(style);
+})();
+</script>
+<script>
+(function(){
+  var PHI = 120 * Math.PI / 180, SCALE = 10;
+  var svgEl = document.getElementById("angle-svg"), readEl = document.getElementById("angle-readout");
+  var thetaSlider = document.getElementById("angle-theta"), mSlider = document.getElementById("angle-m");
+  var thetaOut = document.getElementById("angle-theta-out"), mOut = document.getElementById("angle-m-out");
+  var mLabel = document.getElementById("angle-m-label");
+  var angleState = { method: "softmax", theta: 60, m: 0.5 };
+  var cfg = {
+    softmax: { m: 0, label: "Softmax（无间隔）", min: 0, max: 0, step: 0.01, fmt: function(){ return "—"; } },
+    sphere: { m: 2, label: "SphereFace · 整数 m", min: 1, max: 4, step: 1, fmt: function(v){ return String(v); } },
+    cos: { m: 0.35, label: "CosFace · 余弦间隔 m", min: 0, max: 0.8, step: 0.01, fmt: function(v){ return v.toFixed(2); } },
+    arc: { m: 0.5, label: "ArcFace · 角度间隔 m (rad)", min: 0, max: 1.2, step: 0.01, fmt: function(v){ return v.toFixed(2); } }
+  };
+  function modLogit(t1, method, m) {
+    var t2 = PHI - t1, l1 = Math.cos(t1), l2 = Math.cos(t2);
+    if (method === "sphere") l1 = Math.cos(m * t1);
+    else if (method === "cos") l1 = l1 - m;
+    else if (method === "arc") l1 = Math.cos(t1 + m);
+    return { l1: l1, l2: l2, t2: t2 };
+  }
+  function findBoundary(method, m) {
+    var prev = null, prevT = 0;
+    for (var i = 0; i <= 2400; i++) {
+      var t = PHI * i / 2400, d = modLogit(t, method, m).l1 - modLogit(t, method, m).l2;
+      if (prev !== null && prev > 0 && d <= 0) return prevT + (t - prevT) * prev / (prev - d);
+      prev = d; prevT = t;
+    }
+    return null;
+  }
+  function renderAngle() {
+    var st = angleState, method = st.method, m = st.m, t = st.theta * Math.PI / 180;
+    var res = modLogit(t, method, m), l1 = res.l1, l2 = res.l2;
+    var b = findBoundary(method, m);
+    var cx = 180, cy = 172, r = 116;
+    function pt(ang, rad) { rad = rad == null ? r : rad; return [cx + rad * Math.cos(ang), cy - rad * Math.sin(ang)]; }
+    function sector(a1, a2, fill) {
+      var pts = [[cx, cy]];
+      for (var i = 0; i <= 24; i++) pts.push(pt(a1 + (a2 - a1) * i / 24));
+      return '<polygon points="' + pts.map(function(p){ return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + '" fill="' + fill + '" opacity=".13"/>';
+    }
+    function arcPts(a1, a2, rad) {
+      var out = [];
+      for (var i = 0; i <= 24; i++) { var p = pt(a1 + (a2 - a1) * i / 24, rad); out.push(p[0].toFixed(1) + ',' + p[1].toFixed(1)); }
+      return out.join(' ');
+    }
+    var shade = '';
+    if (b !== null) {
+      if (b > 0.002) shade += sector(0, b, 'var(--a)');
+      if (PHI - b > 0.002) shade += sector(b, PHI, 'var(--b)');
+    }
+    var w1 = pt(0, 86), w2 = pt(PHI, 86), fp = pt(t, 102);
+    var bp = b !== null ? pt(b, 130) : null;
+    var marginArc = '';
+    if (method === 'arc') {
+      var end = Math.min(PHI, t + m);
+      if (end > t + 0.002) marginArc = '<polyline points="' + arcPts(t, end, 64) + '" fill="none" stroke="var(--b)" stroke-width="4" opacity=".8"/>';
+    } else if (method === 'sphere') {
+      var end2 = Math.min(PHI, m * t);
+      if (end2 > 0.002) marginArc = '<polyline points="' + arcPts(0, end2, 64) + '" fill="none" stroke="var(--b)" stroke-width="3" stroke-dasharray="5 4" opacity=".8"/>';
+    }
+    var p1 = 1 / (1 + Math.exp(-SCALE * (l1 - l2)));
+    var cls = l1 >= l2 ? 1 : 2;
+    var c1 = [], c2 = [], zmin = 1e9, zmax = -1e9;
+    for (var ci = 0; ci <= 60; ci++) {
+      var tt = PHI * ci / 60, rr = modLogit(tt, method, m), v1 = SCALE * rr.l1, v2 = SCALE * rr.l2;
+      zmin = Math.min(zmin, v1, v2); zmax = Math.max(zmax, v1, v2);
+      c1.push([tt, v1]); c2.push([tt, v2]);
+    }
+    if (zmax - zmin < 1) { zmax += 1; zmin -= 1; }
+    zmin -= 1; zmax += 1;
+    function cmx(tt) { return 30 + 300 * tt / PHI; }
+    function cmy(vv) { return 20 + 110 * (zmax - vv) / (zmax - zmin); }
+    function cpl(arr) { return arr.map(function(p){ return cmx(p[0]).toFixed(1) + ',' + cmy(p[1]).toFixed(1); }).join(' '); }
+    var curveSvg = '<svg class="dg" viewBox="0 0 360 160" role="img" aria-label="真实类与竞争类得分随夹角变化的曲线" style="margin-top:8px">' +
+      '<line x1="30" y1="130" x2="330" y2="130" stroke="var(--line)"/><line x1="30" y1="20" x2="30" y2="130" stroke="var(--line)"/>' +
+      '<line x1="30" y1="' + cmy(0).toFixed(1) + '" x2="330" y2="' + cmy(0).toFixed(1) + '" stroke="var(--line)" stroke-dasharray="3 4"/>' +
+      '<polyline points="' + cpl(c1) + '" fill="none" stroke="var(--a)" stroke-width="2.2"/>' +
+      '<polyline points="' + cpl(c2) + '" fill="none" stroke="var(--b)" stroke-width="2.2"/>' +
+      (b !== null ? '<line x1="' + cmx(b).toFixed(1) + '" y1="20" x2="' + cmx(b).toFixed(1) + '" y2="130" stroke="var(--fg)" stroke-width="1.3" stroke-dasharray="5 4" opacity=".7"/>' : '') +
+      '<line x1="' + cmx(t).toFixed(1) + '" y1="20" x2="' + cmx(t).toFixed(1) + '" y2="130" stroke="var(--c)" stroke-width="1.2" opacity=".8"/>' +
+      '<circle cx="' + cmx(t).toFixed(1) + '" cy="' + cmy(SCALE * l1).toFixed(1) + '" r="4" fill="var(--a)"/>' +
+      '<circle cx="' + cmx(t).toFixed(1) + '" cy="' + cmy(SCALE * l2).toFixed(1) + '" r="4" fill="var(--b)"/>' +
+      '<text class="sm" x="34" y="14" fill="var(--a)">z₁ 真实类</text><text class="sm" x="128" y="14" fill="var(--b)">z₂ 竞争类</text>' +
+      '<text class="sm" x="30" y="148">0°</text><text class="sm center" x="180" y="148">θ₁</text><text class="sm" x="308" y="148">120°</text></svg>';
+    svgEl.innerHTML = '<svg class="dg" viewBox="0 0 360 310" role="img" aria-label="角度实验室圆盘：W1、W2、特征 f 与决策边界">' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="var(--line)" stroke-width="1.5"/>' + shade +
+      (bp ? '<line x1="' + cx + '" y1="' + cy + '" x2="' + bp[0].toFixed(1) + '" y2="' + bp[1].toFixed(1) + '" stroke="var(--b)" stroke-width="1.8" stroke-dasharray="6 4"/><text class="sm" x="' + (bp[0] + 4).toFixed(1) + '" y="' + (bp[1] - 4).toFixed(1) + '" fill="var(--b)">边界</text>' : '') +
+      '<line x1="' + cx + '" y1="' + cy + '" x2="' + w1[0].toFixed(1) + '" y2="' + w1[1].toFixed(1) + '" stroke="var(--a)" stroke-width="2.2"/><text class="b" x="' + (w1[0] + 5).toFixed(1) + '" y="' + (w1[1] + 4).toFixed(1) + '">W₁</text>' +
+      '<line x1="' + cx + '" y1="' + cy + '" x2="' + w2[0].toFixed(1) + '" y2="' + w2[1].toFixed(1) + '" stroke="var(--b)" stroke-width="2.2"/><text class="b" x="' + (w2[0] - 20).toFixed(1) + '" y="' + (w2[1] - 6).toFixed(1) + '">W₂</text>' +
+      '<polyline points="' + arcPts(0, t, 38) + '" fill="none" stroke="var(--c)" stroke-width="1.6"/><text class="sm" x="' + pt(t / 2, 52)[0].toFixed(1) + '" y="' + pt(t / 2, 52)[1].toFixed(1) + '">θ₁</text>' +
+      marginArc +
+      '<line x1="' + cx + '" y1="' + cy + '" x2="' + fp[0].toFixed(1) + '" y2="' + fp[1].toFixed(1) + '" stroke="var(--c)" stroke-width="2.5" marker-end="url(#arrC)"/><text class="b" x="' + (fp[0] + 6).toFixed(1) + '" y="' + (fp[1] - 2).toFixed(1) + '" fill="var(--c)">f</text>' +
+      '<text class="sm center" x="180" y="302">阴影 = 决策区域 · 虚线 = 边界</text></svg>' + curveSvg;
+    var deg = function(v){ return (v * 180 / Math.PI).toFixed(1) + '°'; };
+    readEl.innerHTML =
+      '<div class="ro-row"><span>θ₁ / θ₂</span><b>' + deg(t) + ' / ' + deg(res.t2) + '</b></div>' +
+      '<div class="ro-row"><span>调整后 logit 差 (l₁−l₂)</span><b style="color:' + (l1 >= l2 ? 'var(--a)' : 'var(--b)') + '">' + (l1 - l2).toFixed(3).replace('-', '−') + '</b></div>' +
+      '<div class="ro-row"><span>判为</span><b>类别 ' + cls + '</b></div>' +
+      '<div class="ro-row"><span>p(类别 1)（s=' + SCALE + '）</span><b>' + (p1 * 100).toFixed(1) + '%</b></div>' +
+      '<div class="ro-note">决策边界 θ* = ' + (b !== null ? deg(b) : '—') +
+      (method === 'sphere' && t > Math.PI / m ? ' · 当前 θ₁ 已超过 π/m，cos(mθ) 进入非单调区间' : '') + '</div>';
+  }
+  function syncSliders() {
+    var c = cfg[angleState.method];
+    mSlider.min = c.min; mSlider.max = c.max; mSlider.step = c.step; mSlider.value = angleState.m;
+    mSlider.disabled = angleState.method === 'softmax';
+    mLabel.textContent = c.label; mOut.textContent = c.fmt(angleState.m);
+    thetaOut.textContent = angleState.theta + '°';
+  }
+  document.querySelectorAll('#angle-methods button').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('#angle-methods button').forEach(function(b){ b.classList.toggle('on', b === btn); });
+      angleState.method = btn.getAttribute('data-am');
+      angleState.m = cfg[angleState.method].m;
+      syncSliders(); renderAngle();
+    });
+  });
+  thetaSlider.addEventListener('input', function(){ angleState.theta = +thetaSlider.value; thetaOut.textContent = angleState.theta + '°'; renderAngle(); });
+  mSlider.addEventListener('input', function(){ angleState.m = +mSlider.value; mOut.textContent = cfg[angleState.method].fmt(angleState.m); renderAngle(); });
+
+  // Sub-center lab
+  var subSvg = document.getElementById('sub-svg'), subCap = document.getElementById('sub-cap');
+  var subK = 1;
+  var SUB_CLEAN = [-14, -8, -3, 2, 7, 12, 17, -11], SUB_HARD = [58, 64, 70, 76], SUB_NOISE = [128, 138, 150];
+  var SUB_CENTERS = { 1: [30], 2: [5, 138], 3: [2, 67, 138] };
+  function renderSub() {
+    var cx = 180, cy = 138, r = 106, cs = SUB_CENTERS[subK];
+    function pt(deg, rad) { rad = rad == null ? r : rad; var a = deg * Math.PI / 180; return [cx + rad * Math.cos(a), cy - rad * Math.sin(a)]; }
+    function assign(ang) {
+      var bi = 0, bd = 1e9;
+      cs.forEach(function(c, i){ var d = Math.abs(ang - c); if (d < bd) { bd = d; bi = i; } });
+      return { i: bi, d: bd };
+    }
+    var groups = [['clean', SUB_CLEAN, 'var(--c)', '正脸'], ['hard', SUB_HARD, 'var(--a)', '大侧脸'], ['noise', SUB_NOISE, 'var(--b)', '错标']];
+    var stat = {};
+    var lines = '', dots = '';
+    groups.forEach(function(g){
+      var tot = 0;
+      g[1].forEach(function(a){
+        var as = assign(a); tot += as.d;
+        var p = pt(a, r * 0.9), c = pt(cs[as.i], r * 0.9);
+        lines += '<line x1="' + p[0].toFixed(1) + '" y1="' + p[1].toFixed(1) + '" x2="' + c[0].toFixed(1) + '" y2="' + c[1].toFixed(1) + '" stroke="var(--mut)" stroke-width="1" opacity=".35"/>';
+      });
+      stat[g[0]] = tot / g[1].length;
+    });
+    groups.forEach(function(g){
+      g[1].forEach(function(a){ var p = pt(a, r * 0.9); dots += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="5" fill="' + g[2] + '"/>'; });
+    });
+    var centers = '';
+    cs.forEach(function(c, i){
+      var p = pt(c, r * 0.9), o = pt(c, r + 18);
+      centers += '<path d="M' + (p[0] - 8).toFixed(1) + ' ' + p[1].toFixed(1) + 'l8 -9 8 9 -8 9Z" fill="var(--fg)" stroke="var(--panel)" stroke-width="1.5"/>' +
+        '<text class="sm b" x="' + o[0].toFixed(1) + '" y="' + (o[1] + 4).toFixed(1) + '" text-anchor="middle">W' + (subK > 1 ? '⁽' + '¹²³'.charAt(i) + '⁾' : '') + '</text>';
+    });
+    var legend = '<circle cx="14" cy="22" r="5" fill="var(--c)"/><text class="sm" x="24" y="26">正脸</text>' +
+      '<circle cx="14" cy="42" r="5" fill="var(--a)"/><text class="sm" x="24" y="46">大侧脸</text>' +
+      '<circle cx="14" cy="62" r="5" fill="var(--b)"/><text class="sm" x="24" y="66">错标</text>' +
+      '<path d="M14 78l5 5.5-5 5.5-5-5.5Z" fill="var(--fg)"/><text class="sm" x="24" y="88">子中心</text>';
+    subSvg.innerHTML = '<svg class="dg" viewBox="0 0 360 280" role="img" aria-label="同一身份的样本点与 K 个子中心">' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="var(--line)" stroke-width="1.5"/>' +
+      lines + dots + centers + legend +
+      '<text class="sm center" x="180" y="270">示意：15 个样本 = 8 正脸 + 4 大侧脸 + 3 错标</text></svg>';
+    var extra = subK === 1
+      ? '只有一个中心时，错标样本离中心 ' + stat.noise.toFixed(0) + '°，会把整个类中心往错误方向拖。'
+      : subK === 2
+        ? '错标样本有了自己的子中心，不再拖拽主中心；大侧脸仍然挂在主中心，平均夹角 ' + stat.hard.toFixed(0) + '°。'
+        : '大侧脸也分到了独立子中心；正脸 / 大侧脸 / 错标各自的平均夹角为 ' + stat.clean.toFixed(0) + '° / ' + stat.hard.toFixed(0) + '° / ' + stat.noise.toFixed(0) + '°。';
+    subCap.textContent = 'K = ' + subK + '：' + extra;
+  }
+  document.querySelectorAll('#sub-k button').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('#sub-k button').forEach(function(b){ b.classList.toggle('on', b === btn); });
+      subK = +btn.getAttribute('data-subk'); renderSub();
+    });
+  });
+
+  // Quality lab
+  var qSvg = document.getElementById('quality-svg'), qRead = document.getElementById('quality-readout');
+  var qSlider = document.getElementById('quality-a'), qOut = document.getElementById('quality-a-out');
+  var qState = { method: 'mag', a: 0.8 };
+  function renderQuality() {
+    var a = qState.a, q = Math.max(0, Math.min(1, (a - 0.2) / 1.2));
+    var magM = 0.10 + 0.65 * q, AdaM = 0.4;
+    var zHat = Math.max(-1, Math.min(1, (a - 0.8) / 0.3));
+    var gAng = -AdaM * zHat, gAdd = AdaM * zHat + AdaM;
+    var mEff = qState.method === 'mag' ? magM : gAng;
+    var thetaDemo = 42 * Math.PI / 180;
+    var penalty = qState.method === 'mag'
+      ? Math.cos(thetaDemo) - Math.cos(thetaDemo + magM)
+      : Math.cos(thetaDemo) - (Math.cos(thetaDemo + gAng) - gAdd);
+    var blur = ((1 - q) * 2.6).toFixed(2);
+    qOut.textContent = a.toFixed(2);
+    var ox = 70, oy = 190;
+    var fAng = 42 * Math.PI / 180, fLen = 52 + 86 * q;
+    var fx = ox + fLen * Math.cos(fAng), fy = oy - fLen * Math.sin(fAng);
+    var wx = ox + 112, wy = oy;
+    var arcR = 42;
+    function arcPts(a1, a2, rad) { var out = []; for (var i = 0; i <= 20; i++) { var ang = a1 + (a2 - a1) * i / 20; out.push((ox + rad * Math.cos(ang)).toFixed(1) + ',' + (oy - rad * Math.sin(ang)).toFixed(1)); } return out.join(' '); }
+    qSvg.innerHTML = '<svg class="dg" viewBox="0 0 360 300" role="img" aria-label="质量实验室：特征范数向量长度与角度间隔">' +
+      '<defs><filter id="qlBlur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="' + blur + '"/></filter></defs>' +
+      '<circle cx="' + ox + '" cy="' + oy + '" r="46" fill="none" stroke="var(--line)" stroke-width="1"/>' +
+      '<line x1="' + ox + '" y1="' + oy + '" x2="' + wx + '" y2="' + wy + '" stroke="var(--a)" stroke-width="2" marker-end="url(#arr)"/><text class="sm" x="' + (wx + 5) + '" y="' + (wy + 4) + '">W_y</text>' +
+      '<line x1="' + ox + '" y1="' + oy + '" x2="' + fx.toFixed(1) + '" y2="' + fy.toFixed(1) + '" stroke="var(--c)" stroke-width="2.4" marker-end="url(#arrC)"/><text class="b" x="' + (fx + 6).toFixed(1) + '" y="' + (fy - 2).toFixed(1) + '" fill="var(--c)">f</text>' +
+      '<text class="sm" x="' + (fx + 16).toFixed(1) + '" y="' + (fy + 14).toFixed(1) + '">‖f‖=' + a.toFixed(2) + '</text>' +
+      '<polyline points="' + arcPts(0, fAng, 34) + '" fill="none" stroke="var(--c)" stroke-width="1.5"/><text class="sm" x="' + (ox + 42) + '" y="' + (oy - 10) + '">θ</text>' +
+      (Math.abs(mEff) > 0.01 ? '<polyline points="' + arcPts(fAng, fAng + mEff, Math.min(fLen * 0.82, 86)) + '" fill="none" stroke="var(--b)" stroke-width="4" opacity=".75"/><text class="sm" x="' + (ox + Math.min(fLen * 0.82, 86) * Math.cos(fAng + mEff / 2) - 8).toFixed(1) + '" y="' + (oy - Math.min(fLen * 0.82, 86) * Math.sin(fAng + mEff / 2) - 6).toFixed(1) + '" fill="var(--b)">' + (qState.method === 'mag' ? 'm(a)' : 'g_angle') + '</text>' : '') +
+      '<rect x="24" y="16" width="74" height="88" rx="10" fill="var(--panel)" stroke="var(--line)"/><g filter="url(#qlBlur)"><use href="#faceIcon" x="28" y="20" width="66" height="80"/></g>' +
+      '<text class="sm center" x="61" y="122">质量 q = ' + (q * 100).toFixed(0) + '%</text>' +
+      '</svg>';
+    var rows = '<div class="ro-row"><span>范数 a / 质量 q</span><b>' + a.toFixed(2) + ' / ' + q.toFixed(2) + '</b></div>';
+    if (qState.method === 'mag') {
+      rows += '<div class="ro-row"><span>MagFace 间隔 m(a)</span><b>' + magM.toFixed(2) + ' rad ≈ ' + (magM * 180 / Math.PI).toFixed(1) + '°</b></div>';
+    } else {
+      rows += '<div class="ro-row"><span>标准化范数 ẑ</span><b>' + zHat.toFixed(2) + '</b></div>' +
+        '<div class="ro-row"><span>g_angle = −m·ẑ</span><b>' + gAng.toFixed(2) + ' rad ≈ ' + (gAng * 180 / Math.PI).toFixed(1) + '°</b></div>' +
+        '<div class="ro-row"><span>g_add = m·ẑ + m</span><b>' + gAdd.toFixed(2) + '</b></div>';
+    }
+    rows += '<div class="ro-row"><span>相对 Softmax 的 logit 扣分</span><b>' + penalty.toFixed(3) + '</b></div>';
+    rows += '<div class="ro-note">' + (qState.method === 'mag'
+      ? 'MagFace 示意：m(a) 随模长增大，高质量获得更大角度间隔。'
+      : 'AdaFace 示意（m=0.4）：低范数接近 ArcFace，ẑ=0 退化成 CosFace，高范数总扣分更强。') + '</div>';
+    qRead.innerHTML = rows;
+  }
+  document.querySelectorAll('#quality-methods button').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('#quality-methods button').forEach(function(b){ b.classList.toggle('on', b === btn); });
+      qState.method = btn.getAttribute('data-qm'); renderQuality();
+    });
+  });
+  qSlider.addEventListener('input', function(){ qState.a = +qSlider.value; renderQuality(); });
+
+  // Summary tabs
+  var methodData = [
+    { k: 'DeepID2', y: '2014', where: '欧氏空间（分类 + 对比损失）', form: 'L = Ident + λ·Verif', note: '分类与验证联合优化；模长和距离纠缠，间隔不直观。', color: 'var(--a)' },
+    { k: 'FaceNet', y: '2015', where: '欧氏空间（三元组）', form: '‖a−p‖² − ‖a−n‖² + m', note: 'embedding 约束在单位超球面；暗含角度关系。', color: 'var(--a)' },
+    { k: 'SphereFace', y: '2017', where: '角度乘法', form: 'cos(mθ_y)', note: '几何直观；但 m>1 时 cos(mθ) 非单调，优化不稳定。', color: 'var(--b)' },
+    { k: 'CosFace', y: '2018', where: '余弦加法', form: 'cosθ_y − m', note: '单调稳定，余弦空间直接可控；角度含义不均匀。', color: 'var(--b)' },
+    { k: 'ArcFace', y: '2019', where: '角度加法', form: 'cos(θ_y + m)', note: '精确对应超球面测地距离间隔，主流 baseline。', color: 'var(--b)' },
+    { k: 'Sub-center ArcFace', y: '2020', where: '角度加法 + 每类多子中心', form: 'max_k cos∠(f, W_y^(k))', note: '抗大规模标签噪声；K 越大容量越高。', color: 'var(--c)' },
+    { k: 'MagFace', y: '2021', where: '角度加法 + 模长自适应', form: 'm(a_i)', note: '模长当作质量代理；高质量大间隔，低质量小间隔。', color: 'var(--d)' },
+    { k: 'AdaFace', y: '2022', where: '角度加法 + 范数自适应', form: 'g_angle(‖f‖), g_add(‖f‖)', note: '双重自适应偏移：方向余量与余弦门槛同时随质量变化。', color: 'var(--d)' }
+  ];
+  var tabsEl = document.getElementById('method-tabs'), panelEl = document.getElementById('method-panel');
+  tabsEl.innerHTML = methodData.map(function(d, i){ return '<button type="button" data-mi="' + i + '">' + d.k + '</button>'; }).join('');
+  function renderMethod(i) {
+    var d = methodData[i];
+    tabsEl.querySelectorAll('button').forEach(function(b, j){ b.classList.toggle('on', j === i); });
+    panelEl.style.setProperty('--c2', d.color);
+    panelEl.innerHTML = '<b>' + d.k + '（' + d.y + '）</b> · 间隔注入位置：<b>' + d.where + '</b><br><span class="frm">' + d.form + '</span><br>' + d.note;
+  }
+  tabsEl.addEventListener('click', function(e){ var b = e.target.closest('[data-mi]'); if (b) renderMethod(+b.getAttribute('data-mi')); });
+
+  syncSliders(); renderAngle(); renderSub(); renderQuality(); renderMethod(4);
+})();
+</script>
+
+<script src="../../assets/topnav.js?v=3"></script>
+</body>
+</html>

@@ -1,0 +1,333 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="../../assets/topnav.css?v=3">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>负采样即矩阵分解</title>
+<meta name="claude:search" content="Levy 和 Goldberg NIPS 2014 论文推导的中文交互页面：为什么 word2vec skip-gram 负采样等价于分解 shifted PMI 矩阵。用 3x3 共现矩阵逐步计算，可点格子、拖动打分、改负样本数 k。关联 SGNS、PMI、NetMF、graph embedding。">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* layout: three live matrices on top (counts, negatives, optimum), whole derivation below as one scrolling page */
+:root{--bg:#f2f4f7;--panel:#fff;--fg:#1d2935;--mut:#64727f;--line:#dbe1e8;--p:#2563a8;--q:#c23b55;--s:#12805f;--mark:#ffe59a;
+--sans:"Noto Sans SC",system-ui,"PingFang SC",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10161d;--panel:#1a232d;--fg:#e6ecf3;--mut:#95a3b2;--line:#303c4a;--p:#72aef0;--q:#f27a8f;--s:#4cc79f;--mark:#665516;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10161d;--panel:#1a232d;--fg:#e6ecf3;--mut:#95a3b2;--line:#303c4a;--p:#72aef0;--q:#f27a8f;--s:#4cc79f;--mark:#665516;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.75 var(--sans);padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:980px;margin:auto;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.state{display:flex;gap:14px 26px;flex-wrap:wrap;justify-content:center}
+.box{display:flex;flex-direction:column;align-items:center;gap:4px}
+.box small{font-size:13px;font-weight:600}
+table{border-collapse:separate;border-spacing:3px;font-family:var(--mono);font-size:13px;font-variant-numeric:tabular-nums}
+th{font-weight:400;color:var(--mut);font-family:var(--sans);padding:0 4px}
+td button{font:inherit;color:inherit;width:54px;padding:6px 0;background:var(--bg);border:2px solid transparent;border-radius:6px;cursor:pointer}
+td button.on{background:var(--mark);border-color:currentColor;font-weight:600}
+.P{color:var(--p)}.Q{color:var(--q)}.S{color:var(--s)}
+.hint{width:100%;text-align:center;font-size:13px;color:var(--mut)}
+.kk{display:flex;gap:10px;align-items:center;justify-content:center;width:100%;font-size:14px}
+input[type=range]{accent-color:var(--s);min-width:0;flex:1;max-width:280px}
+.n{color:var(--mut);font-size:13px;letter-spacing:.06em}
+h2{font-size:21px;line-height:1.4;margin:4px 0 12px;text-wrap:balance}
+section+section{border-top:1px solid var(--line);margin-top:28px;padding-top:24px}
+.line{margin:14px 0;overflow-x:auto;font-family:var(--mono);font-size:15px;line-height:2.6;white-space:nowrap}
+.txt{margin:12px 0}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.35}
+.fr>span:first-child{border-bottom:1.5px solid currentColor;padding:0 6px}.fr>span:last-child{padding:0 6px}
+.key{display:inline-block;border:2px solid var(--s);border-radius:8px;padding:6px 14px}
+.sents{margin:14px 0;padding:0;list-style-position:inside;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr));gap:4px 12px;font-size:15px}
+.sents li{padding:3px 8px;border-radius:6px;color:var(--mut)}
+.sents li.hit{background:var(--bg);color:var(--fg);outline:1.5px solid var(--p)}
+.sents b{padding:0 3px;border-radius:4px;background:var(--mark)}
+.sents b.tc{color:var(--p)}
+.roadmap{width:100%;margin:0 0 4px;font-size:15px}
+.blank td{width:64px;padding:8px 0;text-align:center;background:var(--bg);border-radius:6px;color:var(--s);font-weight:600}
+.blank table{margin:6px auto;font-size:16px}
+.note{margin:12px 0 0;background:var(--bg);border-radius:6px;padding:10px 14px}
+svg{display:block;width:100%;max-width:560px;height:auto;margin:8px auto}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ctl button{font:inherit;font-size:15px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:8px 14px;cursor:pointer}
+.ctl button.pri{background:var(--fg);border-color:var(--fg);color:var(--panel)}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--q);outline-offset:2px}
+select{font:inherit;font-size:14px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:8px;min-width:0;flex:1}
+#nn h3{font-size:17px;margin:22px 0 10px}
+.figscroll{overflow-x:auto}.figscroll svg{min-width:600px;max-width:720px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+@media(max-width:720px){.duo{grid-template-columns:minmax(0,1fr)}}
+.road{background:var(--bg);border-radius:10px;padding:4px 10px 14px;display:flex;flex-direction:column;align-items:center;gap:12px;min-width:0}
+.road h3{margin:10px 0 0!important}
+.road td{width:64px;padding:9px 0;text-align:center;border-radius:6px;background:var(--panel)}
+.meter{width:100%;font-size:13px;color:var(--mut);text-align:center;font-variant-numeric:tabular-nums}
+.meter div{height:8px;background:var(--panel);border-radius:4px;overflow:hidden}.meter b{display:block;height:100%;width:0;background:var(--s)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.btns button{font:inherit;font-size:14px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 12px;cursor:pointer}
+.btns button.pri{background:var(--fg);border-color:var(--fg);color:var(--panel)}
+.vec{font-family:var(--mono);font-size:12px;color:var(--mut);white-space:pre;line-height:1.6}
+.steps{font-size:14px;line-height:2.1}
+table.cmp{font-family:var(--sans);font-size:14px;border-spacing:0;min-width:560px;font-variant-numeric:normal}
+.cmp th,.cmp td{text-align:left;vertical-align:top;padding:9px 8px;border-bottom:1px solid var(--line)}
+.stream{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:13px 15px;margin:14px 0 4px}
+.stream-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;font-size:13px;color:var(--mut);line-height:1.6}
+.stream-head b{color:var(--fg);font-weight:600}
+.sent-line{font-size:18px;line-height:1.95;letter-spacing:.02em;margin:6px 0 8px;overflow-wrap:anywhere}
+.sent-line mark{background:transparent;border-radius:5px;padding:1px 4px;margin:0 1px;font-weight:700;color:inherit}
+.sent-line mark.cw{background:color-mix(in srgb,var(--p) 18%,transparent);color:var(--p);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--p) 45%,transparent)}
+.sent-line mark.cc{background:color-mix(in srgb,var(--s) 18%,transparent);color:var(--s);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--s) 45%,transparent)}
+.stream-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 7px;font-size:13px;color:var(--mut);line-height:1.8}
+.stream-row .sep{width:1px;height:14px;background:var(--line);margin:0 2px}
+.tag{padding:2px 8px;border-radius:6px;font:600 12px/1.5 var(--sans)}
+.tag.pos{background:color-mix(in srgb,var(--s) 16%,transparent);color:var(--s)}
+.tag.neg{background:color-mix(in srgb,var(--q) 15%,transparent);color:var(--q)}
+.tag.muted{background:var(--panel);color:var(--mut);border:1px solid var(--line)}
+.legend-hint{margin-left:auto;font-size:12px;color:var(--mut)}
+.road td.hit-pos{box-shadow:inset 0 0 0 2px var(--s)}
+.road td.hit-neg{box-shadow:inset 0 0 0 2px var(--q)}
+.live-wrap{overflow-x:auto;margin:10px 0 6px}
+.live-wrap svg{display:block;width:100%;min-width:860px;height:auto}
+.lm-col-title{font-family:var(--sans);font-size:11px;font-weight:600;fill:var(--mut);letter-spacing:.04em}
+.lm-small{font-family:var(--sans);font-size:11px;fill:var(--mut)}
+.lm-word{font-family:var(--sans);font-size:15px;font-weight:700;fill:var(--fg)}
+.lm-mono{font-family:var(--mono);font-size:11.5px;fill:var(--fg)}
+.lm-val{font-family:var(--mono);font-size:14px;font-weight:600;fill:var(--fg)}
+.lm-box{fill:var(--panel);stroke:var(--line);stroke-width:1.6}
+.lm-box.p{stroke:var(--p)}
+.lm-box.s{stroke:var(--s)}
+.lm-box.q{stroke:var(--q)}
+.live-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:14px;margin:12px 0 2px}
+.live-grid .stream{margin:0;height:100%}
+.plane-box{display:flex;flex-direction:column;gap:6px;min-width:0;padding:12px 13px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.plane-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;color:var(--mut);font-size:12.5px;line-height:1.5}
+.plane-head b{color:var(--fg);font-weight:600}
+.plane-head small{font-size:11.5px;color:var(--mut)}
+.plane{min-height:0}
+.plane svg{display:block;width:100%;height:auto}
+.plane-foot{min-height:1.6em;color:var(--mut);font-size:12px;line-height:1.6;font-variant-numeric:tabular-nums}
+.plane-foot .pos{color:var(--s);font-weight:600}
+.plane-foot .neg{color:var(--q);font-weight:600}
+.pl-grid{stroke:var(--line);stroke-width:1;stroke-dasharray:3 4}
+.pl-axis{stroke:var(--mut);stroke-width:1.2;opacity:.55}
+.pl-link{fill:none;stroke-width:1.8;stroke-dasharray:5 4;opacity:.9}
+.pl-link.pos{stroke:var(--s)}
+.pl-link.neg{stroke:var(--q)}
+.pl-ring{fill:none;stroke-width:2}
+.pl-ring.w{stroke:var(--p)}
+.pl-ring.pos{stroke:var(--s)}
+.pl-ring.neg{stroke:var(--q)}
+.pl-w{fill:var(--p)}
+.pl-c{fill:var(--s)}
+.pl-label{font-family:var(--sans);font-size:13px;font-weight:600}
+.pl-label.w{fill:var(--p)}
+.pl-label.c{fill:var(--mut)}
+.pl-label.c.pos{fill:var(--s)}
+.pl-label.c.neg{fill:var(--q)}
+.pl-dist{font-family:var(--mono);font-size:11px;fill:var(--fg);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+@media(max-width:720px){.live-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.sent-line{font-size:16px}.legend-hint{margin-left:0}}
+</style>
+<div class="wrap">
+<nav class="topnav" id="topnav" aria-label="章节导航"></nav>
+<div class="card" id="head"></div>
+<div class="card state"><p class="roadmap">接下来整篇推导只跟三张表格打交道：<b class="P">蓝色</b>是刚刚数出来的，<b class="Q">红色</b>是马上要造的假数据（第 3 节），<b class="S">绿色</b>是我们要求的答案（第 8 节会解出来）。现在看不懂红和绿完全正常，先认个脸。</p>
+<div class="box"><small class="P">正样本次数 #(w,c)</small><table id="tp"></table></div>
+<div class="box"><small class="Q">负样本期望次数</small><table id="tq"></table></div>
+<div class="box"><small class="S">最优内积 log(正 / 负)</small><table id="ts"></table></div>
+<label class="kk" for="k">负样本数 k = <b id="kv"></b><input id="k" type="range" min="1" max="10" value="2"></label>
+<div class="hint">点任意一个格子，下面所有步骤都会用那一格的数字重算</div>
+</div>
+<div class="card" id="body"></div>
+<div class="card" id="nn">
+<h2>两条路，走到同一个地方</h2>
+<p class="txt">上面十二节是用纸笔<b>证明</b>了答案。但 word2vec 实际上不知道这个证明，它就是老老实实训练一个两层的神经网络：</p>
+<div class="live-wrap" id="model" role="img" aria-label="word2vec 负采样模型在当前训练步的实时计算图"></div>
+<p class="txt">整个网络就这么大。没有 PMI，没有计数，没有矩阵分解，代码里一个字都没提。<b>那它真的会训到绿色矩阵上去吗？</b>不用信我，按一下。下面是在你的浏览器里，用那 15 句话现场跑 SGD。上面的模型图会跟着当前训练步实时变化：亮起的 W / C 行就是这一窗口取出的向量，内积、sigmoid 和反向传播方向都会同步更新。</p>
+<div class="live-grid">
+<div class="stream" id="stream" aria-live="off"></div>
+<div class="plane-box">
+<div class="plane-head"><span><b>词向量平面</b> <small>3 维向量 → PCA 二维投影</small></span><span>● 词 w　■ 上下文 c</span></div>
+<div class="plane" id="plane"></div>
+<div class="plane-foot" id="plane-info"></div>
+</div>
+</div>
+<p class="txt" style="font-size:14px;color:var(--mut);margin-top:2px">点「单步」看窗口在句子上滑一格：上面的模型图和旁边的词向量平面会同步更新。平面中的点来自当前 3 维向量的 PCA 投影；虚线连接当前中心词与正 / 负样本，数字是它们在这个平面里的距离。负样本按上下文频率有放回抽取，小词表下偶尔会和正样本撞词，这是正常的。为和上面的计数一致，这里把「同一句」当作窗口；真实 word2vec 通常取中心词左右各 2–5 个词。</p>
+<div class="duo">
+<div class="road"><h3 class="P">路线一：神经网络，慢慢爬</h3>
+<table id="tn"></table>
+<div class="meter"><div><b id="mb"></b></div><span id="mt" aria-live="polite"></span></div>
+<div class="btns"><button id="go" class="pri">开始训练</button><button id="step1">单步</button><button id="seed">换一组随机初始化</button></div>
+</div>
+<div class="road"><h3 class="S">路线二：矩阵分解，一步到位</h3>
+<table id="tm"></table>
+<div class="steps">① 数共现<br>② 每格算 PMI − log k<br>③ SVD 分解成 W 和 Cᵀ<br>训练步数：<b>0</b></div></div>
+</div>
+<p class="note">左边每一格的颜色表示离右边还有多远，<b>变绿就是到了</b>。k 用的是上面滑块的值，改 k 会重新开始，两边的目的地会一起变。<br>跑完再点「换一组随机初始化」跑一次：<b>学到的向量完全不一样，内积表却又回到同一张。</b>向量本身是偶然的，矩阵才是必然的。</p>
+<h3>两种不同的美</h3>
+<div class="figscroll"><table class="cmp">
+<tr><th></th><th class="P">神经网络</th><th class="S">矩阵分解</th></tr>
+<tr><th>它问</th><td>往哪个方向改一点会更好？</td><td>最好的那个终点是什么？</td></tr>
+<tr><th>需要知道答案吗</th><td>完全不需要</td><td>必须先把答案推出来</td></tr>
+<tr><th>随机性</th><td>每次路径都不同</td><td>没有，算几次都一样</td></tr>
+<tr><th>内存</th><td>只存向量，O(nd)</td><td>朴素做法要存整张表，O(n²)</td></tr>
+<tr><th>维度不够时</th><td>按 pq/(p+q) 加权妥协</td><td>SVD 对每一格一视同仁</td></tr>
+<tr><th>它的美</th><td><b>涌现</b>：每一步都短视又局部，合起来却算出了 PMI</td><td><b>洞见</b>：看穿整个过程，于是过程本身可以省掉</td></tr>
+</table></div>
+<p class="txt">而 FREDE 好看，是因为它两边都要：<b>像矩阵分解一样知道终点，又像神经网络一样从不把整张表放进内存。</b></p>
+</div>
+</div>
+<script>
+const W=['猫','狗','车'],C=['可爱','跑','加油'];
+const CORPUS=['我家的猫很可爱','这只可爱的猫跑得飞快','楼下那只猫真可爱','猫跑到沙发底下去了','运动会上我给我家猫加油',
+'邻居的狗特别可爱','可爱的狗跑过来舔我','狗在公园里跑','狗又跑丢了','大家都在给参赛的狗加油',
+'这辆粉色的车好可爱','这辆车跑得很快','车快没油了，得去加油','他把车开去加油','这车加油一次能跑八百公里'];
+const has=(z,x,y)=>z.includes(W[x])&&z.includes(C[y]);
+const N=W.map((_,x)=>C.map((_,y)=>CORPUS.filter(z=>has(z,x,y)).length));
+function corpus(){return '<ol class="sents">'+CORPUS.map(z=>{const hit=has(z,a,b);let h=z;
+if(hit)h=h.replace(W[a],`<b class="tw">${W[a]}</b>`).replace(C[b],`<b class="tc">${C[b]}</b>`);
+return `<li class="${hit?'hit':''}">${h}</li>`}).join('')+'</ol>'}
+const R=N.map(r=>r.reduce((a,b)=>a+b)),K=[0,1,2].map(j=>N.reduce((a,r)=>a+r[j],0)),D=R.reduce((a,b)=>a+b);
+let a=0,b=0,k=2,sv=-2;
+const f=(v,d=2)=>(+v.toFixed(d)).toString().replace('-','−');
+const neg=(x,y)=>k*R[x]*K[y]/D, opt=(x,y)=>Math.log(N[x][y]/neg(x,y)), sig=x=>1/(1+Math.exp(-x));
+const F=(x,y)=>`<span class="fr"><span>${x}</span><span>${y}</span></span>`;
+const L=x=>`<div class="line">${x}</div>`, T=x=>`<p class="txt">${x}</p>`, O=x=>`<p class="note">${x}</p>`;
+const p=()=>`<b class="P">${N[a][b]}</b>`, q=()=>`<b class="Q">${f(neg(a,b))}</b>`;
+function curve(){const n=N[a][b],m=neg(a,b),l=x=>-n*Math.log(sig(x))-m*Math.log(sig(-x)),o=opt(a,b);
+const xs=[...Array(121)].map((_,j)=>-5+j/12),ys=xs.map(l),lo=Math.min(...ys),hi=Math.max(...ys);
+const X=x=>30+(x+5)*50,Y=y=>190-(y-lo)/(hi-lo)*165,g=n*(sig(sv)-1)+m*sig(sv);
+return `<svg viewBox="0 0 560 230" role="img" aria-label="这一格的 loss 随打分 s 变化的曲线">
+<line x1="30" x2="530" y1="200" y2="200" stroke="var(--line)"/>
+${[-4,-2,0,2,4].map(x=>`<text x="${X(x)}" y="220" font-size="12" text-anchor="middle" fill="var(--mut)">${f(x)}</text>`).join('')}
+<text x="545" y="204" font-size="13" fill="var(--mut)">s</text>
+<polyline fill="none" stroke="var(--fg)" stroke-width="2" points="${xs.map((x,j)=>X(x)+','+Y(ys[j])).join(' ')}"/>
+<line x1="${X(o)}" x2="${X(o)}" y1="15" y2="200" stroke="var(--s)" stroke-dasharray="4 4"/>
+<circle cx="${X(sv)}" cy="${Y(l(sv))}" r="8" fill="var(--q)"/></svg>
+<label class="kk" for="s">拖动打分 s <input id="s" type="range" min="-5" max="5" step="0.01" value="${sv}"></label>
+${L(`s = ${f(sv)}　 loss = ${f(l(sv),1)}　 导数 = ${f(g,1)}`)}
+${L(`最低点（绿线）在 s* = <b class="S">${f(o,3)}</b>`)}`}
+const S=[
+['先别管矩阵。我们想问什么？',()=>T('word2vec 想给每个词学一个向量。它判断「两个词配不配」的方法，是把两个向量做内积，得到一个分数：')+L('车 · 加油 → 应该是<b>高分</b>　（他把车开去加油）')+L('车 · 可爱 → 应该是<b>低分</b>　（很少有人这么说）')+T('训练就是用 SGD 不停地调向量，把该高的调高，该低的调低。效果非常好。但这里有一个没人答得上来的问题：')+L('<span class="key">训练到最后，「车 · 加油」这个分数，到底等于几？</span>')+T('这个问题不只能问 (车, 加油)，<b>每一对都能问</b>。假设我们只有 3 个词、3 个 context，那就一共有 9 个这样的问题：')+L('车·可爱 = ?　车·跑 = ?　车·加油 = ?<br>狗·可爱 = ?　狗·跑 = ?　狗·加油 = ?<br>猫·可爱 = ?　猫·跑 = ?　猫·加油 = ?')+T('9 个问号散着写太乱了。最自然的做法是排成一张表，行是词，列是 context：')+`<div class="blank"><table><tr><th></th>${C.map(c=>`<th>${c}</th>`).join('')}</tr>${W.map(w=>`<tr><th>${w}</th>${'<td>?</td>'.repeat(3)}</tr>`).join('')}</table></div>`+O('<b>这张表就是矩阵。</b>矩阵不是我们选择引入的工具，只是「把所有要回答的问题摆整齐」之后它自己长成这样。<br>而「word2vec 学到了什么」这个问题，现在变成一句很具体的话：<b>这张表里的 9 个问号，分别是多少？</b><br>Levy 和 Goldberg 做的事，就是把它们一个个解出来。')],
+['起点：数共现',()=>T('假设整个语料就是下面这 15 句话。我们只关心 3 个词（猫、狗、车）和 3 个 context（可爱、跑、加油），规则是：<b>w 和 c 出现在同一句里，就记一次共现</b>。')+T(`现在数「${W[a]}」和「${C[b]}」，命中的句子框出来了：`)+corpus()+L(`#(${W[a]}, ${C[b]}) = ${p()}　（${N[a][b]} 句）`)+L(`#(${W[a]}) = ${R[a]}（行和）　 #(${C[b]}) = ${K[b]}（列和）　 |D| = ${D}（总数）`)+O('9 种组合各数一遍，就得到下面那张蓝色的表。点蓝色表里别的格子，这里框出来的句子会跟着变。<br>有的句子会贡献两次，比如「这车加油一次能跑八百公里」同时给 (车, 加油) 和 (车, 跑) 各记一次。')],
+['负采样：造出第二个矩阵',()=>T(`每看到词 w 一次，就按词频随机抽 k = ${k} 个 context，告诉模型这些是假的。`)+T(`那么「${W[a]}, ${C[b]}」这一对，期望会作为<b>负样本</b>出现几次？`)+L(`#(w) × k × P(c) = ${R[a]} × ${k} × ${F(K[b],D)} = ${q()}`)+O('对每一格都这样算，就得到红色矩阵。注意它只由<b>行和、列和、k</b> 决定。拖一下 k，整个红色矩阵都会变。')],
+['写出 SGNS 的目标',()=>T('模型给一对 (w, c) 打分 s = w · c。正样本希望 σ(s) 大，负样本希望 σ(−s) 大。对所有样本求和：')+L('ℓ = <span class="P">Σ<sub>正样本</sub> log σ(w·c)</span> + <span class="Q">Σ<sub>负样本</sub> log σ(−w·c)</span>')+O('到这里为止，它还完全是一个「按样本」写的分类 loss，看不到任何矩阵。')],
+['题眼：从按样本求和，换成按格子求和',()=>T(`语料里有 ${D} 个正样本，但它们只落在 9 个格子里。落在同一格的样本，loss 里的那一项<b>一模一样</b>，可以合并同类项：`)+L('ℓ = Σ<sub>w,c</sub> [ <span class="P">#(w,c)</span> · log σ(w·c) + <span class="Q">neg(w,c)</span> · log σ(−w·c) ]')+T('你选中的这一格贡献的是：')+L(`${p()} · log σ(s) + ${q()} · log σ(−s)`)+O('<b>矩阵就是在这一行出现的。</b>求和的下标从「第几个样本」变成了「第几行第几列」，蓝色矩阵和红色矩阵成了 loss 的系数。')],
+['每一格是一个一元优化问题',()=>T('先假设维度足够大，每一格的 s 可以独立取值。那么 9 个格子互不干扰，只需要问：这一格的 s 取多少最好？先用手找一找。')+`<div id="cv">${curve()}</div>`],
+['求导，令它等于 0',()=>T('用 (log σ(s))′ = σ(−s) 和 (log σ(−s))′ = −σ(s)：')+L('<span class="P">#(w,c)</span> · σ(−s) − <span class="Q">neg(w,c)</span> · σ(s) = 0')+L('<span class="P">#(w,c)</span> · (1 − σ(s)) = <span class="Q">neg(w,c)</span> · σ(s)')+L(`σ(s*) = ${F('<span class="P">#(w,c)</span>','<span class="P">#(w,c)</span> + <span class="Q">neg(w,c)</span>')} = ${F(p(),p()+' + '+q())} = <b>${f(N[a][b]/(N[a][b]+neg(a,b)),3)}</b>`)+O('读出来非常自然：<b>最优的预测概率，就是这一格里真样本所占的比例。</b>')],
+['把 sigmoid 反过来',()=>T('sigmoid 的反函数是 log-odds：如果 σ(s) = t，那么 s = log t/(1 − t)。')+L(`s* = log ${F('σ(s*)','1 − σ(s*)')} = log ${F('<span class="P">#(w,c)</span>','<span class="Q">neg(w,c)</span>')}`)+L(`= log ${F(p(),q())} = <b class="S">${f(opt(a,b),3)}</b>`)+O('这就是绿色矩阵里你选中的那个数。分母里的 p + q 上下约掉了，只剩一个<b>比值</b>。')],
+['把 neg 代进去，PMI 自己掉出来',()=>T('第 3 步算过 neg(w,c) = k · #(w) · #(c) / |D|，代入：')+L(`s* = log ${F('#(w,c) · |D|','#(w) · #(c) · k')}`)+L(`= log ${F('#(w,c) · |D|','#(w) · #(c)')} − log k`)+L('<span class="key">w · c = PMI(w, c) − log k</span>')+L(`验算：log ${F(`${N[a][b]} × ${D}`,`${R[a]} × ${K[b]}`)} − log ${k} = ${f(Math.log(N[a][b]*D/R[a]/K[b]),3)} − ${f(Math.log(k),3)} = <b class="S">${f(opt(a,b),3)}</b> ✓`)+O('没有人把 PMI 放进模型里。写下的只是一个分类 loss，<b>PMI 是解出来的。</b>而超参数 k 原来就是整个矩阵向下平移 log k，你拖一下 k 看绿色矩阵。')],
+['所以：训练 = 矩阵分解',()=>T('每一格都满足上面的等式，把 9 个等式摞在一起：')+L('<span class="key">W Cᵀ = PMI − log k</span>')+T('左边是两个 embedding 矩阵的乘积，右边是绿色矩阵，<b>完全由语料决定，和神经网络无关</b>。')+O('于是你可以不训练：直接算出绿色矩阵，做 SVD，M = UΣVᵀ，取 W = U<sub>d</sub>Σ<sub>d</sub><sup>1/2</sup>。论文里实际用的是 SPPMI = max(PMI − log k, 0)，因为从没共现的格子 PMI = −∞。')],
+['论文里也说了的那个「但是」',()=>T('第 6 步假设了维度足够大。真实情况 d 远小于词表大小，不可能 9 格同时达到最低点，总要有格子妥协。谁妥协？在最低点附近展开：')+L(`这一格偏离 s* 的代价 ≈ ½ · ${F('<span class="P">p</span> · <span class="Q">q</span>','<span class="P">p</span> + <span class="Q">q</span>')} · (s − s*)²`)+L(`你选中的格子，权重 = ${F(p()+' × '+q(),p()+' + '+q())} = <b>${f(N[a][b]*neg(a,b)/(N[a][b]+neg(a,b)))}</b>`)+O('所以低维的 SGNS 是<b>加权</b>矩阵分解，见得多的格子错不起。SVD 对所有格子一视同仁，这是两者真正的差别。点不同的格子，看权重怎么变。')],
+['搬到图上，一个字都不用改',()=>L('词 w　→　起点 i')+L('context c　→　随机游走到达的节点 j')+L('<span class="P">#(w,c)</span>　→　<span class="P">Π<sub>ij</sub></span>')+L('<span class="Q">词频 P(c)</span>　→　<span class="Q">PageRank pr(j)</span>')+L(`<span class="key">uᵢ · vⱼ = log ${F('Π<sub>ij</sub>','pr(j)')} − log k</span>`)+O('NetMF、VERSE、FREDE 这条线，都站在这五步推导上：<b>合并同类项 → 逐格求导 → 反解 sigmoid → 代入噪声分布 → 认出 PMI。</b>')]
+];
+const $=id=>document.getElementById(id);
+function tab(id,cls,fn){$(id).innerHTML='<tr><th></th>'+C.map(c=>`<th>${c}</th>`).join('')+'</tr>'+W.map((w,x)=>`<tr><th>${w}</th>`+C.map((c,y)=>`<td class="${cls}"><button data-c="${x}${y}" class="${x==a&&y==b?'on':''}" aria-label="${w}，${c}">${f(fn(x,y))}</button></td>`).join('')+'</tr>').join('')}
+const NAV=['问题','数共现','负采样','SGNS 目标','按格子求和','单格优化','求导','反 sigmoid','认出 PMI','矩阵分解','维度不足','搬到图上'];
+const CIRCLED='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
+function buildNav(){const el=$('topnav');if(!el)return;let h=S.map((_,j)=>`<a href="#sec-${j+1}">${CIRCLED[j]} ${NAV[j]||('第 '+(j+1)+' 步')}</a>`).join('');h+=`<a href="#nn">${CIRCLED[S.length]} 神经网络</a>`;el.innerHTML=h;}
+function show(){
+tab('tp','P',(x,y)=>N[x][y]);tab('tq','Q',neg);tab('ts','S',opt);$('kv').textContent=k;
+const sec=S.map((s,j)=>`<section id="sec-${j+1}"><div class="n">${j+1} / ${S.length}${j>1?`　当前格子：(${W[a]}, ${C[b]})`:''}</div><h2>${s[0]}</h2>${s[1]()}</section>`);
+$('head').innerHTML=sec.slice(0,2).join('');$('body').innerHTML=sec.slice(2).join('')}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-c]');if(t){a=+t.dataset.c[0];b=+t.dataset.c[1];show()}});
+document.addEventListener('input',e=>{if(e.target.id=='k'){k=+e.target.value;show()}if(e.target.id=='s'){sv=+e.target.value;const d=document.createElement('div');d.innerHTML=curve();const o=$('cv');o.querySelector('svg').replaceWith(d.querySelector('svg'));const nl=d.querySelectorAll('.line');o.querySelectorAll('.line').forEach((x,j)=>x.replaceWith(nl[j]))}});
+buildNav();
+show();
+</script>
+
+<script>
+(()=>{const q=id=>document.getElementById(id),TOTAL=1500000;
+let Wv,Cv,step=0,run=false,raf=0,lastK=k,lastSample=null,lastPaint=0,prevBasis=null;
+const OCC=[];CORPUS.forEach((z,si)=>W.forEach((w,x)=>C.forEach((c,y)=>{if(has(z,x,y))OCC.push({s:si,w:x,c:y})})));
+const rnd=()=>Array.from({length:3},()=>Array.from({length:3},()=>Math.random()-.5));
+const dot=(u,v)=>u[0]*v[0]+u[1]*v[1]+u[2]*v[2];
+const fmt2=v=>(Math.abs(v)<.005?0:v).toFixed(2).replace('-','−');
+const esc=s=>s.replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+function markSentence(text,w,c){let h=esc(text),cw=W[w],cc=C[c];
+h=h.replace(cw,`<mark class="cw">${cw}</mark>`);h=h.replace(cc,`<mark class="cc">${cc}</mark>`);return h}
+
+function paintStream(){const el=q('stream');if(!el||!lastSample)return;
+const {idx,w,c,s,negs}=lastSample;
+const negsHtml=negs&&negs.length?negs.map(j=>`<span class="tag neg">− ${esc(C[j])}</span>`).join(''):'<span class="tag muted">待采样</span>';
+el.innerHTML=`<div class="stream-head"><span>语料滑动窗口 · 第 <b>${s+1}</b> / ${CORPUS.length} 句 · 位置 <b>${idx+1}</b> / ${OCC.length}</span><span>正样本 <b class="S">(${W[w]}, ${C[c]})</b></span></div><div class="sent-line">${markSentence(CORPUS[s],w,c)}</div><div class="stream-row"><span class="tag pos">+ ${W[w]} · ${C[c]}</span><span class="sep"></span><span>负样本 (k = ${k})：</span>${negsHtml}<span class="legend-hint">蓝 = 中心词 · 绿 = 上下文 · 红 = 负样本</span></div>`}
+
+function paintModel(){const el=q('model');if(!el||!lastSample)return;
+const {w,c,negs}=lastSample;
+const rows=[{j:c,pos:true},...(negs||[]).map(j=>({j,pos:false}))];
+const rowH=62,start=102,VBW=940,H=start+rows.length*rowH+30;
+const vec=a=>'[ '+a.map(v=>fmt2(v)).join(' ')+' ]';
+const arrow=(x1,x2,y)=>`<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="var(--mut)" stroke-width="1.4" opacity=".65" marker-end="url(#lmArrow)"/>`;
+const rowsHtml=rows.map((r,i)=>{const y=start+i*rowH,cls=r.pos?'s':'q',sv=dot(Wv[w],Cv[r.j]),prob=1/(1+Math.exp(-sv)),prog=Math.max(2,120*prob);
+return `<g><rect class="lm-box ${cls}" x="8" y="${y+4}" width="84" height="48" rx="8"/><text class="lm-word" x="50" y="${y+34}" text-anchor="middle" fill="var(--${cls})">${C[r.j]}</text>`+
+arrow(94,108,y+28)+
+`<rect class="lm-box ${cls}" x="110" y="${y+4}" width="278" height="48" rx="8"/><text class="lm-small" x="122" y="${y+20}">第二层 C · 取 ${C[r.j]} 的向量${r.pos?'（正样本）':'（负样本）'}</text><text class="lm-mono" x="122" y="${y+38}" fill="var(--${cls})">c = ${esc(vec(Cv[r.j]))}</text>`+
+arrow(390,402,y+28)+
+`<rect class="lm-box" x="404" y="${y+4}" width="124" height="48" rx="8"/><text class="lm-small" x="466" y="${y+20}" text-anchor="middle">w · c</text><text class="lm-val" x="466" y="${y+39}" text-anchor="middle">${fmt2(sv)}</text>`+
+arrow(530,542,y+28)+
+`<rect class="lm-box ${cls}" x="544" y="${y+4}" width="136" height="48" rx="8"/><text class="lm-small" x="556" y="${y+19}">σ(s)</text><text class="lm-val" x="612" y="${y+35}" text-anchor="middle" fill="var(--${cls})">${prob.toFixed(2)}</text><rect x="552" y="${y+42}" width="120" height="4" rx="2" fill="var(--bg)"/><rect x="552" y="${y+42}" width="${prog.toFixed(1)}" height="4" rx="2" fill="var(--${cls})"/>`+
+arrow(682,694,y+28)+
+`<rect class="lm-box ${cls}" x="696" y="${y+4}" width="106" height="48" rx="8"/><text class="lm-small" x="749" y="${y+20}" text-anchor="middle">目标</text><text class="lm-val" x="749" y="${y+39}" text-anchor="middle" fill="var(--${cls})">${r.pos?'真 · 1':'假 · 0'}</text>`+
+arrow(804,816,y+28)+
+`<rect class="lm-box ${cls}" x="818" y="${y+4}" width="114" height="48" rx="8"/><text class="lm-small" x="875" y="${y+20}" text-anchor="middle">反向传播</text><text class="lm-val" x="875" y="${y+39}" text-anchor="middle" fill="var(--${cls})">${r.pos?'↑ 拉近':'↓ 推远'}</text></g>`}).join('');
+el.innerHTML=`<svg viewBox="0 0 ${VBW} ${H}" role="img" aria-label="word2vec 负采样模型在当前训练步的实时计算图">`+
+`<defs><marker id="lmArrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="var(--mut)"/></marker></defs>`+
+`<text class="lm-col-title" x="50" y="18" text-anchor="middle">输入</text><text class="lm-col-title" x="249" y="18" text-anchor="middle">查表</text><text class="lm-col-title" x="466" y="18" text-anchor="middle">内积</text><text class="lm-col-title" x="612" y="18" text-anchor="middle">sigmoid</text><text class="lm-col-title" x="749" y="18" text-anchor="middle">目标</text><text class="lm-col-title" x="875" y="18" text-anchor="middle">反向传播</text>`+
+`<rect class="lm-box p" x="8" y="32" width="84" height="46" rx="8"/><text class="lm-small" x="50" y="48" text-anchor="middle">中心词</text><text class="lm-word" x="50" y="68" text-anchor="middle" fill="var(--p)">${W[w]}</text>`+
+arrow(94,108,55)+
+`<rect class="lm-box p" x="110" y="32" width="278" height="46" rx="8"/><text class="lm-small" x="122" y="48">第一层 W · 取中心词 ${W[w]} 的向量</text><text class="lm-mono" x="122" y="67" fill="var(--p)">w = ${esc(vec(Wv[w]))}</text>`+
+rowsHtml+
+`<text class="lm-small" x="8" y="${H-8}">绿色 = 正样本，红色 = 负样本；w 与每个上下文候选 c 做内积，过 sigmoid 后和 1 / 0 比较，再沿箭头方向反向传播。数值随训练实时更新。</text></svg>`}
+
+function pca2(){const pts=Wv.concat(Cv);
+const mean=[0,0,0];pts.forEach(p=>{for(let i=0;i<3;i++)mean[i]+=p[i]/pts.length});
+const cen=pts.map(p=>p.map((v,i)=>v-mean[i]));
+const cov=[[0,0,0],[0,0,0],[0,0,0]];cen.forEach(p=>{for(let i=0;i<3;i++)for(let j=0;j<3;j++)cov[i][j]+=p[i]*p[j]});
+const mul=(M,v)=>M.map(r=>r[0]*v[0]+r[1]*v[1]+r[2]*v[2]);
+const d3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const unit=v=>{const n=Math.hypot(v[0],v[1],v[2])||1;return v.map(x=>x/n)};
+let v1=unit([1,.4,.2]);for(let i=0;i<30;i++)v1=unit(mul(cov,v1));
+const l1=d3(v1,mul(cov,v1));const cov2=cov.map((r,i)=>r.map((val,j)=>val-l1*v1[i]*v1[j]));
+let v2=[.2,1,.3];const d0=d3(v2,v1);v2=unit(v2.map((x,i)=>x-d0*v1[i]));
+for(let i=0;i<30;i++){let w2=mul(cov2,v2);const t=d3(w2,v1);w2=w2.map((x,j)=>x-t*v1[j]);v2=unit(w2)}
+const cMean=[0,0,0],wMean=[0,0,0];Cv.forEach(p=>{for(let i=0;i<3;i++)cMean[i]+=p[i]/3});Wv.forEach(p=>{for(let i=0;i<3;i++)wMean[i]+=p[i]/3});
+if(prevBasis){if(d3(v1,prevBasis[0])<0)v1=v1.map(x=>-x);if(d3(v2,prevBasis[1])<0)v2=v2.map(x=>-x)}
+else{const diff=[0,1,2].map(i=>cMean[i]-wMean[i]);if(d3(v1,diff)<0)v1=v1.map(x=>-x);if(v2[0]+v2[1]+v2[2]<0)v2=v2.map(x=>-x)}
+prevBasis=[v1,v2];
+return {W:cen.slice(0,3).map(p=>({x:d3(p,v1),y:d3(p,v2)})),C:cen.slice(3).map(p=>({x:d3(p,v1),y:d3(p,v2)}))}}
+
+function paintPlane(){const el=q('plane'),info=q('plane-info');if(!el||!lastSample)return;
+const {w,c,negs}=lastSample,p2=pca2(),all=p2.W.concat(p2.C);
+const maxAbs=Math.max(...all.map(p=>Math.max(Math.abs(p.x),Math.abs(p.y))));
+const scale=Math.min(150,104/Math.max(.15,maxAbs)),CX=180,CY=132;
+const X=x=>CX+x*scale,Y=y=>CY-y*scale,Wp=p2.W,Cp=p2.C;
+const uniqNeg=[...new Set(negs||[])].filter(j=>j!==c);
+let lines='',bits=[];
+for(const item of [{j:c,pos:true},...uniqNeg.map(j=>({j,pos:false}))]){
+ const a=Wp[w],b=Cp[item.j],x1=X(a.x),y1=Y(a.y),x2=X(b.x),y2=Y(b.y),dist=Math.hypot(a.x-b.x,a.y-b.y),cls=item.pos?'pos':'neg';
+ lines+=`<line class="pl-link ${cls}" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/><text class="pl-dist" x="${((x1+x2)/2).toFixed(1)}" y="${((y1+y2)/2-5).toFixed(1)}" text-anchor="middle">${dist.toFixed(2)}</text>`;
+ bits.push(`<span class="${cls}">${item.pos?'+':'−'} ${C[item.j]} d=${dist.toFixed(2)}</span>`)}
+const wDots=Wp.map((p,i)=>{const cur=i===w;return `<circle class="pl-ring w" cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${cur?12:0}"/><circle class="pl-w" cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="6"/><text class="pl-label w" x="${X(p.x).toFixed(1)}" y="${(Y(p.y)-15).toFixed(1)}" text-anchor="middle">${W[i]}</text>`}).join('');
+const cDots=Cp.map((p,i)=>{let cls='';if(i===c)cls='pos';else if(uniqNeg.includes(i))cls='neg';
+return `${cls?`<circle class="pl-ring ${cls}" cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="11"/>`:''}<rect class="pl-c" x="${(X(p.x)-6).toFixed(1)}" y="${(Y(p.y)-6).toFixed(1)}" width="12" height="12" rx="2"/><text class="pl-label c ${cls}" x="${X(p.x).toFixed(1)}" y="${(Y(p.y)+24).toFixed(1)}" text-anchor="middle">${C[i]}</text>`}).join('');
+el.innerHTML=`<svg viewBox="0 0 360 260" role="img" aria-label="词向量与上下文向量在 PCA 二维平面上的投影，虚线表示当前中心词与正负样本的距离"><line class="pl-axis" x1="14" y1="${CY}" x2="346" y2="${CY}"/><line class="pl-axis" x1="${CX}" y1="12" x2="${CX}" y2="252"/><circle class="pl-grid" cx="${CX}" cy="${CY}" r="62" fill="none"/><circle class="pl-grid" cx="${CX}" cy="${CY}" r="124" fill="none"/>${lines}${wDots}${cDots}</svg>`;
+if(info)info.innerHTML='当前平面距离：'+bits.join(' ｜ ')}
+
+function draw(tab,fn,color,mark){let e=0;q(tab).innerHTML='<tr><th></th>'+C.map(c=>`<th>${c}</th>`).join('')+'</tr>'+W.map((w,x)=>`<tr><th>${w}</th>`+C.map((c,y)=>{const v=fn(x,y),d=Math.abs(v-opt(x,y));e=Math.max(e,d);
+const bg=color?`background:color-mix(in srgb,var(${d<.15?'--s':'--q'}) ${d<.15?28:Math.min(45,10+d*25)}%,var(--panel))`:'';
+const cls=mark?mark(x,y):'';
+return `<td class="${cls}" style="${bg}">${v.toFixed(2).replace('-','−')}</td>`}).join('')+'</tr>').join('');return e}
+
+function paint(){const e=draw('tn',(x,y)=>dot(Wv[x],Cv[y]),true,(x,y)=>{if(!lastSample)return '';if(x===lastSample.w&&y===lastSample.c)return 'hit-pos';if(x===lastSample.w&&new Set(lastSample.negs||[]).has(y))return 'hit-neg';return ''});draw('tm',opt,false);
+q('mb').style.width=100*step/TOTAL+'%';q('mt').textContent=`${step.toLocaleString()} 步　和右边最大相差 ${e.toFixed(2)}`;
+q('go').textContent=run?'暂停':step>=TOTAL?'再跑一次':step?'继续':'开始训练';paintModel();paintPlane();paintStream()}
+function one(){const lr=.08/(1+step/40000),idx=step%OCC.length,occ=OCC[idx],x=occ.w,y=occ.c,w=Wv[x],g=[0,0,0];
+const up=(j,label)=>{const c=Cv[j],h=lr*(label-1/(1+Math.exp(-dot(w,c))));for(let i=0;i<3;i++){g[i]+=h*c[i];c[i]+=h*w[i]}};
+up(y,1);const negs=[];for(let n=0;n<k;n++){let r=Math.random()*D,j=0;while(r>=K[j])r-=K[j++];negs.push(j);up(j,0)}
+for(let i=0;i<3;i++)w[i]+=g[i];step++;lastSample={idx,w:x,c:y,s:occ.s,negs}}
+function loop(){const n=step<3000?60:step<40000?800:6000;for(let j=0;j<n&&step<TOTAL;j++)one();
+if(step>=TOTAL)run=false;const now=performance.now();if(!run||now-lastPaint>=160){paint();lastPaint=now}if(run)raf=requestAnimationFrame(loop)}
+function reset(){cancelAnimationFrame(raf);run=false;step=0;Wv=rnd();Cv=rnd();lastPaint=0;prevBasis=null;lastSample={idx:0,w:OCC[0].w,c:OCC[0].c,s:OCC[0].s,negs:[]};paint()}
+q('go').onclick=()=>{if(step>=TOTAL)reset();run=!run;cancelAnimationFrame(raf);if(run){lastPaint=0;loop()}else paint()};
+q('step1').onclick=()=>{if(step>=TOTAL)reset();run=false;cancelAnimationFrame(raf);one();paint()};
+q('seed').onclick=()=>{reset();run=true;loop()};
+document.addEventListener('input',e=>{if(e.target.id=='k'&&k!=lastK){lastK=k;reset()}});
+window.__sgns={run:()=>{reset();while(step<TOTAL)one();paint();return q('mt').textContent}};
+reset()})();
+</script>
+
+<script src="../../assets/topnav.js?v=3"></script>
+</body></html>

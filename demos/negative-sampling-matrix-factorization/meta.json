@@ -1,0 +1,52 @@
+{
+  "slug": "negative-sampling-matrix-factorization",
+  "title": "负采样即矩阵分解",
+  "subtitle": "Levy & Goldberg 2014：word2vec 到底在分解什么",
+  "summary": "从 15 句语料出发，逐格推导 skip-gram 负采样的最优解：为什么 w·c = PMI(w,c) − log k；并现场跑 SGD，对比神经网络与矩阵分解两条路线如何抵达同一个矩阵，同步展示模型前向 / 反向传播与 2D 词向量平面上的距离变化。",
+  "category": "machine-learning",
+  "tags": [
+    "表示学习",
+    "word2vec",
+    "负采样",
+    "矩阵分解",
+    "PMI",
+    "SGD",
+    "交互推导"
+  ],
+  "keywords": [
+    "SGNS",
+    "skip-gram",
+    "Levy Goldberg",
+    "Neural Word Embedding as Implicit Matrix Factorization",
+    "NIPS 2014",
+    "PMI",
+    "SPPMI",
+    "log-odds",
+    "SVD",
+    "NetMF",
+    "共现矩阵",
+    "noise distribution",
+    "SGD",
+    "神经网络",
+    "embedding",
+    "滑动窗口",
+    "skip-gram 训练",
+    "PCA",
+    "词向量可视化",
+    "二维平面"
+  ],
+  "paper": {
+    "title": "Neural Word Embedding as Implicit Matrix Factorization",
+    "authors": [
+      "Omer Levy",
+      "Yoav Goldberg"
+    ],
+    "year": 2014,
+    "venue": "NIPS 2014",
+    "url": "https://papers.nips.cc/paper/5477-neural-word-embedding-as-implicit-matrix-factorization"
+  },
+  "difficulty": "中等",
+  "status": "已整理",
+  "date": "2026-12-17",
+  "featured": true
+}

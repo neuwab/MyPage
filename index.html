@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>少年游</title>
+<meta name="description" content="欲买桂花同载酒，终不似，少年游">
+<link rel="stylesheet" href="assets/site.css?v=2">
+<script src="assets/theme.js"></script>
+</head>
+<body class="page-home">
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html" aria-label="返回首页">
+      <span class="brand-mark" aria-hidden="true">∑</span>
+      <span class="brand-text">
+        <strong id="site-title">少年游</strong>
+        <small id="site-tagline">Algorithms, Applications &amp; Interactive Proofs</small>
+      </span>
+    </a>
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="切换主题">
+      <span class="theme-icon" aria-hidden="true">☾</span>
+    </button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero-layout">
+    <div class="hero">
+      <div class="eyebrow">Personal Algorithm Atlas</div>
+      <h1 id="hero-title">少年游</h1>
+      <p class="hero-desc" id="hero-desc">欲买桂花同载酒，终不似，少年游</p>
+      <div class="stats" id="stats" aria-label="站点统计"></div>
+    </div>
+
+    <div class="explore">
+      <section class="toolbar" aria-label="搜索和排序">
+        <div class="search-field">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+          <label class="sr-only" for="search">搜索展品</label>
+          <input id="search" type="search" autocomplete="off" spellcheck="false"
+                 placeholder="搜索标题、标签、关键词或论文…" title="按 / 聚焦搜索">
+          <button class="search-clear" id="search-clear" type="button" aria-label="清空搜索" hidden>×</button>
+        </div>
+        <label class="sr-only" for="sort">排序方式</label>
+        <select class="sort-field" id="sort">
+          <option value="newest">最近更新</option>
+          <option value="oldest">最早收录</option>
+          <option value="title">标题 A–Z</option>
+        </select>
+      </section>
+
+      <nav class="category-bar" id="category-bar" aria-label="按分类筛选"></nav>
+      <p class="category-hint" id="category-hint" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <noscript>
+    <div class="empty">
+      <strong>需要启用 JavaScript</strong>
+      <p>本页通过 data/catalog.js 动态展示展品列表，请启用 JavaScript 后刷新。</p>
+    </div>
+  </noscript>
+
+  <p class="result-count" id="result-count" aria-live="polite"></p>
+
+  <section class="cards" id="cards" aria-live="polite"></section>
+
+  <div class="empty" id="empty" hidden>
+    <span class="empty-icon" aria-hidden="true">∅</span>
+    <strong id="empty-title">没有找到匹配的展品</strong>
+    <p id="empty-desc">换个关键词，或者清除当前筛选条件。</p>
+    <button class="btn" id="empty-clear" type="button">清除筛选</button>
+  </div>
+
+  <footer class="site-footer">
+    <span id="footer-hint">新增展品：基于 <a href="TEMPLATE.html">TEMPLATE.html</a>，放入 <code>demos/&lt;slug&gt;/</code>，再运行 <code>python scripts/build_catalog.py</code>。</span>
+    <span>数据源：<code>data/site.json</code> · <code>demos/*/meta.json</code></span>
+  </footer>
+</main>
+
+<script src="data/catalog.js?v=3"></script>
+<script src="assets/hub.js"></script>
+</body>
+</html>

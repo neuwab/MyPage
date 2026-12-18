@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>阅读器 · 少年游</title>
+<meta name="description" content="少年游交互演示阅读器。">
+<link rel="stylesheet" href="assets/site.css?v=2">
+<script src="assets/theme.js"></script>
+</head>
+<body class="page-view">
+<header class="viewbar">
+  <div class="viewbar-left">
+    <a class="btn" href="index.html" aria-label="返回主页">← 主页</a>
+    <div class="view-title">
+      <span class="pill" id="v-cat" hidden></span>
+      <strong id="v-title">加载中…</strong>
+    </div>
+  </div>
+  <div class="viewbar-right">
+    <a class="btn" id="v-paper" href="#" target="_blank" rel="noopener" hidden>论文 ↗</a>
+    <a class="btn primary" id="v-open" href="#" target="_blank" rel="noopener">新标签打开 ↗</a>
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="切换主题">
+      <span class="theme-icon" aria-hidden="true">☾</span>
+    </button>
+  </div>
+</header>
+
+<main class="viewer-main">
+  <iframe id="demo-frame" class="demo-frame" title="交互演示" hidden></iframe>
+  <div class="viewer-error" id="viewer-error">
+    <strong id="error-title">加载中…</strong>
+    <p id="error-desc">正在查找展品。</p>
+    <a class="btn" href="index.html">返回主页</a>
+  </div>
+</main>
+
+<script src="data/catalog.js?v=3"></script>
+<script src="assets/viewer.js"></script>
+</body>
+</html>
