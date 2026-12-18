@@ -255,6 +255,21 @@ def normalize_demos(
         elif not (ROOT / entry_path).is_file():
             errors.append(f"{where}: entry 指向的文件不存在：{entry}")
 
+        cover_raw = optional_str(meta, "cover", where, errors)
+        if not cover_raw and (demo_dir / "cover.svg").is_file():
+            cover_raw = "cover.svg"
+        cover = ""
+        if cover_raw:
+            cover_path_raw = Path(cover_raw)
+            if cover_path_raw.is_absolute() or ".." in cover_path_raw.parts:
+                errors.append(f"{where}: cover 必须是 demo 目录内的相对路径")
+            else:
+                cover_path = Path(f"demos/{folder_slug}") / cover_path_raw
+                if not (ROOT / cover_path).is_file():
+                    errors.append(f"{where}: cover 指向的文件不存在：{cover_path.as_posix()}")
+                else:
+                    cover = cover_path.as_posix()
+
         difficulty = optional_str(meta, "difficulty", where, errors)
         status = optional_str(meta, "status", where, errors)
         featured = meta.get("featured", False)
@@ -276,6 +291,7 @@ def normalize_demos(
             "date": date_str,
             "featured": featured,
             "entry": entry,
+            "cover": cover,
         }
         if category in cat_map:
             item["categoryName"] = cat_map[category]["name"]

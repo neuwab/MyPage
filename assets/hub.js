@@ -219,8 +219,14 @@
       ? `<p class="card-subtitle">${esc(item.subtitle)}</p>`
       : "";
 
+    const coverHtml = item.cover
+      ? `<div class="card-cover"><img src="${esc(item.cover)}" alt="${esc(item.title)} 封面" loading="lazy"></div>`
+      : "";
+
     return (
       `<article class="card">` +
+      coverHtml +
+      `<div class="card-body">` +
       `<div class="card-top">` +
       `<span class="pill" style="--cat:${esc(color)}">${esc(cat.name || item.category)}</span>` +
       `<time${date ? ` datetime="${esc(date)}"` : ""}>${esc(date || "未注明日期")}</time>` +
@@ -236,6 +242,7 @@
       `<div class="card-actions">` +
       `<a class="btn primary" href="${viewHref}">进入演示</a>` +
       `<a class="btn" href="${esc(item.entry)}" target="_blank" rel="noopener">新标签 ↗</a>` +
+      `</div>` +
       `</div>` +
       `</div>` +
       `</article>`

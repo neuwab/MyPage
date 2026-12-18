@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="金融量化：K 线、回撤曲线与风险收益坐标">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f0f8f3"/><stop offset=".55" stop-color="#dcefe5"/><stop offset="1" stop-color="#d3e8e5"/>
+    </linearGradient>
+    <linearGradient id="eq" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#12805f"/><stop offset="1" stop-color="#b87918"/></linearGradient>
+    <linearGradient id="eqfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12805f" stop-opacity=".35"/><stop offset="1" stop-color="#12805f" stop-opacity="0"/></linearGradient>
+    <radialGradient id="glow" cx=".2" cy=".3" r=".5"><stop offset="0" stop-color="#b87918" stop-opacity=".2"/><stop offset="1" stop-color="#b87918" stop-opacity="0"/></radialGradient>
+    <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse"><path d="M44 0H0V44" fill="none" stroke="#2f7a6d" stroke-opacity=".1"/></pattern>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <rect width="800" height="450" fill="url(#grid)"/>
+  <rect width="800" height="450" fill="url(#glow)"/>
+  <text x="48" y="54" fill="#a56b16" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="14" font-weight="700" letter-spacing="2.8">FINANCIAL QUANT</text>
+  <text x="48" y="96" fill="#0f2e28" font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="34" font-weight="700">用规则和数据做重复决策</text>
+
+  <!-- chart frame -->
+  <rect x="48" y="132" width="520" height="264" rx="16" fill="#ffffff" stroke="#12805f" stroke-opacity=".35" stroke-width="1.8"/>
+  <g stroke="#4c8d80" stroke-opacity=".22"><path d="M48 190H568M48 250H568M48 310H568M48 370H568"/><path d="M160 132V396M272 132V396M384 132V396M496 132V396"/></g>
+
+  <!-- candlesticks -->
+  <g>
+    <path d="M98 330V292" stroke="#12805f" stroke-width="3"/><rect x="86" y="296" width="24" height="34" rx="4" fill="#16805f" opacity=".9"/>
+    <path d="M156 298V258" stroke="#c23b55" stroke-width="3"/><rect x="144" y="262" width="24" height="36" rx="4" fill="#c23b55" opacity=".9"/>
+    <path d="M214 282V242" stroke="#12805f" stroke-width="3"/><rect x="202" y="248" width="24" height="34" rx="4" fill="#16805f" opacity=".9"/>
+    <path d="M272 258V212" stroke="#12805f" stroke-width="3"/><rect x="260" y="216" width="24" height="42" rx="4" fill="#16805f" opacity=".9"/>
+    <path d="M330 248V198" stroke="#c23b55" stroke-width="3"/><rect x="318" y="204" width="24" height="44" rx="4" fill="#c23b55" opacity=".9"/>
+    <path d="M388 236V178" stroke="#12805f" stroke-width="3"/><rect x="376" y="186" width="24" height="50" rx="4" fill="#16805f" opacity=".9"/>
+    <path d="M446 218V168" stroke="#12805f" stroke-width="3"/><rect x="434" y="176" width="24" height="42" rx="4" fill="#16805f" opacity=".9"/>
+    <path d="M504 204V150" stroke="#b87918" stroke-width="3"/><rect x="492" y="160" width="24" height="44" rx="4" fill="#c58a20" opacity=".95"/>
+  </g>
+  <!-- equity curve & drawdown -->
+  <path d="M86 348C150 342 170 322 214 304C260 285 286 270 330 266C372 262 402 236 446 222C482 211 514 194 534 186L534 360L86 360Z" fill="url(#eqfill)"/>
+  <path d="M86 348C150 342 170 322 214 304C260 285 286 270 330 266C372 262 402 236 446 222C482 211 514 194 534 186" fill="none" stroke="url(#eq)" stroke-width="4" stroke-linecap="round"/>
+  <path d="M330 266L354 298L378 270" fill="none" stroke="#c23b55" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="368" y="318" fill="#b83b56" font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="13">回撤</text>
+
+  <!-- metrics -->
+  <g font-family="ui-monospace,Menlo,Consolas,monospace">
+    <rect x="598" y="144" width="154" height="70" rx="14" fill="#ffffff" stroke="#12805f" stroke-opacity=".5" stroke-width="1.6"/>
+    <text x="616" y="172" fill="#0f6b52" font-size="13">年化收益</text><text x="616" y="198" fill="#0f2e28" font-size="22" font-weight="700">+18.6%</text>
+    <rect x="598" y="230" width="154" height="70" rx="14" fill="#ffffff" stroke="#b87918" stroke-opacity=".6" stroke-width="1.6"/>
+    <text x="616" y="258" fill="#8a5a10" font-size="13">最大回撤</text><text x="616" y="284" fill="#102a26" font-size="22" font-weight="700">−8.2%</text>
+    <rect x="598" y="316" width="154" height="70" rx="14" fill="#ffffff" stroke="#2563a8" stroke-opacity=".45" stroke-width="1.6"/>
+    <text x="616" y="344" fill="#1e4f86" font-size="13">夏普比率</text><text x="616" y="370" fill="#102a26" font-size="22" font-weight="700">1.42</text>
+  </g>
+  <text x="48" y="428" fill="#335c53" font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="15">不预测涨跌：回测 · 风控 · 组合 · 成本</text>
+</svg>

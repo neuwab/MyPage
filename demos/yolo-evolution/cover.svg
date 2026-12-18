@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="YOLO 演化：带 7×7 网格与检测框的街景，以及 v1 到 YOLO26 的版本演进">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f2f7fb"/><stop offset=".55" stop-color="#e1edf4"/><stop offset="1" stop-color="#d6e4ef"/>
+    </linearGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d3c45"/><stop offset="1" stop-color="#0e2028"/></linearGradient>
+    <radialGradient id="sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd48a" stop-opacity=".65"/><stop offset="1" stop-color="#ffd48a" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <text x="44" y="50" fill="#b45309" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="14" font-weight="700" letter-spacing="2.8">YOLO · OBJECT DETECTION</text>
+  <text x="44" y="92" fill="#152a38" font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="34" font-weight="700">一次看完的检测数学</text>
+
+  <!-- scene frame -->
+  <clipPath id="scene"><rect x="44" y="116" width="506" height="284" rx="16"/></clipPath>
+  <g clip-path="url(#scene)">
+    <rect x="44" y="116" width="506" height="284" fill="#102731"/>
+    <circle cx="466" cy="172" r="54" fill="url(#sun)"/><circle cx="466" cy="172" r="18" fill="#ffd48a" opacity=".7"/>
+    <rect x="44" y="292" width="506" height="108" fill="url(#road)"/>
+    <path d="M44 340H550" stroke="#ffe59a" stroke-opacity=".45" stroke-width="3" stroke-dasharray="24 16"/>
+    <!-- car -->
+    <rect x="326" y="234" width="164" height="58" rx="16" fill="#f27a8f" opacity=".8"/>
+    <rect x="352" y="210" width="94" height="38" rx="12" fill="#f27a8f" opacity=".55"/>
+    <circle cx="356" cy="298" r="13" fill="#0b1822" stroke="#ffb07a" stroke-width="3"/><circle cx="454" cy="298" r="13" fill="#0b1822" stroke="#ffb07a" stroke-width="3"/>
+    <!-- person -->
+    <circle cx="154" cy="208" r="20" fill="#72aef0" opacity=".85"/>
+    <path d="M126 300L142 232H166L184 300Z" fill="#72aef0" opacity=".65"/>
+    <!-- birds -->
+    <path d="M254 172l14-9 13 9-13-3z" fill="#b896ea"/><path d="M286 182l13-9 13 9-13-3z" fill="#b896ea"/>
+    <!-- grid -->
+    <g stroke="#5b8791" stroke-opacity=".4" stroke-width="1.2">
+      <path d="M44 156H550M44 197H550M44 238H550M44 279H550M44 320H550M44 361H550"/>
+      <path d="M116 116V400M189 116V400M261 116V400M334 116V400M406 116V400M478 116V400"/>
+    </g>
+    <!-- boxes -->
+    <rect x="120" y="180" width="82" height="142" rx="5" fill="none" stroke="#72aef0" stroke-width="3.5"/>
+    <rect x="332" y="198" width="174" height="118" rx="5" fill="none" stroke="#4cc79f" stroke-width="3.5"/>
+    <rect x="244" y="154" width="72" height="44" rx="4" fill="none" stroke="#b896ea" stroke-width="3"/>
+    <g font-family="ui-monospace,Menlo,Consolas,monospace" font-size="13" font-weight="700">
+      <rect x="120" y="160" width="88" height="22" rx="5" fill="#72aef0"/><text x="128" y="176" fill="#081b23">person .92</text>
+      <rect x="420" y="178" width="86" height="22" rx="5" fill="#4cc79f"/><text x="428" y="194" fill="#081b23">car .95</text>
+      <rect x="244" y="134" width="78" height="22" rx="5" fill="#b896ea"/><text x="252" y="150" fill="#160f2e">bird .88</text>
+    </g>
+  </g>
+  <rect x="44" y="116" width="506" height="284" rx="16" fill="none" stroke="#5b8791" stroke-opacity=".3" stroke-width="2"/>
+
+  <!-- version rail -->
+  <g font-family="ui-monospace,Menlo,Consolas,monospace" font-size="15" font-weight="700">
+    <rect x="586" y="132" width="166" height="46" rx="12" fill="#ffffff" stroke="#2563a8" stroke-width="2"/><text x="606" y="161" fill="#1e4f86">v1 · 2016</text>
+    <path d="M669 182V200" stroke="#5b8791" stroke-opacity=".6" stroke-width="2"/>
+    <rect x="586" y="204" width="166" height="46" rx="12" fill="#ffffff" stroke="#2563a8" stroke-width="2"/><text x="606" y="233" fill="#1e4f86">v2/v3 · anchor</text>
+    <path d="M669 254V272" stroke="#5b8791" stroke-opacity=".6" stroke-width="2"/>
+    <rect x="586" y="276" width="166" height="46" rx="12" fill="#ffffff" stroke="#12805f" stroke-width="2"/><text x="606" y="305" fill="#0f6b52">v4/v8 · CIoU/DFL</text>
+    <path d="M669 326V344" stroke="#5b8791" stroke-opacity=".6" stroke-width="2"/>
+    <rect x="586" y="348" width="166" height="46" rx="12" fill="#ffffff" stroke="#7a4fc0" stroke-width="2"/><text x="606" y="377" fill="#4b2d82">v26 · end-to-end</text>
+  </g>
+</svg>

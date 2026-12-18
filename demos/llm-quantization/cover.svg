@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="大模型量化：Transformer 层堆叠与 FP16 到 INT8、INT4 的位宽和显存下降">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f0f6ff"/><stop offset=".55" stop-color="#deebff"/><stop offset="1" stop-color="#d5e5fb"/>
+    </linearGradient>
+    <linearGradient id="bar" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2563a8"/><stop offset="1" stop-color="#12805f"/></linearGradient>
+    <radialGradient id="glow" cx=".75" cy=".5" r=".45"><stop offset="0" stop-color="#2563a8" stop-opacity=".25"/><stop offset="1" stop-color="#2563a8" stop-opacity="0"/></radialGradient>
+    <pattern id="bits" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="#3c6eae" stroke-opacity=".09"/></pattern>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <rect width="800" height="450" fill="url(#bits)"/>
+  <rect width="800" height="450" fill="url(#glow)"/>
+  <text x="48" y="54" fill="#2563a8" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="14" font-weight="700" letter-spacing="2.8">LLM QUANTIZATION</text>
+  <text x="48" y="96" fill="#10264a" font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="34" font-weight="700">从显存到比特</text>
+
+  <!-- transformer stack -->
+  <g>
+    <rect x="48" y="134" width="292" height="262" rx="18" fill="#ffffff" stroke="#2563a8" stroke-opacity=".3" stroke-width="1.8"/>
+    <text x="68" y="168" fill="#2d5f96" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="14">Transformer Block × N</text>
+    <g font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="15" font-weight="600">
+      <rect x="68" y="186" width="252" height="38" rx="9" fill="#e8f1ff" stroke="#2563a8" stroke-opacity=".5" stroke-width="1.5"/><text x="194" y="211" text-anchor="middle" fill="#173f6b">Self-Attention</text>
+      <rect x="68" y="234" width="252" height="38" rx="9" fill="#edf4ff" stroke="#2563a8" stroke-opacity=".35" stroke-width="1.5"/><text x="194" y="259" text-anchor="middle" fill="#21496f">LayerNorm</text>
+      <rect x="68" y="282" width="252" height="38" rx="9" fill="#e6f7f1" stroke="#12805f" stroke-opacity=".5" stroke-width="1.5"/><text x="194" y="307" text-anchor="middle" fill="#0f5f4c">FFN / MLP</text>
+      <rect x="68" y="330" width="252" height="38" rx="9" fill="#f0e9ff" stroke="#7a4fc0" stroke-opacity=".55" stroke-width="1.5"/><text x="194" y="355" text-anchor="middle" fill="#4b2d82">KV Cache 显存</text>
+    </g>
+    <g stroke="#5b7eab" stroke-opacity=".5" stroke-width="1.5"><path d="M194 224V234M194 272V282M194 320V330"/></g>
+  </g>
+
+  <!-- bits shrinking -->
+  <path d="M364 264H406" stroke="#2563a8" stroke-width="2.5" stroke-dasharray="1 7"/><path d="M406 264l-14-8v16z" fill="#2563a8"/>
+  <g font-family="ui-monospace,Menlo,Consolas,monospace">
+    <text x="430" y="166" fill="#1c4c7e" font-size="16" font-weight="700">FP16</text>
+    <rect x="506" y="148" width="232" height="24" rx="8" fill="#d9e7fa"/><rect x="506" y="148" width="232" height="24" rx="8" fill="url(#bar)"/>
+    <text x="430" y="234" fill="#1c4c7e" font-size="16" font-weight="700">INT8</text>
+    <rect x="506" y="216" width="232" height="24" rx="8" fill="#d9e7fa"/><rect x="506" y="216" width="116" height="24" rx="8" fill="url(#bar)"/>
+    <text x="430" y="302" fill="#1c4c7e" font-size="16" font-weight="700">INT4</text>
+    <rect x="506" y="284" width="232" height="24" rx="8" fill="#d9e7fa"/><rect x="506" y="284" width="58" height="24" rx="8" fill="url(#bar)"/>
+  </g>
+  <g font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="14" fill="#3f5f85">
+    <text x="630" y="128" text-anchor="middle">位宽减半，显存大约减半</text>
+    <text x="600" y="342" fill="#0f7a6a">FP16 → INT8 → INT4</text>
+  </g>
+  <!-- memory gauge -->
+  <rect x="430" y="366" width="308" height="24" rx="10" fill="#ffffff" stroke="#12805f" stroke-opacity=".4" stroke-width="1.5"/>
+  <rect x="430" y="366" width="102" height="24" rx="10" fill="#12805f" opacity=".75"/>
+  <text x="584" y="420" text-anchor="middle" fill="#0f5f4c" font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="15">同样的模型，更小的显存 footprint</text>
+  <circle cx="588" cy="378" r="4" fill="#fff"/>
+</svg>

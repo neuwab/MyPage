@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="负采样即矩阵分解：3×3 共现矩阵、负样本和公式 w·c = PMI(w,c) − log k">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f7f2ff"/><stop offset=".55" stop-color="#e6d9fb"/><stop offset="1" stop-color="#d9ccf4"/>
+    </linearGradient>
+    <radialGradient id="g1" cx=".25" cy=".25" r=".5"><stop offset="0" stop-color="#8a5cc2" stop-opacity=".28"/><stop offset="1" stop-color="#8a5cc2" stop-opacity="0"/></radialGradient>
+    <radialGradient id="g2" cx=".82" cy=".7" r=".45"><stop offset="0" stop-color="#12805f" stop-opacity=".16"/><stop offset="1" stop-color="#4cc79f" stop-opacity="0"/></radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#7b5ab8" opacity=".16"/></pattern>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <rect width="800" height="450" fill="url(#dots)"/>
+  <rect width="800" height="450" fill="url(#g1)"/>
+  <rect width="800" height="450" fill="url(#g2)"/>
+
+  <text x="48" y="54" fill="#6d45a8" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="14" font-weight="700" letter-spacing="2.6">NEGATIVE SAMPLING = MATRIX FACTORIZATION</text>
+  <text x="48" y="98" fill="#2a184b" font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="34" font-weight="700">数出来的矩阵，解出来的向量</text>
+
+  <!-- matrix -->
+  <g font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="14" fill="#6b568f">
+    <text x="126" y="152" text-anchor="middle">可爱</text><text x="190" y="152" text-anchor="middle">跑</text><text x="254" y="152" text-anchor="middle">加油</text>
+    <text x="96" y="190" text-anchor="end">猫</text><text x="96" y="242" text-anchor="end">狗</text><text x="96" y="294" text-anchor="end">车</text>
+  </g>
+  <g font-family="ui-monospace,Menlo,Consolas,monospace" font-size="21" font-weight="700" text-anchor="middle">
+    <rect x="100" y="164" width="60" height="40" rx="8" fill="#ffffff"/><text x="130" y="191" fill="#32205a">3</text>
+    <rect x="164" y="164" width="60" height="40" rx="8" fill="#ffffff"/><text x="194" y="191" fill="#32205a">2</text>
+    <rect x="228" y="164" width="60" height="40" rx="8" fill="#ffffff"/><text x="258" y="191" fill="#32205a">1</text>
+    <rect x="100" y="216" width="60" height="40" rx="8" fill="#ffffff"/><text x="130" y="243" fill="#32205a">2</text>
+    <rect x="164" y="216" width="60" height="40" rx="8" fill="#ffffff"/><text x="194" y="243" fill="#32205a">3</text>
+    <rect x="228" y="216" width="60" height="40" rx="8" fill="#ffffff"/><text x="258" y="243" fill="#32205a">1</text>
+    <rect x="100" y="268" width="60" height="40" rx="8" fill="#ffffff"/><text x="130" y="295" fill="#32205a">1</text>
+    <rect x="164" y="268" width="60" height="40" rx="8" fill="#ffffff"/><text x="194" y="295" fill="#32205a">2</text>
+    <rect x="228" y="268" width="60" height="40" rx="12" fill="#12805f" fill-opacity=".28" stroke="#12805f" stroke-width="3"/><text x="258" y="295" fill="#0d7a5b">3</text>
+  </g>
+  <circle cx="258" cy="288" r="36" fill="#12805f" opacity=".14" filter="blur(8px)"/>
+  <path d="M292 288H346" stroke="#12805f" stroke-width="2.4" stroke-dasharray="1 7"/><path d="M346 288l-12-7v14z" fill="#12805f"/>
+
+  <!-- chips -->
+  <g font-family="ui-monospace,Menlo,Consolas,monospace" font-size="15" font-weight="700">
+    <rect x="360" y="150" width="182" height="46" rx="12" fill="#e1f7f0" stroke="#12805f" stroke-width="2"/>
+    <text x="380" y="179" fill="#0d7a5b">+ 车 · 加油</text>
+    <rect x="360" y="214" width="182" height="46" rx="12" fill="#fde9ed" stroke="#c23b55" stroke-width="2"/>
+    <text x="380" y="243" fill="#b83b56">− 猫 · 可爱</text>
+    <rect x="360" y="278" width="182" height="46" rx="12" fill="#fde9ed" stroke="#c23b55" stroke-width="2"/>
+    <text x="380" y="307" fill="#b83b56">− 车 · 跑</text>
+  </g>
+  <g font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="14" fill="#6b568f">
+    <text x="562" y="178">正样本次数 &gt; 碰巧次数</text>
+    <text x="562" y="242">按词频抽出来的假样本</text>
+    <text x="562" y="306">拉近真配对，推远假配对</text>
+  </g>
+
+  <!-- formula panel -->
+  <rect x="48" y="346" width="704" height="66" rx="14" fill="#ffffff" stroke="#8a5cc2" stroke-opacity=".35" stroke-width="1.5"/>
+  <text x="400" y="386" text-anchor="middle" fill="#4b2d82" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="25" font-weight="700">w · c = PMI(w,c) − log k</text>
+</svg>
