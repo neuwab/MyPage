@@ -161,8 +161,8 @@ window.__ALGO_DATA__ = {
     {
       "slug": "text-representation",
       "title": "文本表示：思想、公式与可视化",
-      "subtitle": "从共现统计到上下文嵌入与 LLM 嵌入的十二个交互小节",
-      "summary": "沿统计时代、静态神经嵌入、上下文嵌入、句子嵌入到 LLM 嵌入的谱系，用 PMI、LSA、LDA、word2vec、GloVe、FastText、ELMo、BERT、Sentence-BERT、SimCSE 与 LLM 嵌入十二个小节，把每个公式里的关键变量做成可拖动的可视化，最后以一张对照表收束。",
+      "subtitle": "交互实验室 2.0：从共现统计到上下文嵌入与 LLM 嵌入的 12 个章节",
+      "summary": "用 11 种文本表示方法和 12 个章节串起共现统计、静态词向量、上下文嵌入、句子嵌入与 LLM 嵌入：拖动 PMI 列联表、截断 SVD、word2vec 负采样、FastText 字符 n-gram、BERT 遮罩与对比学习温度等模拟实验，并配阅读进度、章节导航、教学模拟数据说明和打印 / 导出 PDF。",
       "category": "machine-learning",
       "tags": [
         "文本表示",
@@ -209,7 +209,7 @@ window.__ALGO_DATA__ = {
       "entry": "demos/text-representation/index.html",
       "cover": "demos/text-representation/cover.svg",
       "categoryName": "机器学习",
-      "searchText": "text-representation 文本表示：思想、公式与可视化 从共现统计到上下文嵌入与 llm 嵌入的十二个交互小节 沿统计时代、静态神经嵌入、上下文嵌入、句子嵌入到 llm 嵌入的谱系，用 pmi、lsa、lda、word2vec、glove、fasttext、elmo、bert、sentence-bert、simcse 与 llm 嵌入十二个小节，把每个公式里的关键变量做成可拖动的可视化，最后以一张对照表收束。 machine-learning 机器学习 文本表示 词嵌入 自然语言处理 表示学习 对比学习 交互可视化 文本表示 词向量 词嵌入 word embedding text representation pmi ppmi lsa lda svd word2vec skip-gram cbow 负采样 negative sampling glove fasttext 字符 n-gram elmo bert mlm sentence-bert simcse infonce llm 嵌入 对比学习 nlp 中等 已整理 2026-12-18"
+      "searchText": "text-representation 文本表示：思想、公式与可视化 交互实验室 2.0：从共现统计到上下文嵌入与 llm 嵌入的 12 个章节 用 11 种文本表示方法和 12 个章节串起共现统计、静态词向量、上下文嵌入、句子嵌入与 llm 嵌入：拖动 pmi 列联表、截断 svd、word2vec 负采样、fasttext 字符 n-gram、bert 遮罩与对比学习温度等模拟实验，并配阅读进度、章节导航、教学模拟数据说明和打印 / 导出 pdf。 machine-learning 机器学习 文本表示 词嵌入 自然语言处理 表示学习 对比学习 交互可视化 文本表示 词向量 词嵌入 word embedding text representation pmi ppmi lsa lda svd word2vec skip-gram cbow 负采样 negative sampling glove fasttext 字符 n-gram elmo bert mlm sentence-bert simcse infonce llm 嵌入 对比学习 nlp 中等 已整理 2026-12-18"
     },
     {
       "slug": "deep-face-recognition-losses",
