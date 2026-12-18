@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="文本表示：从共现矩阵到词向量、上下文层与句子嵌入的演化示意">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f3f0ff"/><stop offset=".55" stop-color="#e4e9fd"/><stop offset="1" stop-color="#d8eef7"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".74" cy=".42" r=".5"><stop offset="0" stop-color="#8a5cc2" stop-opacity=".18"/><stop offset="1" stop-color="#8a5cc2" stop-opacity="0"/></radialGradient>
+    <pattern id="grid" width="38" height="38" patternUnits="userSpaceOnUse"><path d="M38 0H0V38" fill="none" stroke="#5b4b9a" stroke-opacity=".09"/></pattern>
+    <linearGradient id="v1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2563a8"/><stop offset="1" stop-color="#4c8fd6"/></linearGradient>
+    <linearGradient id="v2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a5cc2"/><stop offset="1" stop-color="#b08ee0"/></linearGradient>
+    <linearGradient id="v3" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#12805f"/><stop offset="1" stop-color="#4cc79f"/></linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <rect width="800" height="450" fill="url(#grid)"/>
+  <rect width="800" height="450" fill="url(#glow)"/>
+
+  <text x="48" y="54" fill="#7a4fc0" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="14" font-weight="700" letter-spacing="2.6">TEXT REPRESENTATION</text>
+  <text x="48" y="96" fill="#1a2540" font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="34" font-weight="700">从共现统计到上下文嵌入</text>
+
+  <!-- era labels -->
+  <g font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="13" font-weight="600">
+    <text x="48" y="146" fill="#2563a8">统计时代</text>
+    <text x="250" y="146" fill="#8a5cc2">静态词向量</text>
+    <text x="446" y="146" fill="#12805f">上下文嵌入</text>
+    <text x="630" y="146" fill="#b45309">句子与 LLM</text>
+  </g>
+
+  <!-- lane 1: count matrix -->
+  <g transform="translate(48 170)">
+    <rect width="150" height="176" rx="16" fill="#ffffff" stroke="#2563a8" stroke-opacity=".3" stroke-width="1.8"/>
+    <g fill="#2563a8" opacity=".85">
+      <rect x="20" y="24" width="24" height="24" rx="5" opacity=".5"/><rect x="50" y="24" width="24" height="24" rx="5" opacity=".9"/><rect x="80" y="24" width="24" height="24" rx="5" opacity=".2"/>
+      <rect x="20" y="54" width="24" height="24" rx="5" opacity=".2"/><rect x="50" y="54" width="24" height="24" rx="5" opacity=".55"/><rect x="80" y="54" width="24" height="24" rx="5" opacity=".85"/>
+      <rect x="20" y="84" width="24" height="24" rx="5" opacity=".8"/><rect x="50" y="84" width="24" height="24" rx="5" opacity=".3"/><rect x="80" y="84" width="24" height="24" rx="5" opacity=".45"/>
+    </g>
+    <text x="20" y="138" fill="#2563a8" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" font-weight="700">PMI · LSA · LDA</text>
+    <text x="20" y="158" fill="#5d6b7a" font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="11">共现矩阵与潜在主题</text>
+  </g>
+
+  <path d="M204 258H232" stroke="#5b7eab" stroke-width="2.2" stroke-dasharray="1 7"/><path d="M236 258l-11-6v12z" fill="#5b7eab"/>
+
+  <!-- lane 2: word vectors -->
+  <g transform="translate(250 170)">
+    <rect width="180" height="176" rx="16" fill="#ffffff" stroke="#8a5cc2" stroke-opacity=".32" stroke-width="1.8"/>
+    <g font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="12" font-weight="600">
+      <rect x="18" y="24" width="52" height="24" rx="7" fill="#efe7fb" stroke="#8a5cc2" stroke-opacity=".45"/><text x="44" y="40" text-anchor="middle" fill="#5b3a94">bank</text>
+      <rect x="78" y="24" width="52" height="24" rx="7" fill="#efe7fb" stroke="#8a5cc2" stroke-opacity=".45"/><text x="104" y="40" text-anchor="middle" fill="#5b3a94">river</text>
+      <rect x="138" y="24" width="30" height="24" rx="7" fill="#efe7fb" stroke="#8a5cc2" stroke-opacity=".45"/><text x="153" y="40" text-anchor="middle" fill="#5b3a94">…</text>
+    </g>
+    <g transform="translate(20 72)">
+      <rect width="128" height="12" rx="6" fill="url(#v2)" opacity=".9"/><circle cx="132" cy="6" r="8" fill="#8a5cc2"/>
+    </g>
+    <g transform="translate(20 96)">
+      <rect width="96" height="12" rx="6" fill="url(#v2)" opacity=".65"/><circle cx="100" cy="6" r="8" fill="#b08ee0"/>
+    </g>
+    <text x="20" y="140" fill="#8a5cc2" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" font-weight="700">w2v · GloVe · FastText</text>
+    <text x="20" y="160" fill="#5d6b7a" font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="11">一个词一个固定向量</text>
+  </g>
+
+  <path d="M436 258H464" stroke="#5b8d80" stroke-width="2.2" stroke-dasharray="1 7"/><path d="M468 258l-11-6v12z" fill="#5b8d80"/>
+
+  <!-- lane 3: contextual layers -->
+  <g transform="translate(446 170)">
+    <rect width="176" height="176" rx="16" fill="#ffffff" stroke="#12805f" stroke-opacity=".3" stroke-width="1.8"/>
+    <g font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="700">
+      <rect x="18" y="26" width="140" height="22" rx="7" fill="#e4f5ef" stroke="#12805f" stroke-opacity=".35"/><text x="30" y="41" fill="#0f6b52">ELMo 层加权</text>
+      <rect x="18" y="54" width="140" height="22" rx="7" fill="#e4f5ef" stroke="#12805f" stroke-opacity=".35"/><text x="30" y="69" fill="#0f6b52">BERT 双向注意力</text>
+      <rect x="18" y="82" width="140" height="22" rx="7" fill="#e4f5ef" stroke="#12805f" stroke-opacity=".35"/><text x="30" y="97" fill="#0f6b52">bank → 语境不同</text>
+    </g>
+    <text x="18" y="140" fill="#12805f" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" font-weight="700">ELMo · BERT</text>
+    <text x="18" y="160" fill="#5d6b7a" font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="11">同一个词随语境变化</text>
+  </g>
+
+  <path d="M625 258H633" stroke="#a37a52" stroke-width="2.2" stroke-dasharray="1 7"/><path d="M638 258l-9-5v10z" fill="#a37a52"/>
+
+  <!-- lane 4: sentence / LLM -->
+  <g transform="translate(642 170)">
+    <rect width="110" height="176" rx="16" fill="#ffffff" stroke="#b45309" stroke-opacity=".3" stroke-width="1.8"/>
+    <circle cx="34" cy="42" r="12" fill="#f3b56b"/><circle cx="60" cy="42" r="12" fill="#e08b3a"/><circle cx="86" cy="42" r="12" fill="#c23b55"/>
+    <path d="M22 68Q60 90 100 68" fill="none" stroke="#b45309" stroke-width="2" stroke-opacity=".5" stroke-linecap="round"/>
+    <rect x="18" y="86" width="86" height="10" rx="5" fill="url(#v3)" opacity=".8"/>
+    <rect x="18" y="102" width="62" height="10" rx="5" fill="url(#v3)" opacity=".5"/>
+    <text x="18" y="140" fill="#b45309" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="700">SBERT · SimCSE</text>
+    <text x="18" y="158" fill="#5d6b7a" font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="11">句子与 LLM 表示</text>
+  </g>
+
+  <!-- footer formula / caption -->
+  <text x="48" y="398" fill="#3b4a63" font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="15" font-weight="600">每个可视化只绑定公式里的一个变量</text>
+  <text x="48" y="424" fill="#6d7b8e" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12">PMI · LSA · LDA · word2vec · GloVe · FastText · ELMo · BERT · SBERT · SimCSE · LLM</text>
+</svg>

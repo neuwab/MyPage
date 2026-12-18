@@ -1,0 +1,819 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>文本表示：思想、公式与可视化 · 少年游</title>
+<meta name="description" content="从 PMI、LSA、LDA 到 word2vec、GloVe、FastText、ELMo、BERT、Sentence-BERT、SimCSE 与 LLM 嵌入，用绑定公式变量的交互可视化串起文本表示演化史。">
+<link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../../assets/topnav.css?v=3">
+<style>
+:root{color-scheme:light;--bg:#f2f4f7;--panel:#fff;--fg:#1d2935;--mut:#64727f;--line:#dbe1e8;--a:#2563a8;--b:#c23b55;--c:#12805f;--d:#8a5cc2;--sans:"Noto Sans SC",system-ui,"PingFang SC","Microsoft YaHei",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10161d;--panel:#1a232d;--fg:#e6ecf3;--mut:#95a3b2;--line:#303c4a;--a:#72aef0;--b:#f27a8f;--c:#4cc79f;--d:#b896ea;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10161d;--panel:#1a232d;--fg:#e6ecf3;--mut:#95a3b2;--line:#303c4a;--a:#72aef0;--b:#f27a8f;--c:#4cc79f;--d:#b896ea;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.8 var(--sans);padding:24px max(16px,env(safe-area-inset-right)) 64px max(16px,env(safe-area-inset-left))}
+.wrap{max-width:880px;margin:auto}
+h1{font-size:27px;line-height:1.35;margin:0 0 6px}
+h2{font-size:20px;line-height:1.4;margin:2px 0 8px}
+p{margin:9px 0}
+.lede{color:var(--mut)}
+a{color:var(--a)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:18px 0}
+.card .yr{font-family:var(--mono);font-size:12px;color:var(--c2,var(--a));letter-spacing:.06em}
+.who{font-size:13px;color:var(--mut);margin:0}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:14px;align-items:start;margin-top:10px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.viz{background:var(--bg);border-radius:10px;padding:10px;min-width:0}
+.read{background:var(--bg);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.8}
+.row{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--line);padding:2px 0}
+.row:last-child{border-bottom:0}
+.row b{font-family:var(--mono)}
+.note{color:var(--mut);font-size:12.5px;line-height:1.65;margin-top:8px;background:var(--bg);border-radius:6px;padding:8px 12px}
+.m{overflow-x:auto;margin:8px 0;padding:8px 12px;border-radius:8px;background:var(--bg);font-size:15.5px;line-height:1.5}
+.m .katex-display{margin:.2em 0}
+.controls{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+button{font:inherit;font-size:13px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:5px 10px;cursor:pointer}
+button.on{background:var(--fg);color:var(--panel);border-color:var(--fg)}
+label.slider{display:block;font-size:13px;color:var(--mut);margin:6px 0}
+label.slider .row{display:flex;justify-content:space-between}
+label.slider output{font-family:var(--mono);color:var(--fg);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--c)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans);font-size:12px;fill:var(--fg)}
+.sm{font-size:10.5px;fill:var(--mut)}
+.b{font-weight:700}
+.mono{font-family:var(--mono)}
+.center{text-anchor:middle}
+.box{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+.box.a{stroke:var(--a)}.box.b{stroke:var(--b)}.box.c{stroke:var(--c)}.box.d{stroke:var(--d)}
+.arr{fill:none;stroke:var(--mut);stroke-width:1.5;marker-end:url(#arr)}
+.arr.b{stroke:var(--b);marker-end:url(#arrB)}
+.arr.c{stroke:var(--c);marker-end:url(#arrC)}
+.matrix{display:grid;gap:3px;margin:6px 0}
+.cell{display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;cursor:pointer;border:1px solid transparent;border-radius:4px;min-height:26px}
+.cell.sel{border-color:var(--fg);box-shadow:0 0 0 2px var(--fg) inset}
+.tw{overflow-x:auto}
+.foot{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0L7,3.5L0,7Z" fill="var(--mut)"/></marker>
+<marker id="arrB" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0L7,3.5L0,7Z" fill="var(--b)"/></marker>
+<marker id="arrC" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0L7,3.5L0,7Z" fill="var(--c)"/></marker>
+</defs></svg>
+
+<div class="wrap">
+<h1>文本表示：思想、公式与可视化</h1>
+<p class="lede">从统计时代的 PMI、LSA、LDA，到静态神经嵌入 word2vec、GloVe、FastText，再到上下文嵌入 ELMo、BERT，以及句子嵌入 Sentence-BERT、SimCSE 与 LLM 衍生嵌入。每个可视化都绑定公式里的一个变量。</p>
+<nav class="topnav" id="topnav" aria-label="章节导航">
+<a href="#pmi">① PMI</a><a href="#lsa">② LSA</a><a href="#lda">③ LDA</a>
+<a href="#w2v">④ word2vec</a><a href="#glove">⑤ GloVe</a><a href="#fasttext">⑥ FastText</a>
+<a href="#elmo">⑦ ELMo</a><a href="#bert">⑧ BERT</a>
+<a href="#sbert">⑨ Sentence-BERT</a><a href="#simcse">⑩ SimCSE</a><a href="#llm">⑪ LLM 嵌入</a><a href="#summary">⑫ 总结</a>
+</nav>
+
+<section class="card" id="pmi" style="--c2:var(--a)">
+<div class="yr">统计时代 · 01</div>
+<h2>PMI：共现比随机频繁多少</h2>
+<p class="who">Pointwise Mutual Information</p>
+<p>两个词共同出现的概率，比它们各自独立出现时的期望概率高出多少——取对数就是 PMI。它不训练任何参数，直接把计数变成关联强度。</p>
+<div class="m">\text{PMI}(w_i,w_j)=\log\frac{P(w_i,w_j)}{P(w_i)\,P(w_j)}=\log\frac{X_{ij}\cdot N}{X_i\cdot X_j}</div>
+<div class="m">\text{PPMI}=\max(\text{PMI},0)</div>
+<div class="grid">
+<div class="viz" id="pmi-viz"></div>
+<div>
+<label class="slider"><span class="row"><span>共现计数 X<sub>ij</sub></span><output id="pmi-x-out">60</output></span><input id="pmi-x" type="range" min="5" max="300" step="5" value="60"></label>
+<div class="read" id="pmi-read"></div>
+</div>
+</div>
+<p class="note">拖动 X<sub>ij</sub>：共现越高，比值越大于 1，PMI 越正；X<sub>ij</sub> 低于独立期望时 PMI 为负，PPMI 把它截成 0。</p>
+</section>
+
+<section class="card" id="lsa" style="--c2:var(--a)">
+<div class="yr">统计时代 · 02</div>
+<h2>LSA：把共现矩阵用 SVD 压到低维</h2>
+<p class="who">Latent Semantic Analysis</p>
+<p>词-文档矩阵又高又稀疏，但语义结构可能只活在少数几个潜在维度里。截断 SVD 保留前 k 个奇异值，得到低维稠密表示。</p>
+<div class="m">X\approx U_k\Sigma_k V_k^\top</div>
+<p>词 i 的向量 = U<sub>k</sub> 的第 i 行（乘上对应奇异值）。</p>
+<div class="grid">
+<div class="viz" id="lsa-viz"></div>
+<div>
+<label class="slider"><span class="row"><span>截断维度 k</span><output id="lsa-k-out">4</output></span><input id="lsa-k" type="range" min="1" max="20" step="1" value="4"></label>
+<div class="read" id="lsa-read"></div>
+</div>
+</div>
+<p class="note">奇异值衰减很快：前几个维度抓住大部分方差，后面的维度大多是噪声。k 太小会丢信息，太大就失去降维的意义。</p>
+</section>
+
+<section class="card" id="lda" style="--c2:var(--a)">
+<div class="yr">统计时代 · 03</div>
+<h2>LDA：文档是主题的混合，主题是词的分布</h2>
+<p class="who">Latent Dirichlet Allocation</p>
+<p>每篇文档有一个主题比例 θ<sub>d</sub>，每个主题有一个词分布 φ<sub>k</sub>。生成每个词时，先按 θ<sub>d</sub> 选主题，再从该主题的词分布里抽词。</p>
+<div class="m">p(w\mid d)=\sum_{k=1}^{K}\theta_{d,k}\,\phi_{k,w}</div>
+<div class="grid">
+<div class="viz" id="lda-viz"></div>
+<div>
+<label class="slider"><span class="row"><span>主题数 K</span><output id="lda-k-out">3</output></span><input id="lda-k" type="range" min="2" max="5" step="1" value="3"></label>
+<div class="read" id="lda-read"></div>
+</div>
+</div>
+<p class="note">LDA 是概率生成模型，不是严格意义上的词嵌入；但它的输出（文档-主题分布）本身就可以当作文档表示，而且它的「潜在结构」思想直接影响了后来的表示学习。</p>
+</section>
+
+<section class="card" id="w2v" style="--c2:var(--b)">
+<div class="yr">静态神经嵌入 · 04</div>
+<h2>word2vec：负采样把词表求和拆成 K+1 个二分类</h2>
+<p class="who">Mikolov et al. · 2013</p>
+<p>Skip-gram 用中心词预测上下文；CBOW 用上下文预测中心词。训练时不走全词表 softmax，而是对每个正样本对，再随机采 K 个噪声词，做二分类。</p>
+<div class="m">\mathcal{L}_{\text{NS}}=\log\sigma(u_o^\top v_c)+\sum_{k=1}^{K}\log\sigma(-u_{w_k}^\top v_c)</div>
+<div class="m">P_n(w)\propto f(w)^{3/4}</div>
+<div class="grid">
+<div class="viz" id="w2v-viz"></div>
+<div>
+<div class="controls" id="w2v-mode">
+<button class="on" data-m="skip">Skip-gram</button>
+<button data-m="cbow">CBOW</button>
+</div>
+<label class="slider"><span class="row"><span>负样本数 K</span><output id="w2v-k-out">3</output></span><input id="w2v-k" type="range" min="1" max="8" step="1" value="3"></label>
+<label class="slider"><span class="row"><span>窗口大小 w</span><output id="w2v-w-out">2</output></span><input id="w2v-w" type="range" min="1" max="3" step="1" value="2"></label>
+<div class="read" id="w2v-read"></div>
+</div>
+</div>
+<p class="note">每根条形旁边的数值就是公式里的 σ(·)。正样本项希望 σ(u_o·v_c) 大，负样本项希望 σ(−u_wk·v_c) 大，也就是 u_wk·v_c 要小。</p>
+</section>
+
+<section class="card" id="glove" style="--c2:var(--b)">
+<div class="yr">静态神经嵌入 · 05</div>
+<h2>GloVe：点积逼近共现次数的对数</h2>
+<p class="who">Pennington, Socher, Manning · 2014</p>
+<p>在全局共现矩阵上，让两个词向量的点积（加偏置）去逼近 log X<sub>ij</sub>，权重函数 f(X<sub>ij</sub>) 压低高频词对的影响。</p>
+<div class="m">J=\sum_{i,j}f(X_{ij})\left(w_i^\top\tilde{w}_j+b_i+\tilde{b}_j-\log X_{ij}\right)^2</div>
+<div class="m">f(x)=\begin{cases}(x/x_{\max})^{0.75}, &amp; x&lt;x_{\max}\\1, &amp; \text{otherwise}\end{cases}</div>
+<div class="grid">
+<div class="viz">
+<div class="matrix" id="glove-matrix" style="grid-template-columns:repeat(5,1fr)"></div>
+<svg id="glove-curve" viewBox="0 0 340 150"></svg>
+</div>
+<div class="read" id="glove-read"></div>
+</div>
+<p class="note">点击矩阵格子选择词对。右侧显示公式里的每一项：log X<sub>ij</sub>、点积、误差、权重 f(X<sub>ij</sub>)、加权误差。</p>
+</section>
+
+<section class="card" id="fasttext" style="--c2:var(--b)">
+<div class="yr">静态神经嵌入 · 06</div>
+<h2>FastText：词向量 = 字符 n-gram 向量之和</h2>
+<p class="who">Bojanowski et al. · 2017</p>
+<p>word2vec 和 GloVe 把词当原子单位，遇到未登录词就没办法。FastText 把每个词拆成字符 n-gram，整个词的向量是这些子词向量的和（或平均）。</p>
+<div class="m">\mathbf{v}_w=\frac{1}{|G_w|}\sum_{g\in G_w}\mathbf{z}_g</div>
+<div class="m">G_w=\{\text{字符 n-gram of } w\}\cup\{w\}</div>
+<div class="grid">
+<div class="viz" id="ft-viz"></div>
+<div>
+<label class="slider"><span class="row"><span>n-gram 的 n</span><output id="ft-n-out">3</output></span><input id="ft-n" type="range" min="2" max="4" step="1" value="3"></label>
+<div class="read" id="ft-read"></div>
+</div>
+</div>
+<p class="note">输入一个训练集里没见过的词，FastText 仍然能靠子词拼出一个向量——这是它相对 word2vec / GloVe 最直观的优势。</p>
+</section>
+
+<section class="card" id="elmo" style="--c2:var(--c)">
+<div class="yr">上下文嵌入 · 07</div>
+<h2>ELMo：层加权和，不是只取最后一层</h2>
+<p class="who">Peters et al. · 2018</p>
+<p>双向 LSTM 为每个 token 在每一层产生一个表示；ELMo 学一组层权重 s<sub>j</sub>，把所有层加权加起来。</p>
+<div class="m">\text{ELMo}_k=\gamma\sum_{j=0}^{L}s_j\,\mathbf{h}_{k,j}</div>
+<div class="m">s_j=\frac{\exp(w_j)}{\sum_{j'}\exp(w_{j'})}</div>
+<div class="grid">
+<div class="viz" id="elmo-viz"></div>
+<div>
+<div class="controls" id="elmo-ctx">
+<button class="on" data-c="river">河岸语境</button>
+<button data-c="finance">金融语境</button>
+</div>
+<label class="slider"><span class="row"><span>第 1 层权重 w<sub>0</sub></span><output id="elmo-w0-out">1.0</output></span><input id="elmo-w0" type="range" min="-2" max="2" step="0.1" value="1"></label>
+<label class="slider"><span class="row"><span>第 2 层权重 w<sub>1</sub></span><output id="elmo-w1-out">1.0</output></span><input id="elmo-w1" type="range" min="-2" max="2" step="0.1" value="1"></label>
+<label class="slider"><span class="row"><span>第 3 层权重 w<sub>2</sub></span><output id="elmo-w2-out">1.0</output></span><input id="elmo-w2" type="range" min="-2" max="2" step="0.1" value="1"></label>
+<div class="read" id="elmo-read"></div>
+</div>
+</div>
+<p class="note">切换上下文，同一个 “bank” 的三层表示都变；拖动层权重，最终 ELMo 向量跟着变——它不是一个固定的“最后一层”。</p>
+</section>
+
+<section class="card" id="bert" style="--c2:var(--c)">
+<div class="yr">上下文嵌入 · 08</div>
+<h2>BERT：MLM 让模型在预测时看不到答案</h2>
+<p class="who">Devlin et al. · 2018</p>
+<p>随机遮住 15% 的 token，让 Transformer 从左右两侧同时可见的上下文恢复被遮内容。因为答案被遮住了，双向预测不会泄题。</p>
+<div class="m">\mathcal{L}_{\text{MLM}}=-\sum_{i\in\mathcal{M}}\log p(x_i\mid\tilde{x})</div>
+<div class="grid">
+<div class="viz" id="bert-viz"></div>
+<div>
+<div class="controls" id="bert-pos">
+<button class="on" data-p="3">遮住 bank</button>
+<button data-p="1">遮住 sat</button>
+</div>
+<div class="read" id="bert-read"></div>
+</div>
+</div>
+<p class="note">弧线表示被遮位置从左右两侧 token 读取信息；遮住不同位置，注意力分布和恢复置信度都会变。</p>
+</section>
+
+<section class="card" id="sbert" style="--c2:var(--d)">
+<div class="yr">句子嵌入 · 09</div>
+<h2>Sentence-BERT：双塔编码，三元组塑造几何</h2>
+<p class="who">Reimers, Gurevych · 2019</p>
+<p>两个句子不拼在一起过模型，而是各自独立编码一次，然后用余弦/距离比较。训练时用三元组损失：锚–正距离要比锚–负距离小至少一个间隔 m。</p>
+<div class="m">\mathcal{L}_{\text{triplet}}=\max(0,\ \|u-v\|-\|u-w\|+m)</div>
+<div class="grid">
+<div class="viz" id="sbert-viz"></div>
+<div>
+<label class="slider"><span class="row"><span>间隔 m</span><output id="sbert-m-out">0.50</output></span><input id="sbert-m" type="range" min="0" max="1.2" step="0.05" value="0.5"></label>
+<div class="read" id="sbert-read"></div>
+</div>
+</div>
+<p class="note">拖动 m：看“锚–正距离 + m”是否还小于“锚–负距离”。一旦不满足，三元组损失就大于 0，产生推力。</p>
+</section>
+
+<section class="card" id="simcse" style="--c2:var(--d)">
+<div class="yr">句子嵌入 · 10</div>
+<h2>SimCSE：dropout 就是最小数据增强，温度控制梯度分配</h2>
+<p class="who">Gao, Yao, Chen · 2021</p>
+<p>同一个句子输入模型两次，dropout 随机性给出两个不同视图，作为正样本对；batch 内其他句子作为负样本。损失是 InfoNCE。</p>
+<div class="m">\mathcal{L}_i=-\log\frac{\exp(\text{sim}(h_i,h_i^+)/\tau)}{\sum_{j=1}^{N}\exp(\text{sim}(h_i,h_j)/\tau)}</div>
+<div class="grid">
+<div class="viz" id="simcse-viz"></div>
+<div>
+<label class="slider"><span class="row"><span>温度 τ</span><output id="simcse-t-out">0.20</output></span><input id="simcse-t" type="range" min="0.05" max="1" step="0.01" value="0.2"></label>
+<div class="read" id="simcse-read"></div>
+</div>
+</div>
+<p class="note">τ 越小，exp(sim/τ) 的差距被放大，概率越尖，梯度越集中在最难负样本上；τ 越大，梯度越均匀分散。</p>
+</section>
+
+<section class="card" id="llm" style="--c2:var(--d)">
+<div class="yr">LLM 嵌入 · 11</div>
+<h2>LLM 衍生嵌入：层选择与池化方式决定读到什么</h2>
+<p>从 GPT / LLaMA 等解码器-only 大模型里取隐藏状态，做池化或取最后一个 token，作为文本向量。没有统一读法：层、池化、是否白化都会显著改变效果。</p>
+<div class="m">e(x)=\mathrm{Pool}\big(h_1,\dots,h_T\big)\quad\text{or}\quad e(x)=h_T</div>
+<div class="grid">
+<div class="viz" id="llm-viz"></div>
+<div>
+<label class="slider"><span class="row"><span>层 L</span><output id="llm-layer-out">12</output></span><input id="llm-layer" type="range" min="1" max="24" step="1" value="12"></label>
+<div class="controls" id="llm-pool">
+<button class="on" data-p="last">最后 token</button>
+<button data-p="mean">均值池化</button>
+<button data-p="cls">CLS</button>
+</div>
+<div class="read" id="llm-read"></div>
+</div>
+</div>
+<p class="note">LLM 嵌入没有吞并句子嵌入领域：对比学习 + 开源编码器仍在效率与可及性驱动下持续迭代。</p>
+</section>
+
+<section class="card" id="summary" style="--c2:var(--c)">
+<div class="yr">SUMMARY</div>
+<h2>一条谱系：表示由什么决定</h2>
+<div class="tw">
+<table style="font-size:13.5px;border-collapse:collapse;min-width:660px;width:100%">
+<tr style="color:var(--mut)"><th style="text-align:left;padding:6px">方法</th><th style="text-align:left;padding:6px">年份</th><th style="text-align:left;padding:6px">表示由什么决定</th><th style="text-align:left;padding:6px">公式里的关键量</th><th style="text-align:left;padding:6px">局限</th></tr>
+<tr><td style="padding:6px;border-top:1px solid var(--line)">PMI</td><td style="padding:6px;border-top:1px solid var(--line)">—</td><td style="padding:6px;border-top:1px solid var(--line)">共现计数与独立期望的比</td><td style="padding:6px;border-top:1px solid var(--line)">X<sub>ij</sub>, N, X<sub>i</sub>, X<sub>j</sub></td><td style="padding:6px;border-top:1px solid var(--line)">稀疏、高维</td></tr>
+<tr><td style="padding:6px;border-top:1px solid var(--line)">LSA</td><td style="padding:6px;border-top:1px solid var(--line)">—</td><td style="padding:6px;border-top:1px solid var(--line)">截断 SVD 的低维子空间</td><td style="padding:6px;border-top:1px solid var(--line)">k, σ<sub>k</sub></td><td style="padding:6px;border-top:1px solid var(--line)">一词一向量</td></tr>
+<tr><td style="padding:6px;border-top:1px solid var(--line)">LDA</td><td style="padding:6px;border-top:1px solid var(--line)">—</td><td style="padding:6px;border-top:1px solid var(--line)">主题混合</td><td style="padding:6px;border-top:1px solid var(--line)">K, θ<sub>d</sub></td><td style="padding:6px;border-top:1px solid var(--line)">文档级，非词嵌入</td></tr>
+<tr><td style="padding:6px;border-top:1px solid var(--line)">word2vec</td><td style="padding:6px;border-top:1px solid var(--line)">2013</td><td style="padding:6px;border-top:1px solid var(--line)">局部预测 + 负采样</td><td style="padding:6px;border-top:1px solid var(--line)">K, 窗口 w</td><td style="padding:6px;border-top:1px solid var(--line)">一词一向量</td></tr>
+<tr><td style="padding:6px;border-top:1px solid var(--line)">GloVe</td><td style="padding:6px;border-top:1px solid var(--line)">2014</td><td style="padding:6px;border-top:1px solid var(--line)">全局共现矩阵的点积拟合</td><td style="padding:6px;border-top:1px solid var(--line)">X<sub>ij</sub>, f(X)</td><td style="padding:6px;border-top:1px solid var(--line)">静态</td></tr>
+<tr><td style="padding:6px;border-top:1px solid var(--line)">FastText</td><td style="padding:6px;border-top:1px solid var(--line)">2017</td><td style="padding:6px;border-top:1px solid var(--line)">字符 n-gram 向量之和</td><td style="padding:6px;border-top:1px solid var(--line)">n, |G<sub>w</sub>|</td><td style="padding:6px;border-top:1px solid var(--line)">静态</td></tr>
+<tr><td style="padding:6px;border-top:1px solid var(--line)">ELMo</td><td style="padding:6px;border-top:1px solid var(--line)">2018</td><td style="padding:6px;border-top:1px solid var(--line)">双向 LSTM 的层加权和</td><td style="padding:6px;border-top:1px solid var(--line)">s<sub>j</sub></td><td style="padding:6px;border-top:1px solid var(--line)">双向是拼接</td></tr>
+<tr><td style="padding:6px;border-top:1px solid var(--line)">BERT</td><td style="padding:6px;border-top:1px solid var(--line)">2018</td><td style="padding:6px;border-top:1px solid var(--line)">MLM 遮罩 + 双向注意力</td><td style="padding:6px;border-top:1px solid var(--line)">遮罩位置</td><td style="padding:6px;border-top:1px solid var(--line)">句子相似度贵</td></tr>
+<tr><td style="padding:6px;border-top:1px solid var(--line)">Sentence-BERT</td><td style="padding:6px;border-top:1px solid var(--line)">2019</td><td style="padding:6px;border-top:1px solid var(--line)">双塔 + 三元组</td><td style="padding:6px;border-top:1px solid var(--line)">m</td><td style="padding:6px;border-top:1px solid var(--line)">依赖监督数据</td></tr>
+<tr><td style="padding:6px;border-top:1px solid var(--line)">SimCSE</td><td style="padding:6px;border-top:1px solid var(--line)">2021</td><td style="padding:6px;border-top:1px solid var(--line)">dropout 正例 + InfoNCE</td><td style="padding:6px;border-top:1px solid var(--line)">τ</td><td style="padding:6px;border-top:1px solid var(--line)">编码器能力上限</td></tr>
+<tr><td style="padding:6px;border-top:1px solid var(--line)">LLM 嵌入</td><td style="padding:6px;border-top:1px solid var(--line)">2023+</td><td style="padding:6px;border-top:1px solid var(--line)">解码器隐藏状态</td><td style="padding:6px;border-top:1px solid var(--line)">层 L, 池化</td><td style="padding:6px;border-top:1px solid var(--line)">读取方式未收敛</td></tr>
+</table>
+</div>
+<p style="margin-top:12px">每次跃迁，都是把「表示应该对什么敏感」的边界向外推一层：共现统计 → 局部预测 → 全局矩阵 → 输入上下文 → 句子相似度 → 生成式预训练隐式知识。</p>
+</section>
+
+<div class="foot">文本表示演化 · 思想 / 公式 / 可视化绑定同一变量</div>
+</div>
+
+<script src="../../assets/vendor/katex.min.js"></script>
+<script>
+document.querySelectorAll(".m").forEach(function(el){
+  try { el.innerHTML = katex.renderToString(el.textContent, {displayMode:true, strict:false, trust:false}); } catch (_) {}
+});
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+/* 01 PMI */
+(function(){
+  const N=10000, Xi=500, Xj=400;
+  function render(){
+    const Xij=+document.getElementById('pmi-x').value;
+    document.getElementById('pmi-x-out').textContent=Xij;
+    const pij=Xij/N, pi=Xi/N, pj=Xj/N;
+    const pmi=Math.log2(pij/(pi*pj));
+    const ppmi=Math.max(pmi,0);
+    const a=Xij, b=Xi-Xij, c=Xj-Xij, d=N-Xi-Xj+Xij;
+    const maxVal=Math.max(a,b,c,d,1);
+    function col(v){ const t=Math.min(1,v/maxVal); return `rgba(37,99,168,${0.08+0.7*t})`; }
+    let html='<div style="font-size:12px;color:var(--mut);margin-bottom:4px">列联表（窗口总数 N = 10000）</div>';
+    html+='<div class="matrix" style="grid-template-columns:repeat(3,1fr)">';
+    html+='<div></div><div class="sm center">w_i 出现</div><div class="sm center">w_i 不出现</div>';
+    html+=`<div class="sm center">w_j 出现</div><div class="cell" style="background:${col(a)}">${a}</div><div class="cell" style="background:${col(b)}">${b}</div>`;
+    html+=`<div class="sm center">w_j 不出现</div><div class="cell" style="background:${col(c)}">${c}</div><div class="cell" style="background:${col(d)}">${d}</div>`;
+    html+='</div>';
+    html+='<svg viewBox="0 0 320 120">';
+    html+='<line x1="40" y1="80" x2="300" y2="80" stroke="var(--line)"/>';
+    function mx(p){ return 40 + (Math.max(-5,Math.min(5,p))+5)/10*260; }
+    const px=mx(pmi);
+    html+=`<rect x="${Math.min(40,px)}" y="60" width="${Math.abs(px-40)}" height="20" fill="${pmi>=0?'var(--c)':'var(--b)'}" opacity=".55"/>`;
+    html+=`<line x1="${px}" y1="50" x2="${px}" y2="90" stroke="var(--fg)" stroke-width="1.5"/>`;
+    html+=`<text class="sm" x="40" y="104">-5</text><text class="sm center" x="170" y="104">0</text><text class="sm" x="280" y="104">+5</text>`;
+    html+=`<text class="sm b" x="${px+6}" y="56" fill="${pmi>=0?'var(--c)':'var(--b)'}">PMI=${pmi.toFixed(2)}</text>`;
+    html+='</svg>';
+    document.getElementById('pmi-viz').innerHTML=html;
+    document.getElementById('pmi-read').innerHTML=`
+      <div class="row"><span>P(w_i, w_j)</span><b>${pij.toFixed(4)}</b></div>
+      <div class="row"><span>P(w_i)·P(w_j)</span><b>${(pi*pj).toFixed(4)}</b></div>
+      <div class="row"><span>比值</span><b>${(pij/(pi*pj)).toFixed(3)}</b></div>
+      <div class="row"><span>PMI</span><b>${pmi.toFixed(3)}</b></div>
+      <div class="row"><span>PPMI</span><b>${ppmi.toFixed(3)}</b></div>
+      <div class="note">比值 &gt; 1 时 PMI 为正；比值 &lt; 1 时为负，说明共现比随机还少。</div>`;
+  }
+  document.getElementById('pmi-x').addEventListener('input', render);
+  render();
+})();
+
+/* 02 LSA */
+(function(){
+  const Kmax=20;
+  const sig=[]; for(let i=1;i<=Kmax;i++) sig.push(100/Math.pow(i,1.25));
+  const total=sig.reduce((a,b)=>a+b*b,0);
+  function render(){
+    const k=+document.getElementById('lsa-k').value;
+    document.getElementById('lsa-k-out').textContent=k;
+    const kept=sig.slice(0,k).reduce((a,b)=>a+b*b,0);
+    const ratio=kept/total;
+    const err=Math.sqrt(1-ratio);
+    let s='';
+    const W=320,H=180,padL=30,padB=26,padT=14;
+    const maxS=sig[0];
+    s+=`<line x1="${padL}" y1="${H-padB}" x2="${W-10}" y2="${H-padB}" stroke="var(--line)"/>`;
+    s+=`<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H-padB}" stroke="var(--line)"/>`;
+    sig.forEach((v,i)=>{
+      const x=padL+(i+0.5)*(W-padL-10)/Kmax;
+      const h=(H-padB-padT)*v/maxS;
+      const on=i<k;
+      s+=`<rect x="${x-6}" y="${H-padB-h}" width="12" height="${h}" fill="${on?'var(--c)':'var(--line)'}" opacity="${on?'.75':'1'}"/>`;
+    });
+    const lx=padL+k*(W-padL-10)/Kmax;
+    s+=`<line x1="${lx}" y1="${padT}" x2="${lx}" y2="${H-padB}" stroke="var(--b)" stroke-dasharray="4 3"/>`;
+    s+=`<text class="sm" x="${padL}" y="${H-8}">k=1</text><text class="sm" x="${W-40}" y="${H-8}">k=20</text>`;
+    s+=`<text class="sm b" x="${lx+4}" y="${padT+10}" fill="var(--b)">k=${k}</text>`;
+    document.getElementById('lsa-viz').innerHTML=`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+    document.getElementById('lsa-read').innerHTML=`
+      <div class="row"><span>保留维度</span><b>${k}</b></div>
+      <div class="row"><span>保留方差比例</span><b>${(ratio*100).toFixed(1)}%</b></div>
+      <div class="row"><span>重构误差 ‖X−X_k‖<sub>F</sub></span><b>${err.toFixed(3)}</b></div>
+      <div class="note">奇异值谱衰减越快，越小的 k 就能保住大部分结构。LSA 的已知短板：一个词仍只有一个向量，多义处理不好。</div>`;
+  }
+  document.getElementById('lsa-k').addEventListener('input', render);
+  render();
+})();
+
+/* 03 LDA */
+(function(){
+  const colors=['var(--a)','var(--b)','var(--c)','var(--d)','var(--mut)'];
+  function render(){
+    const K=+document.getElementById('lda-k').value;
+    document.getElementById('lda-k-out').textContent=K;
+    const thetas=[];
+    for(let i=0;i<3;i++){
+      const t=[];
+      for(let k=0;k<K;k++) t.push(0.1+0.9*Math.abs(Math.sin(i*1.7+k*2.3+1)));
+      const s=t.reduce((a,b)=>a+b,0);
+      thetas.push(t.map(v=>v/s));
+    }
+    let s='';
+    const W=340,H=200,padL=70,padT=20,barH=34,gap=12;
+    thetas.forEach((t,i)=>{
+      const y=padT+i*(barH+gap);
+      s+=`<text class="sm" x="10" y="${y+barH/2+4}">文档 ${i+1}</text>`;
+      let x=padL;
+      t.forEach((v,k)=>{
+        const w=v*(W-padL-20);
+        s+=`<rect x="${x}" y="${y}" width="${w}" height="${barH}" fill="${colors[k%colors.length]}" opacity=".65"/>`;
+        if(w>26) s+=`<text class="sm center" x="${x+w/2}" y="${y+barH/2+4}">T${k+1} ${(v*100).toFixed(0)}%</text>`;
+        x+=w;
+      });
+    });
+    s+=`<text class="sm" x="${padL}" y="${H-12}">每篇文档的主题比例 θ_d（示意）</text>`;
+    document.getElementById('lda-viz').innerHTML=`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+    let rows='';
+    for(let k=0;k<K;k++) rows+=`<div class="row"><span>主题 T${k+1}</span><b>词分布 φ_${k+1}</b></div>`;
+    document.getElementById('lda-read').innerHTML=`
+      <div class="row"><span>主题数 K</span><b>${K}</b></div>
+      ${rows}
+      <div class="note">K 越大，每个主题越窄；K 太小，不同话题会被混在一起。</div>`;
+  }
+  document.getElementById('lda-k').addEventListener('input', render);
+  render();
+})();
+
+/* 04 word2vec */
+(function(){
+  const state={mode:'skip',K:3,w:2};
+  const tokens=['I','sat','by','the','bank','of','the','river'];
+  const center=4;
+  function render(){
+    const {mode,K,w}=state;
+    document.getElementById('w2v-k-out').textContent=K;
+    document.getElementById('w2v-w-out').textContent=w;
+    const nPos=Math.min(2*w,4);
+    const posLogits=[]; for(let i=0;i<nPos;i++) posLogits.push(2.2-0.35*i);
+    const negLogits=[]; for(let i=0;i<K;i++) negLogits.push(-0.4-0.3*i);
+    const sig=x=>1/(1+Math.exp(-x));
+    const posScores=posLogits.map(sig);
+    const negScores=negLogits.map(x=>sig(-x));
+    const loss=-(posLogits.map(x=>Math.log(sig(x))).reduce((a,b)=>a+b,0)
+      + negLogits.map(x=>Math.log(sig(-x))).reduce((a,b)=>a+b,0));
+    let s='';
+    const W=680,H=360;
+    tokens.forEach((t,i)=>{
+      const isC=i===center;
+      const inWin=Math.abs(i-center)<=w && i!==center;
+      const x=14+i*82;
+      s+=`<rect x="${x}" y="14" width="70" height="32" rx="8" fill="${isC?'var(--c)':inWin?'var(--a)':'var(--panel)'}" opacity="${isC||inWin?'.2':'1'}" stroke="${isC?'var(--c)':inWin?'var(--a)':'var(--line)'}"/>`;
+      s+=`<text class="center ${isC?'b':''}" x="${x+35}" y="35">${t}</text>`;
+    });
+    for(let i=0;i<tokens.length;i++){
+      if(i===center) continue;
+      if(Math.abs(i-center)<=w){
+        const x1=14+center*82+35, x2=14+i*82+35;
+        if(mode==='skip') s+=`<path class="arr c" d="M${x1} 48 C${x1} 70 ${x2} 70 ${x2} 48"/>`;
+        else s+=`<path class="arr" d="M${x2} 48 C${x2} 70 ${x1} 70 ${x1} 48"/>`;
+      }
+    }
+    s+=`<text class="sm" x="14" y="86">正样本（${nPos}）· u_o·v_c → σ(·)</text>`;
+    posLogits.forEach((l,i)=>{
+      const y=96+i*24;
+      s+=`<text class="sm" x="14" y="${y+11}">正 ${i+1}</text>`;
+      s+=`<rect x="56" y="${y}" width="150" height="14" rx="7" fill="var(--line)"/>`;
+      s+=`<rect x="56" y="${y}" width="${150*posScores[i]}" height="14" rx="7" fill="var(--c)"/>`;
+      s+=`<text class="mono sm" x="214" y="${y+11}">${posLogits[i].toFixed(2)} → ${posScores[i].toFixed(3)}</text>`;
+    });
+    s+=`<text class="sm" x="380" y="86">负样本（${K}）· u_wk·v_c → σ(−·)</text>`;
+    negLogits.forEach((l,i)=>{
+      const y=96+i*24;
+      s+=`<text class="sm" x="380" y="${y+11}">负 ${i+1}</text>`;
+      s+=`<rect x="422" y="${y}" width="150" height="14" rx="7" fill="var(--line)"/>`;
+      s+=`<rect x="422" y="${y}" width="${150*negScores[i]}" height="14" rx="7" fill="var(--b)"/>`;
+      s+=`<text class="mono sm" x="580" y="${y+11}">${l.toFixed(2)} → ${negScores[i].toFixed(3)}</text>`;
+    });
+    const ly=96+Math.max(nPos,K)*24+16;
+    s+=`<rect x="14" y="${ly}" width="640" height="44" rx="8" fill="var(--panel)" stroke="var(--line)"/>`;
+    s+=`<text class="sm" x="28" y="${ly+18}">总损失 = −[Σ log σ(正) + Σ log σ(−负)]</text>`;
+    s+=`<text class="mono b" x="28" y="${ly+36}">${loss.toFixed(3)}</text>`;
+    document.getElementById('w2v-viz').innerHTML=`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+    document.getElementById('w2v-read').innerHTML=`
+      <div class="row"><span>模式</span><b>${mode==='skip'?'Skip-gram':'CBOW'}</b></div>
+      <div class="row"><span>窗口 w</span><b>${w}</b></div>
+      <div class="row"><span>正样本数</span><b>${nPos}</b></div>
+      <div class="row"><span>负样本数 K</span><b>${K}</b></div>
+      <div class="row"><span>打分次数 ≈</span><b>K+1 = ${K+1}</b></div>
+      <div class="note">全词表 softmax 要对 |V| 个词求和；负采样只算 K+1 个分数。</div>`;
+  }
+  document.querySelectorAll('#w2v-mode button').forEach(b=>b.onclick=()=>{
+    state.mode=b.dataset.m;
+    document.querySelectorAll('#w2v-mode button').forEach(x=>x.classList.toggle('on',x===b));
+    render();
+  });
+  document.getElementById('w2v-k').addEventListener('input',e=>{state.K=+e.target.value;render();});
+  document.getElementById('w2v-w').addEventListener('input',e=>{state.w=+e.target.value;render();});
+  render();
+})();
+
+/* 05 GloVe */
+(function(){
+  const words=['bank','river','money','the'];
+  const X=[[0,42,5,180],[42,0,1,120],[5,1,0,90],[180,120,90,0]];
+  const dots=[[0,3.2,1.1,5.0],[3.2,0,0.4,4.4],[1.1,0.4,0,3.6],[5.0,4.4,3.6,0]];
+  const xmax=100;
+  let sel={i:0,j:1};
+  function f(x){ return Math.min(1,Math.pow(x/xmax,0.75)); }
+  function col(v){ const t=Math.min(1,v/180); return `rgba(37,99,168,${0.08+0.7*t})`; }
+  function render(){
+    let html='<div></div>'+words.map(w=>`<div class="sm center">${w}</div>`).join('');
+    for(let i=0;i<4;i++){
+      html+=`<div class="sm center">${words[i]}</div>`;
+      for(let j=0;j<4;j++){
+        const v=X[i][j];
+        html+=`<div class="cell ${i===sel.i&&j===sel.j?'sel':''}" data-i="${i}" data-j="${j}" style="background:${i===j?'var(--line)':col(v)};color:${v>110?'#fff':'var(--fg)'}">${v}</div>`;
+      }
+    }
+    document.getElementById('glove-matrix').innerHTML=html;
+    const xij=X[sel.i][sel.j];
+    const logx=xij>0?Math.log(xij):0;
+    const dot=dots[sel.i][sel.j];
+    const err=dot-logx;
+    const w=f(xij);
+    const werr=w*err*err;
+    let pts=[];
+    for(let k=0;k<=40;k++){ const x=200*k/40; const y=f(x); pts.push(`${20+300*k/40},${120-y*80}`); }
+    const curX=20+300*Math.min(1,xij/200);
+    document.getElementById('glove-curve').innerHTML=`
+      <line x1="20" y1="120" x2="320" y2="120" stroke="var(--line)"/>
+      <line x1="20" y1="30" x2="20" y2="120" stroke="var(--line)"/>
+      <polyline points="${pts.join(' ')}" fill="none" stroke="var(--c)" stroke-width="2"/>
+      <line x1="${curX}" y1="30" x2="${curX}" y2="120" stroke="var(--b)" stroke-dasharray="4 3"/>
+      <circle cx="${curX}" cy="${120-w*80}" r="4" fill="var(--b)"/>
+      <text class="sm" x="20" y="142">f(X)：先升后截断到 1（x_max=100）</text>
+      <text class="sm b" x="${curX+6}" y="${120-w*80-6}" fill="var(--b)">f=${w.toFixed(2)}</text>`;
+    document.getElementById('glove-read').innerHTML=`
+      <div class="row"><span>选中词对</span><b>${words[sel.i]} — ${words[sel.j]}</b></div>
+      <div class="row"><span>X<sub>ij</sub></span><b>${xij}</b></div>
+      <div class="row"><span>log X<sub>ij</sub></span><b>${logx.toFixed(2)}</b></div>
+      <div class="row"><span>w<sub>i</sub>·w̃<sub>j</sub>+b<sub>i</sub>+b̃<sub>j</sub></span><b>${dot.toFixed(2)}</b></div>
+      <div class="row"><span>误差 = 点积 − log X</span><b style="color:${Math.abs(err)>1?'var(--b)':'var(--c)'}">${err.toFixed(2)}</b></div>
+      <div class="row"><span>权重 f(X<sub>ij</sub>)</span><b>${w.toFixed(2)}</b></div>
+      <div class="row"><span>加权误差 f·err²</span><b>${werr.toFixed(2)}</b></div>
+      <div class="note">点积目标不是 X，而是 log X；高频词对（如 the 和任何词）被 f 降权。</div>`;
+    document.querySelectorAll('#glove-matrix .cell').forEach(c=>c.onclick=()=>{
+      sel={i:+c.dataset.i,j:+c.dataset.j};render();
+    });
+  }
+  render();
+})();
+
+/* 06 FastText */
+(function(){
+  const word='where';
+  function grams(w,n){
+    const s='<'+w+'>';
+    const out=[];
+    for(let i=0;i<=s.length-n;i++) out.push(s.slice(i,i+n));
+    out.push(w);
+    return out;
+  }
+  function render(){
+    const n=+document.getElementById('ft-n').value;
+    document.getElementById('ft-n-out').textContent=n;
+    const gs=grams(word,n);
+    const subVec=gs.map((g,i)=>[0,1,2,3].map(d=>Math.abs(Math.sin((i+1)*(d+1)*1.3))));
+    const sum=[0,1,2,3].map(d=>subVec.reduce((a,v)=>a+v[d],0)/gs.length);
+    let s='';
+    const W=560,H=280;
+    s+=`<text class="sm" x="14" y="18">词 “${word}” 的字符 n-gram（n=${n}）</text>`;
+    gs.forEach((g,i)=>{
+      const x=14+(i%6)*88, y=30+Math.floor(i/6)*30;
+      s+=`<rect x="${x}" y="${y}" width="80" height="22" rx="6" fill="var(--panel)" stroke="var(--a)"/>`;
+      s+=`<text class="sm center" x="${x+40}" y="${y+15}">${esc(g)}</text>`;
+    });
+    const y0=30+Math.ceil(gs.length/6)*30+20;
+    s+=`<text class="sm" x="14" y="${y0-6}">每个子词的向量（4 维示意）</text>`;
+    subVec.forEach((v,i)=>{
+      const x=14+(i%8)*68, y=y0+Math.floor(i/8)*44;
+      v.forEach((val,d)=>{
+        const h=22*val;
+        s+=`<rect x="${x+d*9}" y="${y+26-h}" width="7" height="${h}" fill="var(--a)" opacity=".6"/>`;
+      });
+      s+=`<text class="sm" x="${x}" y="${y+38}">${esc(gs[i])}</text>`;
+    });
+    const fy=y0+Math.ceil(subVec.length/8)*44+16;
+    s+=`<text class="sm" x="14" y="${fy}">平均后 = 词向量 v_w</text>`;
+    sum.forEach((val,d)=>{
+      const h=40*val;
+      s+=`<rect x="${100+d*26}" y="${fy+44-h}" width="18" height="${h}" fill="var(--c)" opacity=".75"/>`;
+      s+=`<text class="sm center" x="${109+d*26}" y="${fy+56}">d${d+1}</text>`;
+    });
+    document.getElementById('ft-viz').innerHTML=`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+    document.getElementById('ft-read').innerHTML=`
+      <div class="row"><span>n</span><b>${n}</b></div>
+      <div class="row"><span>子词数量 |G_w|</span><b>${gs.length}</b></div>
+      <div class="row"><span>词向量</span><b>Σ z_g / |G_w|</b></div>
+      <div class="note">OOV 词也能被分解成子词，合成出一个向量；这是 FastText 相对 word2vec / GloVe 的关键扩展。</div>`;
+  }
+  document.getElementById('ft-n').addEventListener('input', render);
+  render();
+})();
+
+/* 07 ELMo */
+(function(){
+  let ctx='river';
+  const data={
+    river:{layers:[[0.2,0.8,0.3],[0.4,0.6,0.5],[0.7,0.2,0.9]]},
+    finance:{layers:[[0.7,0.2,0.4],[0.6,0.3,0.7],[0.3,0.8,0.2]]}
+  };
+  function bars(arr,x,y,w,h,color){
+    let s='';
+    arr.forEach((v,i)=>{
+      const bh=h*v;
+      s+=`<rect x="${x+i*(w/arr.length)}" y="${y+h-bh}" width="${w/arr.length-4}" height="${bh}" rx="3" fill="${color}"/>`;
+      s+=`<text class="sm center" x="${x+i*(w/arr.length)+(w/arr.length-4)/2}" y="${y+h+12}">${i+1}</text>`;
+    });
+    return s;
+  }
+  function render(){
+    const w0=+document.getElementById('elmo-w0').value;
+    const w1=+document.getElementById('elmo-w1').value;
+    const w2=+document.getElementById('elmo-w2').value;
+    document.getElementById('elmo-w0-out').textContent=w0.toFixed(1);
+    document.getElementById('elmo-w1-out').textContent=w1.toFixed(1);
+    document.getElementById('elmo-w2-out').textContent=w2.toFixed(1);
+    const ws=[w0,w1,w2];
+    const ex=ws.map(Math.exp);
+    const se=ex.reduce((a,b)=>a+b,0);
+    const sft=ex.map(v=>v/se);
+    const L=data[ctx].layers;
+    const sum=[0,1,2].map(d=>sft.reduce((a,v,j)=>a+v*L[j][d],0));
+    let s='';
+    s+=`<text class="sm" x="14" y="16">同一 token “bank” 的层表示（示意值）</text>`;
+    s+=`<text class="sm" x="14" y="46">第 1 层</text>`+bars(L[0],80,24,110,60,'var(--a)');
+    s+=`<text class="sm" x="14" y="96">第 2 层</text>`+bars(L[1],80,74,110,60,'var(--b)');
+    s+=`<text class="sm" x="14" y="146">第 3 层</text>`+bars(L[2],80,124,110,60,'var(--c)');
+    s+=`<text class="sm" x="240" y="46">softmax 层权重</text>`;
+    sft.forEach((v,i)=>{
+      const y=56+i*24;
+      s+=`<rect x="240" y="${y}" width="80" height="14" rx="7" fill="var(--line)"/>`;
+      s+=`<rect x="240" y="${y}" width="${80*v}" height="14" rx="7" fill="var(--d)"/>`;
+      s+=`<text class="sm mono" x="326" y="${y+11}">${v.toFixed(2)}</text>`;
+    });
+    s+=`<text class="sm" x="240" y="150">加权和 ELMo</text>`;
+    s+=`<g transform="translate(240,160)">`+bars(sum,0,0,90,60,'var(--d)')+`</g>`;
+    s+=`<text class="sm" x="14" y="222">${ctx==='river'?'“I sat by the bank of the river.”':'“I deposited money in the bank.”'}</text>`;
+    document.getElementById('elmo-viz').innerHTML=`<svg viewBox="0 0 460 240">${s}</svg>`;
+    document.getElementById('elmo-read').innerHTML=`
+      <div class="row"><span>上下文</span><b>${ctx==='river'?'河岸':'金融'}</b></div>
+      <div class="row"><span>s<sub>0</sub> / s<sub>1</sub> / s<sub>2</sub></span><b>${sft.map(v=>v.toFixed(2)).join(' / ')}</b></div>
+      <div class="row"><span>最终 ELMo</span><b>Σ s<sub>j</sub>h<sub>j</sub></b></div>
+      <div class="note">切到另一个上下文，三层表示都会变；层权重是学出来的，不是固定的 1:1:1。</div>`;
+  }
+  document.querySelectorAll('#elmo-ctx button').forEach(b=>b.onclick=()=>{
+    ctx=b.dataset.c;
+    document.querySelectorAll('#elmo-ctx button').forEach(x=>x.classList.toggle('on',x===b));
+    render();
+  });
+  ['elmo-w0','elmo-w1','elmo-w2'].forEach(id=>document.getElementById(id).addEventListener('input',render));
+  render();
+})();
+
+/* 08 BERT */
+(function(){
+  let pos=3;
+  const toks=['The','cat','sat','bank','by','river'];
+  function render(){
+    const W=620,H=200;
+    let s='';
+    toks.forEach((t,i)=>{
+      const mask=i===pos;
+      const x=16+i*98;
+      s+=`<rect x="${x}" y="40" width="80" height="36" rx="8" fill="${mask?'var(--b)':'var(--panel)'}" opacity="${mask?'.2':'1'}" stroke="${mask?'var(--b)':'var(--line)'}"/>`;
+      s+=`<text class="center ${mask?'b':''}" x="${x+40}" y="63">${mask?'[MASK]':t}</text>`;
+    });
+    for(let i=0;i<toks.length;i++){
+      if(i===pos) continue;
+      const x1=16+pos*98+40, x2=16+i*98+40;
+      const cx=(x1+x2)/2, cy=24-Math.abs(i-pos)*6;
+      s+=`<path class="arr" d="M${x1} 40 Q${cx} ${cy} ${x2} 40" opacity=".55"/>`;
+    }
+    const conf=[0.92,0.71,0.55,0.33];
+    s+=`<text class="sm" x="16" y="104">模型对候选词的恢复概率 p(x_i | x̃)（示意）</text>`;
+    conf.forEach((c,i)=>{
+      const y=114+i*20;
+      s+=`<text class="sm" x="16" y="${y+11}">候选 ${i+1}</text>`;
+      s+=`<rect x="66" y="${y}" width="220" height="12" rx="6" fill="var(--line)"/>`;
+      s+=`<rect x="66" y="${y}" width="${220*c}" height="12" rx="6" fill="var(--c)"/>`;
+      s+=`<text class="sm mono" x="294" y="${y+11}">${c.toFixed(2)}</text>`;
+    });
+    document.getElementById('bert-viz').innerHTML=`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+    document.getElementById('bert-read').innerHTML=`
+      <div class="row"><span>遮罩位置</span><b>${pos}（${toks[pos]}）</b></div>
+      <div class="row"><span>可见上下文</span><b>左右双向</b></div>
+      <div class="row"><span>训练目标</span><b>MLM 交叉熵</b></div>
+      <div class="row"><span>最大恢复概率</span><b>0.92</b></div>
+      <div class="note">遮住 bank 时，左侧 “sat by” 和右侧 “of river” 都在贡献信号；遮住 sat 时，上下文结构不同，分布也不同。</div>`;
+  }
+  document.querySelectorAll('#bert-pos button').forEach(b=>b.onclick=()=>{
+    pos=+b.dataset.p;
+    document.querySelectorAll('#bert-pos button').forEach(x=>x.classList.toggle('on',x===b));
+    render();
+  });
+  render();
+})();
+
+/* 09 Sentence-BERT */
+(function(){
+  const u=[90,150], v=[200,90], w=[280,190];
+  function d(a,b){ return Math.hypot(a[0]-b[0],a[1]-b[1]); }
+  function render(){
+    const m=+document.getElementById('sbert-m').value;
+    document.getElementById('sbert-m-out').textContent=m.toFixed(2);
+    const duv=d(u,v), duw=d(u,w);
+    const loss=Math.max(0, duv-duw+m);
+    const W=340,H=230;
+    function P(p){ return [p[0]*0.9+10, H-20-p[1]*0.9]; }
+    const U=P(u),V=P(v),Wp=P(w);
+    let s='';
+    s+=`<line x1="20" y1="${H-20}" x2="${W-10}" y2="${H-20}" stroke="var(--line)"/>`;
+    s+=`<line x1="20" y1="10" x2="20" y2="${H-20}" stroke="var(--line)"/>`;
+    s+=`<line x1="${U[0]}" y1="${U[1]}" x2="${V[0]}" y2="${V[1]}" stroke="var(--c)" stroke-width="2"/>`;
+    s+=`<line x1="${U[0]}" y1="${U[1]}" x2="${Wp[0]}" y2="${Wp[1]}" stroke="var(--b)" stroke-width="2"/>`;
+    s+=`<circle cx="${U[0]}" cy="${U[1]}" r="7" fill="var(--a)"/><text class="b" x="${U[0]-18}" y="${U[1]+4}">u</text>`;
+    s+=`<circle cx="${V[0]}" cy="${V[1]}" r="7" fill="var(--c)"/><text class="b" x="${V[0]+8}" y="${V[1]+4}">v</text>`;
+    s+=`<circle cx="${Wp[0]}" cy="${Wp[1]}" r="7" fill="var(--b)"/><text class="b" x="${Wp[0]+8}" y="${Wp[1]+4}">w</text>`;
+    s+=`<text class="sm" x="${(U[0]+V[0])/2-10}" y="${(U[1]+V[1])/2-6}">d(u,v)=${duv.toFixed(1)}</text>`;
+    s+=`<text class="sm" x="${(U[0]+Wp[0])/2+4}" y="${(U[1]+Wp[1])/2+12}">d(u,w)=${duw.toFixed(1)}</text>`;
+    s+=`<text class="sm b" x="20" y="${H-4}" fill="${loss>0?'var(--b)':'var(--c)'}">${duv.toFixed(1)} − ${duw.toFixed(1)} + ${m.toFixed(2)} = ${(duv-duw+m).toFixed(2)} → loss=${loss.toFixed(2)}</text>`;
+    document.getElementById('sbert-viz').innerHTML=`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+    document.getElementById('sbert-read').innerHTML=`
+      <div class="row"><span>d(u,v) 锚–正</span><b>${duv.toFixed(2)}</b></div>
+      <div class="row"><span>d(u,w) 锚–负</span><b>${duw.toFixed(2)}</b></div>
+      <div class="row"><span>间隔 m</span><b>${m.toFixed(2)}</b></div>
+      <div class="row"><span>d(u,v)+m − d(u,w)</span><b style="color:${loss>0?'var(--b)':'var(--c)'}">${(duv-duw+m).toFixed(2)}</b></div>
+      <div class="row"><span>triplet loss</span><b>${loss.toFixed(2)}</b></div>
+      <div class="note">满足 d(u,v)+m &lt; d(u,w) 时 loss=0；否则产生推力，把 v 拉近、把 w 推远。</div>`;
+  }
+  document.getElementById('sbert-m').addEventListener('input', render);
+  render();
+})();
+
+/* 10 SimCSE */
+(function(){
+  const sims=[0.80,0.20,0.10,0.00];
+  function render(){
+    const tau=+document.getElementById('simcse-t').value;
+    document.getElementById('simcse-t-out').textContent=tau.toFixed(2);
+    const logits=sims.map(s=>s/tau);
+    const mx=Math.max(...logits);
+    const ex=logits.map(z=>Math.exp(z-mx));
+    const sum=ex.reduce((a,b)=>a+b,0);
+    const probs=ex.map(e=>e/sum);
+    const loss=-Math.log(probs[0]+1e-12);
+    let s='';
+    const W=340,H=220;
+    s+=`<text class="sm" x="14" y="16">sim / τ 的 softmax 分布</text>`;
+    probs.forEach((p,i)=>{
+      const h=120*p;
+      const x=26+i*72;
+      s+=`<rect x="${x}" y="${160-h}" width="46" height="${h}" rx="4" fill="${i===0?'var(--c)':'var(--b)'}" opacity=".75"/>`;
+      s+=`<text class="sm center" x="${x+23}" y="${174}">${i===0?'正':'负'+i}</text>`;
+      s+=`<text class="sm center" x="${x+23}" y="${154-h}">${(p*100).toFixed(1)}%</text>`;
+      s+=`<text class="sm center" x="${x+23}" y="${188}">exp=${ex[i].toFixed(2)}</text>`;
+    });
+    s+=`<line x1="14" y1="160" x2="326" y2="160" stroke="var(--line)"/>`;
+    s+=`<text class="sm b" x="14" y="${H-6}" fill="var(--b)">InfoNCE loss = ${loss.toFixed(3)}</text>`;
+    document.getElementById('simcse-viz').innerHTML=`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+    document.getElementById('simcse-read').innerHTML=`
+      <div class="row"><span>τ</span><b>${tau.toFixed(2)}</b></div>
+      <div class="row"><span>正样本 sim</span><b>0.80</b></div>
+      <div class="row"><span>正样本概率</span><b>${(probs[0]*100).toFixed(1)}%</b></div>
+      <div class="row"><span>InfoNCE 损失</span><b>${loss.toFixed(3)}</b></div>
+      <div class="note">τ 越小，正样本概率越接近 1，损失越小，但梯度越尖锐；τ 越大，负样本分走更多概率，损失更大。</div>`;
+  }
+  document.getElementById('simcse-t').addEventListener('input', render);
+  render();
+})();
+
+/* 11 LLM 嵌入 */
+(function(){
+  let pool='last';
+  function render(){
+    const L=+document.getElementById('llm-layer').value;
+    document.getElementById('llm-layer-out').textContent=L;
+    const base=L/24;
+    const vals=pool==='last'?[0.2+base*0.3,0.6-base*0.2,0.4+base*0.25,0.7-base*0.15]:
+      pool==='mean'?[0.5,0.5+base*0.1,0.45,0.55-base*0.1]:
+      [0.3+base*0.2,0.7,0.5-base*0.1,0.6];
+    let s='';
+    const W=340,H=200;
+    s+=`<text class="sm" x="14" y="16">层 ${L} · 池化 ${pool}</text>`;
+    vals.forEach((v,i)=>{
+      const h=110*v;
+      const x=30+i*52;
+      s+=`<rect x="${x}" y="${150-h}" width="36" height="${h}" rx="4" fill="var(--d)" opacity=".7"/>`;
+      s+=`<text class="sm center" x="${x+18}" y="${164}">d${i+1}</text>`;
+    });
+    s+=`<line x1="14" y1="150" x2="326" y2="150" stroke="var(--line)"/>`;
+    s+=`<text class="sm" x="14" y="${H-6}">隐藏状态 → 池化 → 文本向量</text>`;
+    document.getElementById('llm-viz').innerHTML=`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+    document.getElementById('llm-read').innerHTML=`
+      <div class="row"><span>层</span><b>${L}</b></div>
+      <div class="row"><span>池化</span><b>${pool==='last'?'最后 token':pool==='mean'?'均值':'CLS'}</b></div>
+      <div class="row"><span>向量来源</span><b>解码器隐藏状态</b></div>
+      <div class="note">层选择、池化方式、是否白化，都会显著改变向量效果。</div>`;
+  }
+  document.getElementById('llm-layer').addEventListener('input', render);
+  document.querySelectorAll('#llm-pool button').forEach(b=>b.onclick=()=>{
+    pool=b.dataset.p;
+    document.querySelectorAll('#llm-pool button').forEach(x=>x.classList.toggle('on',x===b));
+    render();
+  });
+  render();
+})();
+</script>
+<script src="../../assets/topnav.js?v=3"></script>
+</body>
+</html>
