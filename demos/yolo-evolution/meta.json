@@ -1,0 +1,50 @@
+{
+  "slug": "yolo-evolution",
+  "title": "YOLO：一次看完的数学",
+  "subtitle": "从 YOLOv1 到 YOLO26 的检测公式与交互实验",
+  "summary": "用同一条街景和十余个交互小实验，串起 YOLOv1 网格回归、v2 锚框、v3 多尺度、v4 CIoU、v8 Anchor-Free + DFL 以及 YOLO26 的端到端方向；含完整损失公式与检测流程动态演示。",
+  "category": "computer-vision",
+  "tags": [
+    "目标检测",
+    "YOLO",
+    "损失函数",
+    "计算机视觉",
+    "深度学习",
+    "交互实验"
+  ],
+  "keywords": [
+    "YOLOv1",
+    "YOLOv2",
+    "YOLOv3",
+    "YOLOv4",
+    "YOLOv8",
+    "YOLO26",
+    "CIoU",
+    "DFL",
+    "Anchor-Free",
+    "NMS",
+    "IoU",
+    "K-means anchor",
+    "ProgLoss",
+    "STAL",
+    "目标检测",
+    "边界框回归",
+    "object detection"
+  ],
+  "paper": {
+    "title": "You Only Look Once: Unified, Real-Time Object Detection",
+    "authors": [
+      "Joseph Redmon",
+      "Santosh Divvala",
+      "Ross Girshick",
+      "Ali Farhadi"
+    ],
+    "year": 2016,
+    "venue": "CVPR 2016",
+    "url": "https://arxiv.org/abs/1506.02640"
+  },
+  "difficulty": "中等",
+  "status": "已整理",
+  "date": "2026-12-18",
+  "featured": true
+}

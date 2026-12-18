@@ -27,7 +27,7 @@
       "name": "计算机视觉",
       "description": "人脸识别、视觉表征、检测分割与多模态视觉模型。",
       "color": "#0e7490",
-      "count": 1
+      "count": 2
     },
     {
       "id": "finance",
@@ -52,6 +52,59 @@
     }
   ],
   "items": [
+    {
+      "slug": "yolo-evolution",
+      "title": "YOLO：一次看完的数学",
+      "subtitle": "从 YOLOv1 到 YOLO26 的检测公式与交互实验",
+      "summary": "用同一条街景和十余个交互小实验，串起 YOLOv1 网格回归、v2 锚框、v3 多尺度、v4 CIoU、v8 Anchor-Free + DFL 以及 YOLO26 的端到端方向；含完整损失公式与检测流程动态演示。",
+      "category": "computer-vision",
+      "tags": [
+        "目标检测",
+        "YOLO",
+        "损失函数",
+        "计算机视觉",
+        "深度学习",
+        "交互实验"
+      ],
+      "keywords": [
+        "YOLOv1",
+        "YOLOv2",
+        "YOLOv3",
+        "YOLOv4",
+        "YOLOv8",
+        "YOLO26",
+        "CIoU",
+        "DFL",
+        "Anchor-Free",
+        "NMS",
+        "IoU",
+        "K-means anchor",
+        "ProgLoss",
+        "STAL",
+        "目标检测",
+        "边界框回归",
+        "object detection"
+      ],
+      "paper": {
+        "title": "You Only Look Once: Unified, Real-Time Object Detection",
+        "authors": [
+          "Joseph Redmon",
+          "Santosh Divvala",
+          "Ross Girshick",
+          "Ali Farhadi"
+        ],
+        "year": 2016,
+        "venue": "CVPR 2016",
+        "url": "https://arxiv.org/abs/1506.02640"
+      },
+      "difficulty": "中等",
+      "status": "已整理",
+      "date": "2026-12-18",
+      "featured": true,
+      "entry": "demos/yolo-evolution/index.html",
+      "categoryName": "计算机视觉",
+      "searchText": "yolo-evolution yolo：一次看完的数学 从 yolov1 到 yolo26 的检测公式与交互实验 用同一条街景和十余个交互小实验，串起 yolov1 网格回归、v2 锚框、v3 多尺度、v4 ciou、v8 anchor-free + dfl 以及 yolo26 的端到端方向；含完整损失公式与检测流程动态演示。 computer-vision 计算机视觉 目标检测 yolo 损失函数 计算机视觉 深度学习 交互实验 yolov1 yolov2 yolov3 yolov4 yolov8 yolo26 ciou dfl anchor-free nms iou k-means anchor progloss stal 目标检测 边界框回归 object detection you only look once: unified, real-time object detection joseph redmon santosh divvala ross girshick ali farhadi 2016 cvpr 2016 中等 已整理 2026-12-18"
+    },
     {
       "slug": "llm-quantization",
       "title": "大模型量化：从显存到比特",
@@ -365,7 +418,9 @@
     "SGD",
     "SVD",
     "Transformer",
+    "YOLO",
     "word2vec",
+    "交互实验",
     "交互实验室",
     "交互推导",
     "交互证明",
@@ -377,15 +432,18 @@
     "大模型",
     "对比学习",
     "度量学习",
+    "损失函数",
     "推理优化",
     "流算法",
     "深度学习",
+    "目标检测",
     "矩阵 Sketching",
     "矩阵分解",
     "综述",
     "表示学习",
     "视觉表征",
     "角度间隔",
+    "计算机视觉",
     "误差界",
     "负采样",
     "过拟合",
@@ -395,10 +453,10 @@
     "风险管理"
   ],
   "stats": {
-    "items": 6,
+    "items": 7,
     "categories": 6,
     "categoriesUsed": 4,
-    "tags": 36,
+    "tags": 41,
     "lastUpdated": "2026-12-18"
   }
 }

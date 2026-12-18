@@ -1,0 +1,1292 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+/* ---- enhanced shell & added labs ---- */
+.topnav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:6px;overflow-x:auto;padding:9px 0;margin:8px 0 18px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);scrollbar-width:none}
+.topnav::-webkit-scrollbar{display:none}
+.topnav a{white-space:nowrap;text-decoration:none;color:var(--mut);font-size:12px;padding:5px 10px;border:1px solid var(--line);border-radius:99px;background:var(--panel)}
+.topnav a:hover{color:var(--fg);border-color:var(--a)}
+.topnav .theme-btn{margin-left:auto;flex:none;font:inherit;font-size:12px;padding:5px 10px;border:1px solid var(--line);border-radius:99px;background:var(--panel);color:var(--fg);cursor:pointer}
+.gpt-panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 18px 14px;margin:22px 0}
+.gpt-tag{font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--c);margin-bottom:4px}
+.gpt-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:12px 0 2px}
+.gpt-step{background:var(--bg);border-radius:8px;padding:8px 6px;text-align:center;font-size:12px;color:var(--mut)}
+.gpt-step b{display:block;color:var(--a);font-size:12.5px}
+.gpt-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:6px}
+.gpt-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
+.gpt-formula{font:13px/1.85 var(--mono);background:var(--bg);padding:9px 12px;border-radius:8px;overflow-x:auto;white-space:pre-wrap;margin:8px 0;color:var(--fg)}
+.gpt-callout{border-left:3px solid var(--e);padding:8px 12px;background:var(--bg);border-radius:0 8px 8px 0;color:var(--mut);font-size:13px;margin:10px 0 0}
+@media(max-width:760px){.gpt-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body>
+<title>YOLO 公式的进化</title>
+<meta name="claude:search" content="Interactive Chinese explainer on how the math of YOLO object detection evolved from YOLOv1 to YOLOv2, v3, v4 (CIoU), v8 (anchor-free, DFL) and YOLO26 (NMS-free). Uses one street-scene example across draggable labs for grid targets, loss weights, anchor k-means, multi-scale assignment, CIoU, distribution focal loss and NMS. Looks like an illustrated lecture note with a timeline and model diagrams.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+<style>
+:root{--bg:#f2f4f7;--panel:#fff;--fg:#1d2935;--mut:#64727f;--line:#dbe1e8;--a:#2563a8;--b:#c23b55;--c:#12805f;--d:#8a5cc2;--e:#b7791f;--mark:#ffe59a;--soft:#e7effa;
+--sans:"Noto Sans SC",system-ui,"PingFang SC","Microsoft YaHei",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10161d;--panel:#1a232d;--fg:#e6ecf3;--mut:#95a3b2;--line:#303c4a;--a:#72aef0;--b:#f27a8f;--c:#4cc79f;--d:#b896ea;--e:#e0a94f;--mark:#665516;--soft:#1c3045;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10161d;--panel:#1a232d;--fg:#e6ecf3;--mut:#95a3b2;--line:#303c4a;--a:#72aef0;--b:#f27a8f;--c:#4cc79f;--d:#b896ea;--e:#e0a94f;--mark:#665516;--soft:#1c3045;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.8 var(--sans);padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:840px;margin:auto}
+h1{font-size:30px;line-height:1.32;margin:0 0 8px;text-wrap:balance}
+h2{font-size:21px;line-height:1.4;margin:2px 0 10px;text-wrap:balance}
+h3{font-size:17px;margin:22px 0 6px}
+h4{font-size:15px;margin:18px 0 4px}
+p{margin:10px 0}
+.lede{color:var(--mut);font-size:17px}
+.mono{font-family:var(--mono);font-size:.92em}
+.q{background:var(--bg);border-left:3px solid var(--a);border-radius:0 8px 8px 0;padding:10px 14px;margin:12px 0;font-size:15px}
+.intro,.anatomy,.summary{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 20px 14px;margin-top:22px}
+.intro h3:first-of-type{margin-top:6px}
+.intro dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14.5px;margin:8px 0}
+.intro dt{font-weight:700;color:var(--a)}
+.intro dd{margin:0;min-width:0;color:var(--mut)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0 4px}
+.stage{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);border-top:3px solid var(--c2,var(--a))}
+.stage b{display:block;font-size:14px;margin-bottom:2px}
+.stage span{font-size:12.5px;color:var(--mut);line-height:1.65}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+
+/* timeline */
+.tl{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:20px 0 26px}
+.tl-title{font-size:12px;letter-spacing:.1em;color:var(--mut);font-weight:700;margin-bottom:8px}
+.tl-row{display:flex;align-items:center;gap:10px;padding:8px 10px;margin-top:8px;border-radius:8px;background:var(--bg);border-left:4px solid var(--c2,var(--a));flex-wrap:wrap}
+.tl-era{flex:none;width:96px;font-size:12.5px;font-weight:700;color:var(--c2,var(--a))}
+.tl-nodes{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.tl-nodes a{color:var(--fg);text-decoration:none;font-size:13px;padding:4px 10px;border-radius:999px;border:1.5px solid var(--c2,var(--a));background:var(--panel);line-height:1.5}
+.tl-nodes a:hover{background:var(--mark)}
+.tl-nodes i{font-style:normal;color:var(--mut);font-size:11px;font-family:var(--mono);margin-left:4px}
+.tl-arrow{color:var(--mut);font-size:12px}
+.tl-note{font-size:12.5px;color:var(--mut);margin:8px 2px 0}
+
+/* diagrams */
+.svg-defs{position:absolute;width:0;height:0;overflow:hidden}
+.fig{margin:16px 0;background:var(--bg);border-radius:10px;padding:12px 10px 10px}
+.figscroll{overflow-x:auto}
+.figscroll svg{display:block;min-width:640px;width:100%;height:auto}
+.fig svg.dg{display:block;width:100%;height:auto}
+.fig figcaption{font-size:13px;color:var(--mut);margin:6px 4px 0;line-height:1.65}
+.dg text{font-family:var(--sans);font-size:13px;fill:var(--fg)}
+.dg .sm{font-size:11px;fill:var(--mut)}
+.dg .xs{font-size:9.5px;fill:var(--mut)}
+.dg .mut{fill:var(--mut)}
+.dg .b{font-weight:700}
+.dg .mono{font-family:var(--mono)}
+.dg .box{fill:var(--panel);stroke:var(--line);stroke-width:1.6}
+.dg .box.a{stroke:var(--a)}.dg .box.b{stroke:var(--b)}.dg .box.c{stroke:var(--c)}.dg .box.d{stroke:var(--d)}.dg .box.e{stroke:var(--e)}
+.dg .box.on{fill:var(--soft);stroke-width:2.4}
+.dg .arr{fill:none;stroke:var(--mut);stroke-width:1.5;marker-end:url(#arr)}
+.dg .arr.b{stroke:var(--b);marker-end:url(#arrB)}
+.dg .arr.c{stroke:var(--c);marker-end:url(#arrC)}
+.dg .dash{fill:none;stroke:var(--mut);stroke-width:1.3;stroke-dasharray:5 4}
+.dg .ax{stroke:var(--line);stroke-width:1;fill:none}
+.dg .gl{stroke:var(--line);stroke-width:.8;fill:none;opacity:.7}
+.dg .ln{fill:none;stroke-width:2.2}
+.dg .bx{fill:none;stroke-width:2}
+.dg .la{stroke:var(--a)}.dg .lb{stroke:var(--b)}.dg .lc{stroke:var(--c)}.dg .ld{stroke:var(--d)}.dg .le{stroke:var(--e)}.dg .lf{stroke:var(--fg)}.dg .lm{stroke:var(--mut)}
+.dg .ta{fill:var(--a)}.dg .tb{fill:var(--b)}.dg .tc{fill:var(--c)}.dg .td{fill:var(--d)}.dg .te{fill:var(--e)}
+.dg .fa{fill:var(--a)}.dg .fb{fill:var(--b)}.dg .fc{fill:var(--c)}.dg .fd{fill:var(--d)}.dg .fe{fill:var(--e)}.dg .ff{fill:var(--fg)}.dg .fp{fill:var(--panel)}
+.dg .k0{fill:var(--a)}.dg .k1{fill:var(--b)}.dg .k2{fill:var(--c)}.dg .k3{fill:var(--d)}.dg .k4{fill:var(--e)}.dg .k5{fill:var(--mut)}
+.dg .s0{stroke:var(--a)}.dg .s1{stroke:var(--b)}.dg .s2{stroke:var(--c)}.dg .s3{stroke:var(--d)}.dg .s4{stroke:var(--e)}.dg .s5{stroke:var(--mut)}
+.dg .cell{cursor:pointer;fill:transparent}
+.dg .cell:hover{fill:var(--fg);fill-opacity:.08}
+
+/* anatomy */
+.ver-bar{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.ver-bar button{font:inherit;font-size:13px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer}
+.ver-bar button.on{background:var(--fg);border-color:var(--fg);color:var(--panel)}
+.anatomy h3{margin-top:26px}
+
+/* articles */
+.line{border-left:2px solid var(--line);margin-left:7px;display:flex;flex-direction:column;gap:22px;margin-top:26px}
+article{position:relative;margin-left:22px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0;scroll-margin-top:14px}
+article::before{content:"";position:absolute;left:-31px;top:22px;width:12px;height:12px;border-radius:50%;background:var(--c2,var(--a));border:2px solid var(--bg)}
+.yr{font-family:var(--mono);font-size:13px;color:var(--c2,var(--a))}
+.who{font-size:13px;color:var(--mut);margin:0}
+.next{font-size:14.5px;border-top:1px solid var(--line);padding-top:10px;margin-bottom:0;color:var(--mut)}
+.next b{color:var(--b)}
+.note{font-size:13px;color:var(--mut)}
+.lab-title{font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--c2,var(--a));margin:22px 0 2px}
+.der{margin:14px 0;border-top:1px dashed var(--line);padding-top:8px}
+summary.dh{cursor:pointer;letter-spacing:.04em;font-size:13px;color:var(--c2,var(--a));font-weight:700}
+.der p{font-size:14px;color:var(--mut);margin:10px 0 2px}
+.m{overflow-x:auto;overflow-y:hidden;margin:10px 0;padding:10px 14px;border-radius:8px;background:var(--bg);font-size:16.5px;line-height:1.4}
+.m .katex-display{margin:.15em 0;text-align:center}
+.m::-webkit-scrollbar{height:6px}
+
+/* labs */
+.lab-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:10px;align-items:start}
+.lab-viz{background:var(--bg);border-radius:10px;padding:8px;min-width:0}
+.lab-viz svg{display:block;width:100%;height:auto}
+.lab-panel{min-width:0}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.seg button,.btn{font:inherit;font-size:12.5px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:5px 10px;cursor:pointer}
+.seg button.on{background:var(--fg);border-color:var(--fg);color:var(--panel)}
+.btn:hover,.seg button:hover{border-color:var(--mut)}
+.slider{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);margin:8px 0}
+.slider input[type=range]{flex:1;min-width:0;accent-color:var(--a)}
+.slider output{font-family:var(--mono);font-size:12.5px;color:var(--fg);min-width:52px;text-align:right}
+.readout{background:var(--bg);border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.85;margin-top:8px}
+.readout .row{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding:2px 0}
+.readout .row:last-child{border-bottom:0}
+.readout b{font-family:var(--mono);font-size:12.5px;text-align:right}
+.readout .nt{font-size:12px;color:var(--mut);margin-top:6px;line-height:1.65}
+.readout .warn{color:var(--b)}
+.readout .good{color:var(--c)}
+.badge{display:inline-block;padding:1px 7px;border-radius:999px;font-size:12px;font-weight:700}
+.badge.c1{background:var(--soft);color:var(--a)}
+.badge.c2{background:color-mix(in srgb,var(--b) 14%,transparent);color:var(--b)}
+.badge.c3{background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
+.vec{display:flex;gap:3px;margin:6px 0 2px}
+.vec div{height:30px;border-radius:5px;font-size:10px;line-height:30px;text-align:center;overflow:hidden;white-space:nowrap;color:var(--fg)}
+.vec .g1{background:color-mix(in srgb,var(--a) 28%,transparent)}
+.vec .g2{background:color-mix(in srgb,var(--mut) 28%,transparent)}
+.vec .g3{background:color-mix(in srgb,var(--c) 28%,transparent)}
+.vec.off div{opacity:.4}
+.stack{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:6px 0}
+.stack span{display:block;height:100%;font-size:11px;line-height:22px;text-align:center;color:#fff;white-space:nowrap;overflow:hidden}
+.stack .s-a{background:var(--a)}.stack .s-b{background:var(--b)}
+table.mini{border-collapse:collapse;width:100%;font-size:12px}
+.mini th,.mini td{text-align:left;padding:2px 4px;border-bottom:1px dashed var(--line)}
+.mini th{color:var(--mut);font-weight:700}
+.full-readout{margin-top:10px}
+
+/* summary */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.tabs button{font:inherit;font-size:13px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:5px 11px;cursor:pointer}
+.tabs button.on{background:var(--a);border-color:var(--a);color:#fff}
+.method-panel{background:var(--bg);border-radius:10px;padding:14px 16px;min-height:150px}
+.method-panel h3{margin:0 0 4px;font-size:17px}
+.method-panel .where{display:inline-block;font-size:12px;font-weight:700;color:var(--a);background:var(--soft);padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}
+.method-panel .formula{font-family:var(--mono);font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0;overflow-x:auto}
+.method-panel p{margin:6px 0;font-size:14px;color:var(--mut)}
+.tblwrap{overflow-x:auto}
+table.cmp{border-collapse:collapse;width:100%;min-width:700px;font-size:13.5px;margin-top:8px}
+.cmp th,.cmp td{text-align:left;vertical-align:top;padding:8px;border-bottom:1px solid var(--line)}
+.cmp th{color:var(--mut);font-weight:700;font-size:12.5px}
+.cmp td:first-child{font-weight:700}
+.foot{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);color:var(--mut);font-size:12px;line-height:1.8}
+.foot a{color:var(--a)}
+
+@media(max-width:700px){
+ .lab-grid{grid-template-columns:minmax(0,1fr)}
+ h1{font-size:26px}
+ .tl-era{width:100%}
+ .intro,.anatomy,.summary{padding:16px 14px 10px}
+ article{margin-left:16px;padding:14px}
+ article::before{left:-25px}
+ .line{margin-left:4px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+
+<svg class="svg-defs" aria-hidden="true">
+<defs>
+<marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="var(--mut)"/></marker>
+<marker id="arrB" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="var(--b)"/></marker>
+<marker id="arrC" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="var(--c)"/></marker>
+</defs>
+</svg>
+
+<div class="wrap">
+<h1>YOLO：一次看完的数学</h1>
+<p class="lede">从 v1 到 YOLO26，一条主线：不断改写「什么是一个好的边界框预测」。每一步都配一个小实验，用同一张街景来演示。</p>
+<nav class="topnav" aria-label="页面导航"><a href="#intro">先读这里</a><a href="#anatomy">模型解剖</a><a href="#pipeline-lab">检测流程</a><a href="#v1">v1</a><a href="#v2">v2</a><a href="#v3">v3</a><a href="#v4">v4</a><a href="#v8">v8</a><a href="#y26">YOLO26</a><a href="#summary">收束</a><button type="button" class="theme-btn" id="yoloTheme">切换深色模式</button></nav>
+
+<section class="intro" id="intro">
+<h2>先读这里：5 分钟看懂 YOLO 在算什么</h2>
+
+<h3>1. 检测 = 对每个位置回答三个问题</h3>
+<p>检测器要在一张图里找出所有物体。对每个候选位置，它要回答：<b>① 这里有物体吗（置信度）；② 框在哪、多大（x, y, w, h）；③ 是什么（类别）。</b>早期的两阶段方法先找出两千个左右的候选区域，再逐个送进网络。YOLO（You Only Look Once）的想法是只看一次：一个网络，一次前向，直接把答案写成一个张量。</p>
+<div class="fig">
+<div class="figscroll">
+<svg class="dg" viewBox="0 0 760 210" role="img" aria-label="两阶段检测器与 YOLO 的流程对比">
+<text x="10" y="20" class="b">两阶段（R-CNN 系）</text>
+<rect class="box a" x="10" y="32" width="86" height="44" rx="8"/><text x="53" y="59" text-anchor="middle">输入图像</text>
+<path class="arr" d="M98 54 H128"/>
+<rect class="box a" x="132" y="32" width="136" height="44" rx="8"/><text x="200" y="52" text-anchor="middle">候选区域</text><text x="200" y="67" text-anchor="middle" class="sm">约 2000 个</text>
+<path class="arr" d="M270 54 H300"/>
+<rect class="box a" x="304" y="32" width="136" height="44" rx="8"/><text x="372" y="52" text-anchor="middle">逐个过 CNN</text><text x="372" y="67" text-anchor="middle" class="sm">重复计算很多</text>
+<path class="arr" d="M442 54 H472"/>
+<rect class="box a" x="476" y="32" width="136" height="44" rx="8"/><text x="544" y="59" text-anchor="middle">分类 + 修框</text>
+<path class="arr" d="M614 54 H644"/>
+<rect class="box" x="648" y="32" width="100" height="44" rx="8"/><text x="698" y="59" text-anchor="middle">NMS</text>
+<text x="10" y="116" class="b tb">YOLO（一阶段）</text>
+<rect class="box b" x="10" y="128" width="86" height="44" rx="8"/><text x="53" y="155" text-anchor="middle">输入图像</text>
+<path class="arr b" d="M98 150 H168"/>
+<rect class="box b" x="172" y="128" width="190" height="44" rx="8"/><text x="267" y="148" text-anchor="middle" class="b">一个 CNN，一次前向</text><text x="267" y="163" text-anchor="middle" class="sm">不用候选区域</text>
+<path class="arr b" d="M364 150 H394"/>
+<rect class="box b" x="398" y="128" width="214" height="44" rx="8"/><text x="505" y="148" text-anchor="middle">网格张量</text><text x="505" y="163" text-anchor="middle" class="sm">每格：框 + 置信度 + 类别</text>
+<path class="arr" d="M614 150 H644"/>
+<rect class="box" x="648" y="128" width="100" height="44" rx="8"/><text x="698" y="148" text-anchor="middle">NMS</text><text x="698" y="163" text-anchor="middle" class="sm">YOLO26 可省</text>
+<text x="380" y="198" text-anchor="middle" class="sm">快的原因：把「找候选」和「分类」合成同一次卷积计算</text>
+</svg>
+</div>
+<figcaption>YOLO 的所有版本都保留「单次前向」这个速度优势，变的是张量里放什么、损失怎么写。</figcaption>
+</div>
+
+<h3>2. 贯穿全文的例子：一条街景</h3>
+<div class="lab-grid">
+<div class="lab-viz"><svg class="dg" id="hero-scene" viewBox="0 0 448 448" role="img" aria-label="街景示例：汽车、两个重叠的行人、小狗、两只小鸟，以及它们的真值框"></svg></div>
+<div class="lab-panel">
+<p style="margin-top:2px">这张 448×448 的图里有 6 个目标，每个都故意挑成一种「难点」：</p>
+<dl style="font-size:13.5px">
+<dt style="color:var(--b)">汽车</dt><dd>大目标，210×130 px。</dd>
+<dt style="color:var(--a)">行人 A、B</dt><dd>一个挡着另一个，真值框 IoU ≈ 0.34，拥挤场景。</dd>
+<dt style="color:var(--c)">小狗</dt><dd>中等偏小，44×50 px。</dd>
+<dt style="color:var(--d)">小鸟 ×2</dt><dd>很小，而且挨得很近，中心落在同一个 64 px 格子里。</dd>
+</dl>
+<p class="note">后面每个实验都回到这张图：看 v1 怎么编码目标、怎么把两只小鸟挤成一个，v3 怎么把它们分到不同尺度，YOLO26 怎么不靠 NMS 区分两个人。</p>
+</div>
+</div>
+
+<h3>3. 一把尺子：IoU</h3>
+<div class="lab-grid">
+<div class="lab-viz"><svg class="dg" viewBox="0 0 320 170" role="img" aria-label="IoU：两个框的交集面积除以并集面积">
+<rect x="40" y="30" width="130" height="90" class="bx lb"/><rect x="100" y="60" width="130" height="90" class="bx la"/>
+<rect x="100" y="60" width="70" height="60" class="fc" fill-opacity=".35"/>
+<text x="46" y="24" class="tb sm">真实框</text><text x="236" y="150" class="ta sm">预测框</text><text x="135" y="94" class="tc b" text-anchor="middle">交</text>
+</svg></div>
+<div class="lab-panel">
+<div class="m">\mathrm{IoU}=\frac{|A\cap B|}{|A\cup B|}</div>
+<p style="font-size:14px;color:var(--mut)">0 表示完全不沾边，1 表示完全重合。置信度、锚框聚类、CIoU 损失、NMS 里的「重复框」判断都靠它。</p>
+</div>
+</div>
+
+<h3>4. 四次改写</h3>
+<div class="steps">
+<div class="stage" style="--c2:var(--a)"><b>① 直接回归（v1）</b><span>网格 + 绝对坐标，平方误差。</span></div>
+<div class="stage" style="--c2:var(--b)"><b>② 先验与多尺度（v2–v3）</b><span>锚框给形状先验；三个尺度分工大小目标。</span></div>
+<div class="stage" style="--c2:var(--c)"><b>③ 几何与分布（v4–v8）</b><span>CIoU 把几何写进损失；DFL 把距离变成分布。</span></div>
+<div class="stage" style="--c2:var(--d)"><b>④ 端到端（YOLO26）</b><span>去掉 DFL 和 NMS，一对一匹配。</span></div>
+</div>
+
+<h3>会遇到的几个符号</h3>
+<dl>
+<dt>S, B</dt><dd>网格边长（S×S 格）、每格预测的框数。</dd>
+<dt>(x, y, w, h)</dt><dd>框的中心坐标与宽高。</dd>
+<dt>C</dt><dd>置信度：有物体的把握 × 框得准不准。</dd>
+<dt>p(c)</dt><dd>第 c 个类别的概率。</dd>
+<dt>p<sub>w</sub>, p<sub>h</sub></dt><dd>锚框（先验框）的宽和高。</dd>
+<dt>stride</dt><dd>特征图一个格子对应原图多少像素，如 8、16、32。</dd>
+<dt>NMS</dt><dd>非极大值抑制：把重叠的重复框删掉，只留得分最高的。</dd>
+</dl>
+</section>
+
+<nav class="tl" aria-label="发展时间线">
+<div class="tl-title">一条主线，四次改写</div>
+<div class="tl-row" style="--c2:var(--a)"><span class="tl-era">直接回归</span><div class="tl-nodes"><a href="#v1">YOLOv1<i>2016</i></a></div></div>
+<div class="tl-row" style="--c2:var(--b)"><span class="tl-era">先验与多尺度</span><div class="tl-nodes"><a href="#v2">YOLOv2<i>2017</i></a><span class="tl-arrow">→</span><a href="#v3">YOLOv3<i>2018</i></a></div></div>
+<div class="tl-row" style="--c2:var(--c)"><span class="tl-era">几何与分布</span><div class="tl-nodes"><a href="#v4">YOLOv4<i>2020</i></a><span class="tl-arrow">→</span><a href="#v8">YOLOv8<i>2023</i></a></div></div>
+<div class="tl-row" style="--c2:var(--d)"><span class="tl-era">端到端</span><div class="tl-nodes"><a href="#y26">YOLO26<i>2026</i></a></div></div>
+<p class="tl-note">中间的 v5–v7 等版本主要是工程和结构改进，这里只跟踪「损失与预测方式」这条数学主线。</p>
+</nav>
+
+<section class="anatomy" id="anatomy">
+<div class="yr" style="color:var(--a)">MODEL ANATOMY</div>
+<h2>把模型摊开看：每个版本的「头」和输出长什么样</h2>
+<p>主干网络负责提特征，颈部融合不同层的特征，检测头把特征变成预测。点下面的版本，看输入、各部分、输出张量，以及一张图上要产生多少个候选框。</p>
+<div class="ver-bar" id="ver-bar"></div>
+<div class="fig"><div class="figscroll"><svg class="dg" id="anat-svg" viewBox="0 0 880 360" role="img" aria-label="各版本 YOLO 的结构与候选框数量"></svg></div>
+<figcaption id="anat-cap"></figcaption></div>
+</section>
+
+
+<section class="gpt-panel" id="pipeline-lab">
+<div class="gpt-tag">02 / DETECTION PIPELINE · 动态演示</div>
+<h2>先让检测「动起来」：一张图怎样变成框？</h2>
+<p class="note">用一张 448×448 的合成街景、7×7 网格和两个目标，演示 YOLOv1 的责任网格。切换阶段，看网络输出如何一步步变成最终检测框。</p>
+<div class="seg" id="yStageBtns"><button type="button" class="on" data-stage="0">① 输入图像</button><button type="button" data-stage="1">② 网格划分</button><button type="button" data-stage="2">③ 预测候选框</button><button type="button" data-stage="3">④ 置信度筛选</button><button type="button" data-stage="4">⑤ 最终检测</button></div>
+<div class="lab-grid">
+<div class="lab-viz"><svg class="dg" id="yPipeSvg" viewBox="0 0 520 360" role="img" aria-label="YOLO 检测流程示意"></svg>
+<div class="gpt-legend"><span><i style="background:var(--a)"></i>目标 A：行人</span><span><i style="background:var(--b)"></i>目标 B：汽车</span><span><i style="background:var(--c)"></i>最终保留框</span></div></div>
+<div class="lab-panel"><div class="readout" id="yStageReadout"></div><div class="seg" style="margin-top:8px"><button type="button" class="on" id="yNextStage">下一步 →</button></div><p class="note">教学用合成场景，不是实际 VOC 图片。网格负责分配预测责任；框的位置与大小仍由网络回归。</p></div>
+</div>
+<div class="gpt-steps"><div class="gpt-step"><b>Image</b>448×448×3</div><div class="gpt-step"><b>Grid</b>7×7 cells</div><div class="gpt-step"><b>Boxes</b>每格 B 个</div><div class="gpt-step"><b>Scores</b>置信度 × 类别</div><div class="gpt-step"><b>Output</b>框 + 类别</div></div>
+</section>
+
+<div class="line">
+
+<article id="v1" style="--c2:var(--a)">
+<div class="yr">起点 · CVPR 2016</div><h2>YOLOv1：检测就是一个回归问题</h2>
+<p class="who">Redmon, Divvala, Girshick, Farhadi</p>
+<p>YOLOv1 把整张图切成 7×7 的网格。哪个格子包含物体的中心，哪个格子就负责这个物体。每格预测 2 个框（各 5 个数）加 20 个类别概率，所以输出是一个 <b>7×7×30</b> 的张量。</p>
+<div class="fig"><div class="figscroll">
+<svg class="dg" viewBox="0 0 760 200" role="img" aria-label="YOLOv1 把图像切成 7×7 网格，每格输出 30 个数：两个框各 5 个数，加 20 个类别概率">
+<rect x="20" y="30" width="140" height="140" fill="var(--soft)" stroke="var(--line)" stroke-width="1.5"/>
+<g class="gl"><path d="M40 30V170M60 30V170M80 30V170M100 30V170M120 30V170M140 30V170M20 50H160M20 70H160M20 90H160M20 110H160M20 130H160M20 150H160"/></g>
+<rect x="100" y="90" width="20" height="20" class="fb" fill-opacity=".45" stroke="var(--b)" stroke-width="2"/>
+<text x="90" y="190" text-anchor="middle" class="sm">448×448 图像切成 7×7 格</text>
+<path class="arr b" d="M122 100 C200 100 220 76 272 76"/>
+<text x="290" y="52" class="b">这一格的 30 个数</text>
+<g>
+<rect x="290" y="64" width="68" height="28" rx="5" fill="var(--a)" fill-opacity=".25" stroke="var(--a)"/><text x="324" y="83" text-anchor="middle" class="sm">x y w h C</text>
+<rect x="362" y="64" width="68" height="28" rx="5" fill="var(--mut)" fill-opacity=".25" stroke="var(--mut)"/><text x="396" y="83" text-anchor="middle" class="sm">x y w h C</text>
+<rect x="434" y="64" width="270" height="28" rx="5" fill="var(--c)" fill-opacity=".25" stroke="var(--c)"/><text x="569" y="83" text-anchor="middle" class="sm">20 个类别概率（猫、狗、汽车…）</text>
+</g>
+<text x="324" y="110" text-anchor="middle" class="sm">框 1</text><text x="396" y="110" text-anchor="middle" class="sm">框 2</text><text x="569" y="110" text-anchor="middle" class="sm">整格共用一组</text>
+<text x="290" y="146" class="b">7 × 7 格 × 30 = 1470 个数</text>
+<text x="290" y="166" class="sm">注意：两个框共用同一组类别概率，一格只能认出一类物体。</text>
+</svg></div>
+<figcaption>置信度 C 把「有没有物体」和「框得准不准」合成了一个数。</figcaption></div>
+<div class="m">C=\Pr(\text{Object})\times \mathrm{IoU}_{\text{pred}}^{\text{truth}}</div>
+
+<h4 class="lab-title">实验 A · 目标是怎么编码的</h4>
+<p style="margin-top:4px">换一个网格大小，点任意一格，看训练时这一格要拟合的 30 维目标向量。</p>
+<div class="lab-grid">
+<div class="lab-viz" id="grid-svg"></div>
+<div class="lab-panel">
+<div class="seg" id="grid-s"><button type="button" data-v="4">4×4</button><button type="button" data-v="7" class="on">7×7（v1）</button><button type="button" data-v="13">13×13</button></div>
+<div class="readout" id="grid-read"></div>
+</div>
+</div>
+<p class="note">彩色格子里有物体中心；红色格子里不止一个物体。v1 的每格只有一组类别概率，两个物体同格就必须丢掉一个。</p>
+
+<h3>损失函数：五个分项，两个权重</h3>
+<div class="m">\begin{aligned}
+\mathcal L_{\mathrm{v1}}={}&amp;\lambda_{\mathrm{coord}}\sum_{i=0}^{S^2}\sum_{j=0}^{B}\mathbb 1_{ij}^{\mathrm{obj}}\big[(x_i-\hat x_i)^2+(y_i-\hat y_i)^2\big]\\
+&amp;+\lambda_{\mathrm{coord}}\sum_{i=0}^{S^2}\sum_{j=0}^{B}\mathbb 1_{ij}^{\mathrm{obj}}\big[(\sqrt{w_i}-\sqrt{\hat w_i})^2+(\sqrt{h_i}-\sqrt{\hat h_i})^2\big]\\
+&amp;+\sum_{i=0}^{S^2}\sum_{j=0}^{B}\mathbb 1_{ij}^{\mathrm{obj}}(C_i-\hat C_i)^2+\lambda_{\mathrm{noobj}}\sum_{i=0}^{S^2}\sum_{j=0}^{B}\mathbb 1_{ij}^{\mathrm{noobj}}(C_i-\hat C_i)^2\\
+&amp;+\sum_{i=0}^{S^2}\mathbb 1_{i}^{\mathrm{obj}}\sum_{c\in\text{classes}}\big(p_i(c)-\hat p_i(c)\big)^2
+\end{aligned}</div>
+<p>其中 λ<sub>coord</sub>=5，λ<sub>noobj</sub>=0.5。下面两个实验分别演示后两个设计：对宽高取平方根，以及给背景降权。</p>
+
+<h4 class="lab-title">实验 B1 · 为什么对宽高取平方根</h4>
+<div class="lab-grid">
+<div class="lab-viz" id="sqrt-svg"></div>
+<div class="lab-panel">
+<label class="slider" for="sq-d">宽度预测误差 Δ<input type="range" id="sq-d" min="2" max="30" step="1" value="10"><output id="sq-d-out"></output></label>
+<label class="slider" for="sq-s">小目标宽度<input type="range" id="sq-s" min="10" max="80" step="1" value="20"><output id="sq-s-out"></output></label>
+<label class="slider" for="sq-l">大目标宽度<input type="range" id="sq-l" min="100" max="400" step="5" value="200"><output id="sq-l-out"></output></label>
+<div class="readout" id="sq-read"></div>
+</div>
+</div>
+
+<h4 class="lab-title">实验 B2 · λ<sub>noobj</sub>：别让背景淹没前景</h4>
+<div class="lab-grid">
+<div class="lab-viz" id="noobj-svg"></div>
+<div class="lab-panel">
+<label class="slider" for="no-c">网络当前给每个框的置信度<input type="range" id="no-c" min="0.05" max="0.9" step="0.05" value="0.3"><output id="no-c-out"></output></label>
+<label class="slider" for="no-l">λ<sub>noobj</sub><input type="range" id="no-l" min="0" max="1" step="0.05" value="0.5"><output id="no-l-out"></output></label>
+<div class="readout" id="no-read"></div>
+</div>
+</div>
+<p class="note">图里的 7×7×2 共 98 个预测框，按我们的街景只有 4 个格子有物体中心（两个行人同格、两只鸟同格），其余 94 个都是背景。</p>
+
+<details class="der"><summary class="dh">平方根的直觉：同样 10 px 的误差</summary>
+<p>以 448 px 归一化。目标宽 20 px 时，10 px 的误差是 50% 的偏差；目标宽 200 px 时只有 5%。直接用平方误差，两者的损失完全一样；取平方根之后，小目标的损失大约是大目标的 8 倍，网络会更认真地对待小框。</p>
+</details>
+<p class="next"><b>遗留问题：</b>平方误差对「框得准不准」区分度很粗；一格只能认一类；直接回归绝对宽高，训练不稳，召回率偏低。</p>
+
+<div class="lab-title">动手实验室 · YOLOv1 损失联动</div>
+<p class="note">假设一个负责目标的网格，真实框中心为 (0.50, 0.50)，宽高为 (0.40, 0.30)。调节预测值，实时观察坐标损失、宽高平方根损失、置信度损失和一个示例总损失。</p>
+<div class="gpt-formula">L = λcoord·Lxy + λcoord·Lwh + Lobj + λnoobj·Lnoobj + Lclass
+示例：Lwh = (√w − √w*)² + (√h − √h*)²，λcoord = 5</div>
+<div class="lab-grid">
+<div class="lab-viz"><svg class="dg" id="yLossSvg" viewBox="0 0 500 310" role="img" aria-label="预测框与真实框的差异"></svg>
+<div class="gpt-legend"><span><i style="background:var(--c)"></i>真实框</span><span><i style="background:var(--b)"></i>预测框</span></div></div>
+<div class="lab-panel">
+<label class="slider">预测中心 x<input id="yxRange" type="range" min="0.2" max="0.8" step="0.01" value="0.58"><output id="yxOut">0.58</output></label>
+<label class="slider">预测中心 y<input id="yyRange" type="range" min="0.2" max="0.8" step="0.01" value="0.44"><output id="yyOut">0.44</output></label>
+<label class="slider">预测宽度 w<input id="ywRange" type="range" min="0.1" max="0.7" step="0.01" value="0.32"><output id="ywOut">0.32</output></label>
+<label class="slider">预测高度 h<input id="yhRange" type="range" min="0.1" max="0.7" step="0.01" value="0.38"><output id="yhOut">0.38</output></label>
+<label class="slider">预测置信度 C<input id="ycRange" type="range" min="0" max="1" step="0.01" value="0.65"><output id="ycOut">0.65</output></label>
+<div class="readout" id="yLossReadout"></div>
+<div class="seg" style="margin-top:8px"><button type="button" class="on" id="yResetLoss">恢复示例参数</button></div>
+</div>
+</div>
+<p class="note">这里只计算一个负责目标的预测框的正样本主要项；完整训练损失还包括无目标项、类别项以及 batch 归一化。与上面的「平方根直觉」「λ noobj」两个小实验互补。</p>
+</article>
+
+<article id="v2" style="--c2:var(--b)">
+<div class="yr">先验框 · CVPR 2017</div><h2>YOLOv2：不再从零想象框，改成微调锚框</h2>
+<p class="who">Redmon, Farhadi（YOLO9000）</p>
+<p>YOLOv2 最重要的公式级改动：放弃直接回归 (w, h)，改成回归<b>相对于锚框的偏移</b>。锚框不是拍脑袋定的，而是在训练集的真实框上做 <b>K-means 聚类</b>得到的，一共 5 个。</p>
+<div class="m">b_x=\sigma(t_x)+c_x,\quad b_y=\sigma(t_y)+c_y,\quad b_w=p_w\,e^{t_w},\quad b_h=p_h\,e^{t_h}</div>
+<p>σ 把中心偏移压在 (0,1) 内，保证中心不会跑出本格；宽高用指数乘到锚框上，t=0 就是「正好等于锚框」。</p>
+
+<h4 class="lab-title">实验 C1 · 用 1−IoU 做 K-means</h4>
+<p style="margin-top:4px">每个点是一个真实框的 (宽, 高)，相对整图。点「下一步」交替做「分配」和「更新中心」，也可以直接跑到收敛。</p>
+<div class="lab-grid">
+<div class="lab-viz" id="km-svg"></div>
+<div class="lab-panel">
+<label class="slider" for="km-k">锚框数 k<input type="range" id="km-k" min="1" max="8" step="1" value="5"><output id="km-k-out"></output></label>
+<div class="seg" id="km-m"><button type="button" data-v="iou" class="on">距离 = 1 − IoU</button><button type="button" data-v="euc">距离 = 欧氏</button></div>
+<div class="seg"><button type="button" class="btn" id="km-step">下一步</button><button type="button" class="btn" id="km-run">跑到收敛</button><button type="button" class="btn" id="km-reset">重新初始化</button></div>
+<div class="readout" id="km-read"></div>
+</div>
+</div>
+
+<div class="m">d(\text{box},\text{centroid})=1-\mathrm{IoU}(\text{box},\text{centroid})</div>
+<p>用欧氏距离的话，大框的绝对误差天然更大，聚类会偏向大框；1−IoU 与尺寸无关，大小目标一视同仁。</p>
+
+<h4 class="lab-title">实验 C2 · 解码：锚框 + 偏移 = 预测框</h4>
+<p style="margin-top:4px">目标是街景里的行人 A。选一个锚框，拖动 t 值，或者一键看「要对齐需要多大的 t」。</p>
+<div class="lab-grid">
+<div class="lab-viz" id="dec-svg"></div>
+<div class="lab-panel">
+<div class="seg" id="dec-a"><button type="button" data-v="0" class="on">高瘦锚框</button><button type="button" data-v="1">宽扁锚框</button><button type="button" data-v="2">小方锚框</button></div>
+<label class="slider" for="dec-tx">t<sub>x</sub><input type="range" id="dec-tx" min="-3" max="3" step="0.05" value="0"><output id="dec-tx-out"></output></label>
+<label class="slider" for="dec-ty">t<sub>y</sub><input type="range" id="dec-ty" min="-3" max="3" step="0.05" value="0"><output id="dec-ty-out"></output></label>
+<label class="slider" for="dec-tw">t<sub>w</sub><input type="range" id="dec-tw" min="-2" max="2" step="0.02" value="0"><output id="dec-tw-out"></output></label>
+<label class="slider" for="dec-th">t<sub>h</sub><input type="range" id="dec-th" min="-2" max="2" step="0.02" value="0"><output id="dec-th-out"></output></label>
+<button type="button" class="btn" id="dec-fit">对齐到行人 A</button>
+<div class="readout" id="dec-read"></div>
+</div>
+</div>
+<p class="note">视图是 13×13 网格的一块 7×7 区域，一格 = 32 px。高亮的是负责行人 A 的格子，预测中心被 σ 限制在这个格子里。</p>
+<p class="next"><b>遗留问题：</b>一个尺度的 13×13 网格对小目标太粗；分类还是互斥的 softmax，处理不了「人 + 骑行者」这种多标签。</p>
+</article>
+
+<article id="v3" style="--c2:var(--b)">
+<div class="yr">多尺度 · arXiv 2018</div><h2>YOLOv3：三个尺度，各管一段大小</h2>
+<p class="who">Redmon, Farhadi</p>
+<p>YOLOv3 在 13×13、26×26、52×52 三个尺度上同时预测：浅层、高分辨率的特征图看小物体，深层、低分辨率的看大物体。9 个锚框（聚类得到）平均分给三个尺度。分类损失也从平方误差换成<b>二元交叉熵</b>，每个类别独立判断。</p>
+<div class="m">\mathcal L_{\mathrm{cls}}=-\sum_{c}\Big[y_c\log\sigma(z_c)+(1-y_c)\log\big(1-\sigma(z_c)\big)\Big]\qquad\text{而不是}\qquad p_c=\frac{e^{z_c}}{\sum_k e^{z_k}}</div>
+
+<h4 class="lab-title">实验 D1 · 每个物体被分到哪个尺度</h4>
+<p style="margin-top:4px">规则是：把物体的宽高和 9 个锚框比 IoU，IoU 最大的锚框所在的尺度负责它。街景里的小鸟在 7×7 里挤在一格，到了 52×52 就分开了。</p>
+<div class="lab-grid">
+<div class="lab-viz" id="ms-svg"></div>
+<div class="lab-panel">
+<div class="seg" id="ms-s"><button type="button" data-v="13" class="on">13×13</button><button type="button" data-v="26">26×26</button><button type="button" data-v="52">52×52</button></div>
+<div class="readout" id="ms-read"></div>
+</div>
+</div>
+
+<h4 class="lab-title">实验 D2 · softmax 与 sigmoid 的区别</h4>
+<p style="margin-top:4px">同一个框，四个类别的原始得分 z。softmax 要求概率加起来为 1，sigmoid 让每个类别独立打分。</p>
+<div class="lab-grid">
+<div class="lab-viz" id="bce-svg"></div>
+<div class="lab-panel">
+<div class="seg" id="bce-p"><button type="button" data-v="0" class="on">人 + 骑行者</button><button type="button" data-v="1">只有汽车</button><button type="button" data-v="2">拿不准</button></div>
+<label class="slider" for="bce-0">z · 行人<input type="range" id="bce-0" min="-4" max="4" step="0.1" value="2.5"><output id="bce-0-out"></output></label>
+<label class="slider" for="bce-1">z · 骑行者<input type="range" id="bce-1" min="-4" max="4" step="0.1" value="2.2"><output id="bce-1-out"></output></label>
+<label class="slider" for="bce-2">z · 自行车<input type="range" id="bce-2" min="-4" max="4" step="0.1" value="-2"><output id="bce-2-out"></output></label>
+<label class="slider" for="bce-3">z · 汽车<input type="range" id="bce-3" min="-4" max="4" step="0.1" value="-3"><output id="bce-3-out"></output></label>
+<div class="readout" id="bce-read"></div>
+</div>
+</div>
+<details class="der"><summary class="dh">坐标损失里的尺度权重</summary>
+<p>常见 v3 实现会给坐标损失乘 (2 − w·h)（w、h 为相对整图的宽高），小框的权重更大，大框更小，让不同大小的目标对回归误差的贡献更均衡。</p>
+</details>
+<p class="next"><b>遗留问题：</b>回归项仍是坐标上的平方误差，它不知道「框重叠了多少」。两个框的 IoU 很高时，坐标误差可以不小；IoU 为 0 时，又完全没有指引。</p>
+</article>
+
+<article id="v4" style="--c2:var(--c)">
+<div class="yr">几何损失 · arXiv 2020</div><h2>YOLOv4：CIoU，让定位损失看见几何</h2>
+<p class="who">Bochkovskiy, Wang, Liao</p>
+<p>YOLOv4 把回归损失从平方误差升级为 <b>CIoU</b>。它在 1 − IoU 之外再加两项：一项管中心点距离，一项管宽高比。</p>
+<div class="m">\mathcal L_{\mathrm{CIoU}}=1-\mathrm{IoU}+\frac{\rho^2(\mathbf b,\mathbf b^{gt})}{c^2}+\alpha v,\qquad v=\frac{4}{\pi^2}\Big(\arctan\frac{w^{gt}}{h^{gt}}-\arctan\frac wh\Big)^2,\quad \alpha=\frac{v}{(1-\mathrm{IoU})+v}</div>
+<p>ρ 是两个框中心的欧氏距离，c 是同时包住两个框的最小外接矩形的对角线长。</p>
+
+<h4 class="lab-title">实验 E · 框不重叠时，IoU 损失为什么没用</h4>
+<p style="margin-top:4px">蓝线是 1−IoU，红线是 CIoU。拖动预测框的位置和形状，看两条曲线如何分开。</p>
+<div class="lab-grid">
+<div class="lab-viz" id="ciou-svg"></div>
+<div class="lab-panel">
+<div class="seg" id="ciou-p"><button type="button" class="btn" data-v="0">不重叠</button><button type="button" class="btn" data-v="1">同心，宽高比不同</button><button type="button" class="btn" data-v="2">几乎重合</button></div>
+<label class="slider" for="ci-dx">中心 x 偏移<input type="range" id="ci-dx" min="-170" max="170" step="2" value="120"><output id="ci-dx-out"></output></label>
+<label class="slider" for="ci-dy">中心 y 偏移<input type="range" id="ci-dy" min="-80" max="80" step="2" value="20"><output id="ci-dy-out"></output></label>
+<label class="slider" for="ci-w">预测宽<input type="range" id="ci-w" min="30" max="200" step="2" value="100"><output id="ci-w-out"></output></label>
+<label class="slider" for="ci-h">预测高<input type="range" id="ci-h" min="30" max="160" step="2" value="80"><output id="ci-h-out"></output></label>
+<div class="readout" id="ci-read"></div>
+</div>
+</div>
+<p class="note">灰色真实框固定为 120×70。曲线随当前的 y 偏移、宽、高重新计算，只改变 x 偏移这一个变量。</p>
+<details class="der"><summary class="dh">三项分别管什么</summary>
+<p>IoU 项管重叠面积；ρ²/c² 项在不重叠时仍有梯度，会把预测框的中心拉向真实框；αv 项在中心已经对齐时继续把宽高比往真实框靠。</p>
+</details>
+<p class="next"><b>遗留问题：</b>锚框的形状要靠聚类预先定；回归目标还是一个确定的数，网络表达不出「这条边我拿不准」。</p>
+</article>
+
+<article id="v8" style="--c2:var(--c)">
+<div class="yr">无锚框 + 分布 · 2023</div><h2>YOLOv8：Anchor-Free 与 DFL</h2>
+<p class="who">Ultralytics</p>
+<p>YOLOv8 彻底抛弃锚框：检测头直接预测<b>从网格点到目标框四条边的距离</b> (l, t, r, b)。更特别的是 <b>DFL（Distribution Focal Loss）</b>：每个距离不再是一个数，而是分成 16 个 bin 的概率分布，用分类的方式去学。</p>
+<div class="fig"><div id="dfl-fig"></div>
+<figcaption>以行人 A 为例，在 stride=8 的特征图上，负责它的网格点离四条边的距离（单位：stride）。</figcaption></div>
+<div class="m">\mathrm{DFL}(S_i,S_{i+1})=-\Big[(y_{i+1}-y)\log S_i+(y-y_i)\log S_{i+1}\Big],\qquad \hat y=\sum_{i=0}^{15} i\cdot S_i</div>
+<div class="m">\mathcal L=\lambda_1\mathcal L_{\mathrm{cls}}+\lambda_2\mathcal L_{\mathrm{CIoU}}+\lambda_3\mathcal L_{\mathrm{DFL}}</div>
+
+<h4 class="lab-title">实验 F · 把一个距离变成一个分布</h4>
+<div class="lab-grid">
+<div class="lab-viz" id="dfl-svg"></div>
+<div class="lab-panel">
+<div class="seg" id="dfl-side"><button type="button" data-v="l" class="on">左 l</button><button type="button" data-v="t">上 t</button><button type="button" data-v="r">右 r</button><button type="button" data-v="b">下 b</button></div>
+<label class="slider" for="df-y">真实距离 y<input type="range" id="df-y" min="0.1" max="14.9" step="0.01" value="4.93"><output id="df-y-out"></output></label>
+<label class="slider" for="df-mu">预测分布的中心<input type="range" id="df-mu" min="0" max="15" step="0.1" value="6"><output id="df-mu-out"></output></label>
+<label class="slider" for="df-sg">预测分布的宽度<input type="range" id="df-sg" min="0.3" max="4" step="0.05" value="1.5"><output id="df-sg-out"></output></label>
+<button type="button" class="btn" id="df-best">把分布调到最优</button>
+<div class="readout" id="df-read"></div>
+</div>
+</div>
+<p class="note">绿线是真实距离，红线是分布的期望（最终输出的距离），空心点是 DFL 的目标权重，只落在 y 左右相邻的两个 bin 上。</p>
+<details class="der"><summary class="dh">为什么 DFL 只盯相邻两个 bin</summary>
+<p>目标 y 落在 bin i 与 i+1 之间，就把监督按距离远近分给这两个 bin：离谁近，谁的权重大。损失最低时分布恰好等于这对权重，期望值也正好回到 y。分布的宽度还显式表达了模型对这条边有多不确定，这对边界模糊的小目标尤其有用。YOLOv8 的损失权重默认约为框 7.5、分类 0.5、DFL 1.5。</p>
+</details>
+<p class="next"><b>遗留问题：</b>DFL 要对每条边做 16 维 softmax，导出到边缘设备时多出一段难优化的算子；NMS 也仍是推理流程中不可导、依赖阈值的一环。</p>
+</article>
+
+<article id="y26" style="--c2:var(--d)">
+<div class="yr">端到端 · 2026</div><h2>YOLO26：拆掉 DFL，也拆掉 NMS</h2>
+<p class="who">Ultralytics</p>
+<p>YOLO26 的目标是让推理变成确定性的映射：<b>移除 DFL，回归恢复为直接坐标；用一对一标签分配训练检测头，每个物体只对应一个预测，因此不再需要 NMS。</b>推理延迟不再随场景中物体数量剧烈波动，对边缘部署尤其友好。</p>
+<div class="m">\mathcal F_{\text{YOLO26}}:\ \mathbf x\in\mathbb R^{H\times W\times 3}\ \longrightarrow\ \{(\hat b_i,\hat c_i)\}_{i=1}^{K}</div>
+
+<h4 class="lab-title">实验 G1 · NMS 的两难，与一对一的解法</h4>
+<p style="margin-top:4px">每个物体周围有 6 个得分不同的候选框。传统做法靠 IoU 阈值删重复；调低会误杀并排的两个行人，调高又留下重复框。</p>
+<div class="lab-grid">
+<div class="lab-viz" id="nms-svg"></div>
+<div class="lab-panel">
+<div class="seg" id="nms-m"><button type="button" data-v="raw">NMS 前</button><button type="button" data-v="nms" class="on">传统 + NMS</button><button type="button" data-v="o2o">YOLO26 一对一</button></div>
+<label class="slider" for="nms-t" id="nms-t-row">NMS 的 IoU 阈值<input type="range" id="nms-t" min="0.1" max="0.9" step="0.05" value="0.5"><output id="nms-t-out"></output></label>
+<div class="readout" id="nms-read"></div>
+</div>
+</div>
+<p class="note">一对一匹配在训练阶段就让网络学会「别的格子不要重复预测同一个物体」，推理时直接取输出，没有阈值要调。这里的候选框是模拟数据，用来说明机制。</p>
+
+<h3>两个训练技巧</h3>
+<div class="m">\mathcal L_{\mathrm{total}}(t)=\lambda_t\,\mathcal L_{\mathrm{cls}}+(1-\lambda_t)\,\mathcal L_{\mathrm{box}},\qquad \lambda_t=\lambda_{\min}+(\lambda_{\max}-\lambda_{\min})\cos\!\Big(\frac{\pi t}{2T}\Big)</div>
+<div class="m">\tau_{\mathrm{dyn}}=\tau_{\mathrm{base}}\Big(1-\alpha\,e^{-A_{\mathrm{obj}}/A_{\mathrm{img}}}\Big)</div>
+<p>第一个是 <b>ProgLoss</b>：分类和框回归的权重随训练进度变化，早期偏重语义，后期偏重几何精度。第二个是 <b>STAL</b>：给正样本分配用的 IoU 阈值随目标面积缩小，小目标的阈值更低，即使预测点和它重叠很少，也能拿到正样本监督。</p>
+
+<h4 class="lab-title">实验 G2 · ProgLoss：权重怎么随训练移动</h4>
+<div class="lab-grid">
+<div class="lab-viz" id="pl-svg"></div>
+<div class="lab-panel">
+<label class="slider" for="pl-t">训练进度 t / T<input type="range" id="pl-t" min="0" max="1" step="0.01" value="0.3"><output id="pl-t-out"></output></label>
+<div class="readout" id="pl-read"></div>
+</div>
+</div>
+
+<h4 class="lab-title">实验 G3 · STAL：目标越小，门槛越低</h4>
+<div class="lab-grid">
+<div class="lab-viz" id="st-svg"></div>
+<div class="lab-panel">
+<label class="slider" for="st-a">目标面积占整图<input type="range" id="st-a" min="-4" max="0" step="0.05" value="-2.35"><output id="st-a-out"></output></label>
+<div class="seg" id="st-p"><button type="button" class="btn" data-v="bird">小鸟</button><button type="button" class="btn" data-v="dog">小狗</button><button type="button" class="btn" data-v="car">汽车</button></div>
+<div class="readout" id="st-read"></div>
+</div>
+</div>
+<p class="note">两个实验里的 λ<sub>min</sub>、λ<sub>max</sub>、α、τ<sub>base</sub> 都是示意取值（0.2、0.8、0.8、0.5），公式形式来自 YOLO26 的技术报告，曲线用来看趋势。</p>
+
+<p class="next"><b>收束：</b>v1 用绝对坐标的平方误差，v2 用锚框偏移，v4 用 CIoU 把几何写进损失，v8 用 DFL 把回归变成分布学习，YOLO26 为了端到端的纯粹性把 DFL 和 NMS 一并舍弃。每一次改写，都是在「速度、精度与工程确定性」之间把平衡点往前推。</p>
+</article>
+</div>
+
+<section class="summary" id="summary">
+<h2>一张表收束：「好的框」被怎样定义</h2>
+<p>点击版本名切换细节面板，对照每一代怎么写回归、分类和后处理。</p>
+<div class="tabs" id="method-tabs"></div>
+<div class="method-panel" id="method-panel"></div>
+<details class="der"><summary class="dh">展开完整对照表</summary>
+<div class="tblwrap"><table class="cmp">
+<tr><th>版本</th><th>「好框」的定义</th><th>回归目标</th><th>分类</th><th>后处理</th></tr>
+<tr><td>YOLOv1</td><td>绝对坐标的平方误差</td><td>(x, y, √w, √h) 直接回归</td><td>平方误差，每格一组</td><td>NMS</td></tr>
+<tr><td>YOLOv2</td><td>锚框偏移</td><td>t<sub>x</sub>, t<sub>y</sub>, t<sub>w</sub>, t<sub>h</sub>，5 个聚类锚框</td><td>softmax，每个锚框一组</td><td>NMS</td></tr>
+<tr><td>YOLOv3</td><td>多尺度 + 锚框</td><td>同 v2，分到 3 个尺度</td><td>独立 sigmoid + BCE</td><td>NMS</td></tr>
+<tr><td>YOLOv4</td><td>CIoU：重叠 + 中心距 + 宽高比</td><td>同 v3，损失换成 CIoU</td><td>BCE</td><td>NMS</td></tr>
+<tr><td>YOLOv8</td><td>CIoU + 距离分布</td><td>(l, t, r, b) 的 16-bin 分布（DFL），无锚框</td><td>BCE</td><td>NMS</td></tr>
+<tr><td>YOLO26</td><td>直接回归 + 一对一匹配</td><td>(l, t, r, b) 直接回归</td><td>BCE</td><td>无需 NMS</td></tr>
+</table></div>
+</details>
+<p><b>核心线索：</b>YOLO 的演化，本质上是在不断改写「什么是一个好的边界框预测」的数学定义。</p>
+<p class="q">一句话记忆：v1 网格里直接回归，v2 在锚框上微调，v3 分三个尺度并用 BCE，v4 用 CIoU 看几何，v8 无锚框并把距离变成分布，YOLO26 去掉 DFL 和 NMS。</p>
+</section>
+
+<div class="foot">
+YOLO26 一节的 ProgLoss、STAL 与「无 DFL、无 NMS」依据技术报告 <a href="https://arxiv.org/abs/2601.12882" target="_blank" rel="noopener">arXiv:2601.12882</a>。实验里的候选框、数据点、超参数范围均为讲解用的示意，不对应任何论文的实验设置。
+</div>
+</div>
+
+<script src="../../assets/vendor/katex.min.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s)};
+var $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+var PI=Math.PI;
+function f1(x){return x.toFixed(1)}
+function f2(x){return x.toFixed(2)}
+function f3(x){return x.toFixed(3)}
+function clamp(x,a,b){return Math.max(a,Math.min(b,x))}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function iouB(a,b){var ix=Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0])),iy=Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));var i=ix*iy;var u=(a[2]-a[0])*(a[3]-a[1])+(b[2]-b[0])*(b[3]-b[1])-i;return u>0?i/u:0}
+function iouWH(a,b){var i=Math.min(a[0],b[0])*Math.min(a[1],b[1]);var u=a[0]*a[1]+b[0]*b[1]-i;return u>0?i/u:0}
+function V(id){return +document.getElementById(id).value}
+function setO(id,t){document.getElementById(id+'-out').textContent=t}
+function on(id,fn){document.getElementById(id).addEventListener('input',fn)}
+function segs(sel,cb){$$(sel+' button').forEach(function(b){b.addEventListener('click',function(){$$(sel+' button').forEach(function(x){x.classList.toggle('on',x===b)});cb(b.getAttribute('data-v'))})})}
+function svgO(w,h,label){return '<svg class="dg" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+label+'">'}
+function rect(b,cls,extra){extra=(extra||'').replace(/stroke-width="([\d.]+)"/,'style="stroke-width:$1"');return '<rect x="'+f1(b[0])+'" y="'+f1(b[1])+'" width="'+f1(b[2]-b[0])+'" height="'+f1(b[3]-b[1])+'" class="bx '+cls+'" '+extra+'/>'}
+
+/* formulas */
+if(window.katex){$$('.m').forEach(function(el){try{el.innerHTML=katex.renderToString(el.textContent,{displayMode:true,throwOnError:false,strict:false,trust:false})}catch(e){}})}
+
+/* ---------- scene ---------- */
+var OBJ=[
+ {id:'car',n:'汽车',b:[40,250,250,380],col:'b',k:1},
+ {id:'p1',n:'行人 A',b:[300,170,352,330],col:'a',k:0},
+ {id:'p2',n:'行人 B',b:[325,180,375,325],col:'a',k:0},
+ {id:'dog',n:'小狗',b:[372,310,416,360],col:'c',k:2},
+ {id:'bd1',n:'小鸟 1',b:[112,58,146,84],col:'d',k:3},
+ {id:'bd2',n:'小鸟 2',b:[150,68,186,94],col:'d',k:3}
+];
+var C448=448;
+function sceneInner(){
+ var s='';
+ s+='<rect width="448" height="448" fill="var(--soft)"/>';
+ s+='<circle cx="390" cy="60" r="26" class="fe" fill-opacity=".5"/>';
+ s+='<g fill="var(--line)" fill-opacity=".55"><rect x="0" y="170" width="92" height="140"/><rect x="92" y="215" width="70" height="95"/><rect x="230" y="125" width="62" height="185"/></g>';
+ s+='<rect x="0" y="300" width="448" height="148" fill="var(--line)" fill-opacity=".6"/>';
+ s+='<path d="M0 418 H448" stroke="var(--panel)" stroke-width="3" stroke-dasharray="26 18" fill="none"/>';
+ /* person B */
+ s+='<g class="fa" fill-opacity=".4"><circle cx="350" cy="194" r="14"/><rect x="334" y="208" width="32" height="70" rx="11"/><rect x="339" y="275" width="10" height="50" rx="4"/><rect x="351" y="275" width="10" height="50" rx="4"/><rect x="325" y="212" width="8" height="55" rx="4"/><rect x="367" y="212" width="8" height="55" rx="4"/></g>';
+ /* person A */
+ s+='<g class="fa" fill-opacity=".72"><circle cx="326" cy="185" r="15"/><rect x="308" y="198" width="36" height="76" rx="12"/><rect x="313" y="270" width="12" height="60" rx="4"/><rect x="327" y="270" width="12" height="60" rx="4"/><rect x="300" y="202" width="8" height="60" rx="4"/><rect x="344" y="202" width="8" height="60" rx="4"/></g>';
+ /* car */
+ s+='<rect x="40" y="300" width="210" height="58" rx="14" class="fb" fill-opacity=".72"/>';
+ s+='<path d="M84 302 L112 252 H190 L222 302 Z" class="fb" fill-opacity=".55"/>';
+ s+='<path d="M98 298 L118 262 H146 V298 Z M154 298 V262 H186 L208 298 Z" class="fp" fill-opacity=".85"/>';
+ s+='<circle cx="92" cy="358" r="22" class="ff" fill-opacity=".8"/><circle cx="198" cy="358" r="22" class="ff" fill-opacity=".8"/><circle cx="92" cy="358" r="9" class="fp"/><circle cx="198" cy="358" r="9" class="fp"/>';
+ /* dog */
+ s+='<g class="fc" fill-opacity=".8"><ellipse cx="392" cy="338" rx="19" ry="11"/><circle cx="406" cy="326" r="8"/><rect x="378" y="346" width="6" height="14" rx="2"/><rect x="398" y="346" width="6" height="14" rx="2"/></g>';
+ s+='<path d="M375 336 Q372 318 380 312" class="lc" fill="none" stroke-width="3" stroke-linecap="round"/>';
+ /* birds */
+ s+='<path d="M114 76 Q122 58 130 72 Q138 58 146 76" class="ld" fill="none" stroke-width="3" stroke-linecap="round"/>';
+ s+='<path d="M152 86 Q160 68 168 82 Q176 68 184 86" class="ld" fill="none" stroke-width="3" stroke-linecap="round"/>';
+ return s;
+}
+function gtBoxes(labels){
+ var s='';
+ OBJ.forEach(function(o){
+  s+=rect(o.b,'l'+o.col);
+  if(labels){var up=o.b[1]>30;s+='<text x="'+(o.b[0]+2)+'" y="'+(up?o.b[1]-4:o.b[3]+12)+'" class="t'+o.col+' b" font-size="11">'+o.n+'</text>'}
+ });
+ return s;
+}
+$('#hero-scene').innerHTML=sceneInner()+gtBoxes(true);
+
+/* ---------- anatomy ---------- */
+(function(){
+ var V=[
+  {k:'v1',n:'YOLOv1',inp:['448×448×3'],bb:['24 层卷积','+ 2 层全连接','GoogLeNet 启发'],nk:['无'],hd:['全连接层','直接吐出','7×7×30'],ot:['7×7×30','1470 个数','2 框 × 5 + 20 类'],cand:98,cl:'7×7 格 × 2 框',cap:'v1 把检测当成回归：一张图只产生 98 个候选框，位置靠全连接层直接算出来，所以又快又粗。'},
+  {k:'v2',n:'YOLOv2',inp:['416×416×3'],bb:['Darknet-19','每层加 BN'],nk:['passthrough','拼细粒度特征'],hd:['卷积输出','5 锚框 × (5+20)','13×13×125'],ot:['13×13×125','21125 个数','5 个锚框'],cand:845,cl:'13×13 格 × 5 锚框',cap:'v2 换成全卷积，每格给 5 个锚框各自做预测，候选框增加到 845 个。'},
+  {k:'v3',n:'YOLOv3',inp:['416×416×3'],bb:['Darknet-53','残差连接'],nk:['FPN 式上采样','拼接三个尺度'],hd:['3 个检测头','每头 3 锚框','通道 3×(5+80)=255'],ot:['13²/26²/52²','× 255 通道','共 10647 个框'],cand:10647,cl:'(13²+26²+52²) × 3',cap:'v3 在三个尺度上预测，候选框多了一个数量级，小目标有了专门的高分辨率特征图。'},
+  {k:'v4',n:'YOLOv4',inp:['416×416×3'],bb:['CSPDarknet53'],nk:['SPP + PANet','自顶向下再自底向上'],hd:['沿用 v3 的头','损失换成 CIoU'],ot:['同 v3','10647 个框'],cand:10647,cl:'同 v3',cap:'v4 的头和 v3 几乎一样，主要改动在主干、颈部和训练技巧，数学上最关键的是 CIoU。'},
+  {k:'v8',n:'YOLOv8',inp:['640×640×3'],bb:['CSP 系主干','（C2f 模块）'],nk:['PAN-FPN'],hd:['解耦头','框分支 4×16','类别分支 80'],ot:['80²/40²/20²','共 8400 个点','无锚框'],cand:8400,cl:'80²+40²+20²',cap:'v8 去掉锚框，每个网格点预测四个距离的分布和类别，候选点 8400 个。'},
+  {k:'y26',n:'YOLO26',inp:['640×640×3'],bb:['CSP 系主干','（随尺寸调整）'],nk:['PAN 式融合'],hd:['一对一头','直接回归 l t r b','去掉 DFL'],ot:['最多 K 个框','（如 300）','无需 NMS'],cand:300,cl:'输出 ≤ K',cap:'YOLO26 的输出就是最终结果：一对一匹配训练后，每个物体对应一个预测，后面没有 NMS。'}
+ ];
+ var cur=2,bar=$('#ver-bar');
+ var xs=[10,185,360,535,710],tt=['输入','主干网络','颈部','检测头','输出'];
+ function boxTxt(x,y,lines,cls){var s='<rect class="box '+cls+'" x="'+x+'" y="'+y+'" width="150" height="110" rx="10"/>';return s}
+ function draw(){
+  var d=V[cur],s='';
+  var cols=['a','a','a','b','c'],data=[d.inp,d.bb,d.nk,d.hd,d.ot];
+  for(var i=0;i<5;i++){
+   s+='<rect class="box '+cols[i]+(i===3?' on':'')+'" x="'+xs[i]+'" y="30" width="150" height="116" rx="10"/>';
+   s+='<text x="'+(xs[i]+75)+'" y="52" text-anchor="middle" class="b">'+tt[i]+'</text>';
+   data[i].forEach(function(l,j){s+='<text x="'+(xs[i]+75)+'" y="'+(76+j*18)+'" text-anchor="middle" class="sm">'+l+'</text>'});
+   if(i<4)s+='<path class="arr" d="M'+(xs[i]+152)+' 88 H'+(xs[i+1]-3)+'"/>';
+  }
+  /* bar chart log scale */
+  var cx0=70,cx1=850,cy0=190,cy1=330,vmin=10,vmax=30000;
+  var my=function(v){return cy1-(cy1-cy0)*Math.log(v/vmin)/Math.log(vmax/vmin)};
+  s+='<text x="10" y="182" class="b">每张图产生多少个候选框（对数坐标）</text>';
+  s+='<line x1="'+cx0+'" y1="'+cy1+'" x2="'+cx1+'" y2="'+cy1+'" class="ax"/>';
+  [10,100,1000,10000].forEach(function(t){s+='<line x1="'+cx0+'" y1="'+f1(my(t))+'" x2="'+cx1+'" y2="'+f1(my(t))+'" class="gl"/><text x="'+(cx0-6)+'" y="'+f1(my(t)+4)+'" text-anchor="end" class="sm">'+t+'</text>'});
+  V.forEach(function(v,i){
+   var bx=cx0+30+i*128,top=my(v.cand);
+   s+='<rect x="'+bx+'" y="'+f1(top)+'" width="64" height="'+f1(cy1-top)+'" rx="4" class="'+(i===cur?'fb':'fa')+'" fill-opacity="'+(i===cur?'.85':'.35')+'"/>';
+   s+='<text x="'+(bx+32)+'" y="'+f1(top-5)+'" text-anchor="middle" class="b" font-size="12">'+(i===5?'≤ K':v.cand)+'</text>';
+   s+='<text x="'+(bx+32)+'" y="'+(cy1+16)+'" text-anchor="middle" class="sm">'+v.n+'</text>';
+  });
+  s+='<text x="'+(cx0+30+5*128+32)+'" y="'+(cy1+30)+'" text-anchor="middle" class="xs">NMS 后的最终输出</text>';
+  $('#anat-svg').innerHTML=s;
+  $('#anat-cap').textContent=d.n+'：'+d.cap+'（候选数 = '+d.cl+'）';
+  $$('#ver-bar button').forEach(function(b,i){b.classList.toggle('on',i===cur)});
+ }
+ V.forEach(function(v,i){var b=document.createElement('button');b.type='button';b.textContent=v.n;b.addEventListener('click',function(){cur=i;draw()});bar.appendChild(b)});
+ draw();
+})();
+
+/* ---------- Lab A: grid ---------- */
+(function(){
+ var S=7,sel=null,box=$('#grid-svg');
+ var NM=['汽车','行人','小狗','小鸟'];
+ function cellsOf(){var m={};OBJ.forEach(function(o){var cx=(o.b[0]+o.b[2])/2,cy=(o.b[1]+o.b[3])/2;var c=Math.min(S-1,Math.floor(cx/C448*S)),r=Math.min(S-1,Math.floor(cy/C448*S));var k=r+','+c;(m[k]=m[k]||[]).push(o)});return m}
+ function area(o){return (o.b[2]-o.b[0])*(o.b[3]-o.b[1])}
+ function draw(){
+  var m=cellsOf(),cs=C448/S;
+  if(!sel||sel.S!==S){var big=OBJ[0],cx=(big.b[0]+big.b[2])/2,cy=(big.b[1]+big.b[3])/2;sel={S:S,r:Math.floor(cy/cs),c:Math.floor(cx/cs)}}
+  var s=svgO(448,448,'街景与网格，彩色格子包含物体中心')+sceneInner();
+  Object.keys(m).forEach(function(k){
+   var p=k.split(','),r=+p[0],c=+p[1],l=m[k],conf=l.length>1;
+   s+='<rect x="'+c*cs+'" y="'+r*cs+'" width="'+cs+'" height="'+cs+'" class="'+(conf?'fb':'k'+l[0].k)+'" fill-opacity="'+(conf?'.4':'.3')+'"/>';
+  });
+  s+='<g class="gl">';for(var i=0;i<=S;i++){s+='<path d="M'+i*cs+' 0V448M0 '+i*cs+'H448"/>'}s+='</g>';
+  s+=gtBoxes(false).replace(/stroke-width/g,'sw');
+  OBJ.forEach(function(o){var cx=(o.b[0]+o.b[2])/2,cy=(o.b[1]+o.b[3])/2;s+='<circle cx="'+cx+'" cy="'+cy+'" r="3.5" class="ff"/>'});
+  s+='<rect x="'+sel.c*cs+'" y="'+sel.r*cs+'" width="'+cs+'" height="'+cs+'" class="bx lf" style="stroke-width:3"/>';
+  for(var r=0;r<S;r++)for(var c=0;c<S;c++)s+='<rect class="cell" x="'+c*cs+'" y="'+r*cs+'" width="'+cs+'" height="'+cs+'" data-r="'+r+'" data-c="'+c+'"/>';
+  s+='</svg>';
+  box.innerHTML=s;
+  var lst=(m[sel.r+','+sel.c]||[]).slice().sort(function(a,b){return area(b)-area(a)});
+  var nobj=Object.keys(m).length,nconf=0,lost=0;Object.keys(m).forEach(function(k){if(m[k].length>1){nconf++;lost+=m[k].length-1}});
+  var h='<div class="row"><span>输出张量</span><b>'+S+'×'+S+'×30 = '+(S*S*30)+'</b></div>';
+  h+='<div class="row"><span>选中格子</span><b>行 '+sel.r+'，列 '+sel.c+'</b></div>';
+  var g1,g2,g3;
+  if(!lst.length){
+   h+='<div class="row"><span>这一格的目标</span><span class="badge c1">没有物体</span></div>';
+   h+='<div class="nt">两个框的置信度目标都是 0；不参与坐标损失，也不参与类别损失，只贡献一项 λ<sub>noobj</sub> 加权的置信度损失。</div>';
+   h+='<div class="vec off"><div class="g1" style="flex:5">框 1：C=0</div><div class="g2" style="flex:5">框 2：C=0</div><div class="g3" style="flex:20">类别：不参与</div></div>';
+  }else{
+   var o=lst[0],cx=(o.b[0]+o.b[2])/2,cy=(o.b[1]+o.b[3])/2;
+   var x=cx/C448*S-sel.c,y=cy/C448*S-sel.r,w=(o.b[2]-o.b[0])/C448,hh=(o.b[3]-o.b[1])/C448;
+   h+='<div class="row"><span>负责的物体</span><span class="badge c3">'+o.n+'</span></div>';
+   h+='<div class="row"><span>x, y（格内偏移）</span><b>'+f2(x)+', '+f2(y)+'</b></div>';
+   h+='<div class="row"><span>w, h（占整图比例）</span><b>'+f2(w)+', '+f2(hh)+'</b></div>';
+   h+='<div class="row"><span>置信度目标 C</span><b>= IoU（≤1）</b></div>';
+   h+='<div class="row"><span>类别向量</span><b>「'+NM[o.k]+'」=1，其余 19 个 = 0</b></div>';
+   h+='<div class="vec"><div class="g1" style="flex:5">x y w h C</div><div class="g2" style="flex:5">另一个框</div><div class="g3" style="flex:20">20 类 one-hot</div></div>';
+   if(lst.length>1){h+='<div class="nt warn">这一格里还有 '+(lst.length-1)+' 个物体的中心（'+lst.slice(1).map(function(q){return q.n}).join('、')+'）。v1 每格只有一组类别概率，只能挑最大的一个，其余的被挤掉。</div>'}
+  }
+  h+='<div class="row"><span>有物体的格子 / 冲突格子</span><b>'+nobj+' / '+nconf+'</b></div>';
+  h+='<div class="row"><span>因冲突丢掉的物体</span><b class="'+(lost?'warn':'')+'">'+lost+' 个</b></div>';
+  $('#grid-read').innerHTML=h;
+ }
+ box.addEventListener('click',function(e){var t=e.target;if(t&&t.getAttribute&&t.getAttribute('data-r')!==null){sel={S:S,r:+t.getAttribute('data-r'),c:+t.getAttribute('data-c')};draw()}});
+ segs('#grid-s',function(v){S=+v;sel=null;draw()});
+ draw();
+})();
+
+/* ---------- Lab B1: sqrt ---------- */
+(function(){
+ function pair(w,d){var wn=w/448,dn=d/448;return {plain:dn*dn,sq:Math.pow(Math.sqrt(wn)-Math.sqrt(wn+dn),2),rel:d/w}}
+ function draw(){
+  var d=V('sq-d'),ws=V('sq-s'),wl=V('sq-l');
+  setO('sq-d',d+' px');setO('sq-s',ws+' px');setO('sq-l',wl+' px');
+  var a=pair(ws,d),b=pair(wl,d);
+  var s=svgO(320,300,'小目标与大目标的同一误差对比')+'<rect width="320" height="300" fill="none"/>';
+  var k=0.55;
+  function drawBox(cx,w,lab,col){
+   var bw=w*k,bh=w*k*.75,x=cx-bw/2,y=100-bh/2,dw=d*k;
+   var t='<rect x="'+f1(x)+'" y="'+f1(y)+'" width="'+f1(bw)+'" height="'+f1(bh)+'" class="bx l'+col+'"/>';
+   t+='<rect x="'+f1(x)+'" y="'+f1(y)+'" width="'+f1(bw+dw)+'" height="'+f1(bh)+'" class="bx lm" stroke-dasharray="4 3"/>';
+   t+='<text x="'+cx+'" y="40" text-anchor="middle" class="b">'+lab+' '+w+' px</text>';
+   t+='<text x="'+cx+'" y="172" text-anchor="middle" class="sm">相对误差 '+(d/w*100).toFixed(0)+'%</text>';
+   return t;
+  }
+  s+=drawBox(80,ws,'小目标','c')+drawBox(230,wl,'大目标','b');
+  s+='<text x="160" y="196" text-anchor="middle" class="sm">实线：真值宽度；虚线：预测宽度多了 Δ</text>';
+  /* bars */
+  var by=285,bh=70,mx1=Math.max(a.plain,b.plain),mx2=Math.max(a.sq,b.sq);
+  s+='<line x1="20" y1="'+by+'" x2="300" y2="'+by+'" class="ax"/>';
+  var hh=function(v,m){return Math.max(1,v/m*bh)};
+  s+='<rect x="42" y="'+f1(by-hh(a.plain,mx1))+'" width="30" height="'+f1(hh(a.plain,mx1))+'" class="fc" fill-opacity=".75"/><rect x="78" y="'+f1(by-hh(b.plain,mx1))+'" width="30" height="'+f1(hh(b.plain,mx1))+'" class="fb" fill-opacity=".75"/>';
+  s+='<rect x="192" y="'+f1(by-hh(a.sq,mx2))+'" width="30" height="'+f1(hh(a.sq,mx2))+'" class="fc" fill-opacity=".75"/><rect x="228" y="'+f1(by-hh(b.sq,mx2))+'" width="30" height="'+f1(hh(b.sq,mx2))+'" class="fb" fill-opacity=".75"/>';
+  s+='<text x="75" y="'+(by-bh-10)+'" text-anchor="middle" class="sm">直接平方误差</text><text x="225" y="'+(by-bh-10)+'" text-anchor="middle" class="sm">取 √ 后</text>';
+  s+='<text x="75" y="'+(by+13)+'" text-anchor="middle" class="xs">小   大</text><text x="225" y="'+(by+13)+'" text-anchor="middle" class="xs">小   大</text>';
+  s+='</svg>';
+  $('#sqrt-svg').innerHTML=s;
+  var r=a.sq/b.sq;
+  $('#sq-read').innerHTML='<div class="row"><span>直接平方误差：小 / 大</span><b>'+f2(a.plain/b.plain)+' 倍</b></div><div class="row"><span>取 √ 后：小 / 大</span><b class="good">'+f1(r)+' 倍</b></div><div class="nt">'+(r>2?'小目标同样的绝对误差被放大了，梯度也更大，网络会优先把小框修准。':'两个目标差不多大时，取 √ 的放大效应很弱。')+'</div>';
+ }
+ ['sq-d','sq-s','sq-l'].forEach(function(id){on(id,draw)});
+ draw();
+})();
+
+/* ---------- Lab B2: lambda_noobj ---------- */
+(function(){
+ function draw(){
+  var c=V('no-c'),l=V('no-l');
+  setO('no-c',f2(c));setO('no-l',f2(l));
+  var nObj=4,nNo=94,lo=nObj*Math.pow(1-c,2),ln=l*nNo*c*c,tot=lo+ln;
+  var po=tot>0?lo/tot*100:0;
+  var s=svgO(320,230,'98 个预测框，4 个有物体');
+  var cols=14,cw=20;
+  for(var i=0;i<98;i++){
+   var r=Math.floor(i/cols),cc=i%cols,x=10+cc*22,y=10+r*22;
+   var isObj=i===12||i===25||i===53||i===67;
+   s+='<rect x="'+x+'" y="'+y+'" width="'+cw+'" height="'+cw+'" rx="4" class="'+(isObj?'fa':'')+'" '+(isObj?'fill-opacity=".85"':'fill="var(--mut)" fill-opacity=".28"')+'/>';
+  }
+  s+='<text x="10" y="170" class="sm">蓝：负责物体的 4 个预测框</text><text x="10" y="186" class="sm">灰：94 个背景预测框</text>';
+  s+='</svg>';
+  $('#noobj-svg').innerHTML=s;
+  var h='<div class="row"><span>有物体的置信度损失</span><b>'+f2(lo)+'</b></div><div class="row"><span>背景的置信度损失（含 λ）</span><b>'+f2(ln)+'</b></div>';
+  h+='<div class="stack"><span class="s-a" style="width:'+po.toFixed(1)+'%">前景 '+po.toFixed(0)+'%</span><span class="s-b" style="width:'+(100-po).toFixed(1)+'%">背景 '+(100-po).toFixed(0)+'%</span></div>';
+  h+='<div class="nt">'+(po<25?'<span class="warn">背景几乎占满了置信度损失，网络会学成「到处都说没有物体」。</span>':po<45?'前景仍被背景压着，调低 λ 会好一些。':'前景和背景的贡献基本均衡。')+'</div>';
+  $('#no-read').innerHTML=h;
+ }
+ on('no-c',draw);on('no-l',draw);draw();
+})();
+
+/* ---------- Lab C1: k-means ---------- */
+(function(){
+ var pts=[],r=mulberry32(11);
+ function g(n,mw,sw,mh,sh){for(var i=0;i<n;i++){var u=(r()+r()+r()-1.5)*2,v=(r()+r()+r()-1.5)*2;pts.push([clamp(mw+u*sw,.03,.95),clamp(mh+v*sh,.03,.95)])}}
+ g(18,.13,.035,.36,.08);g(16,.38,.09,.24,.05);g(14,.07,.02,.08,.02);g(8,.7,.1,.6,.1);g(8,.24,.05,.5,.08);
+ var k=5,metric='iou',seed=3,cent=[],asg=null,phase=0,iter=0;
+ function dist(p,c){return metric==='iou'?1-iouWH(p,c):Math.hypot(p[0]-c[0],p[1]-c[1])}
+ function init(){
+  var rr=mulberry32(seed*97+5),idx=pts.map(function(_,i){return i});
+  for(var i=idx.length-1;i>0;i--){var j=Math.floor(rr()*(i+1)),t=idx[i];idx[i]=idx[j];idx[j]=t}
+  cent=[];for(var q=0;q<k;q++)cent.push(pts[idx[q]].slice());asg=null;phase=0;iter=0;draw();
+ }
+ function doAssign(){var ch=false;var n=pts.map(function(p,i){var b=0,bd=1e9;cent.forEach(function(c,j){var d=dist(p,c);if(d<bd){bd=d;b=j}});if(asg&&asg[i]!==b)ch=true;return b});var first=!asg;asg=n;return first||ch}
+ function doUpdate(){cent=cent.map(function(c,j){var sw=0,sh=0,n=0;pts.forEach(function(p,i){if(asg[i]===j){sw+=p[0];sh+=p[1];n++}});return n?[sw/n,sh/n]:c})}
+ function step(){if(phase===0){doAssign();phase=1}else{doUpdate();phase=0;iter++}draw()}
+ function run(){var guard=0;if(phase===1){doUpdate();phase=0;iter++}while(guard++<60){var ch=doAssign();if(!ch)break;doUpdate();iter++}phase=0;draw()}
+ function avgIoU(){var t=0;pts.forEach(function(p){var b=0;cent.forEach(function(c){b=Math.max(b,iouWH(p,c))});t+=b});return t/pts.length}
+ function draw(){
+  setO('km-k',k);
+  var x0=40,x1=300,y0=14,y1=240;
+  var mx=function(v){return x0+(x1-x0)*v},my=function(v){return y1-(y1-y0)*v};
+  var s=svgO(320,430,'真实框宽高的散点和 K-means 聚类中心');
+  s+='<line x1="'+x0+'" y1="'+y1+'" x2="'+x1+'" y2="'+y1+'" class="ax"/><line x1="'+x0+'" y1="'+y0+'" x2="'+x0+'" y2="'+y1+'" class="ax"/>';
+  s+='<text x="'+x1+'" y="'+(y1+14)+'" text-anchor="end" class="sm">宽 w（占整图）→</text><text x="'+(x0+4)+'" y="'+(y0+8)+'" class="sm">高 h ↑</text>';
+  [0,.5,1].forEach(function(t){s+='<text x="'+(x0-4)+'" y="'+f1(my(t)+4)+'" text-anchor="end" class="xs">'+t+'</text>';if(t>0)s+='<text x="'+f1(mx(t))+'" y="'+(y1+12)+'" text-anchor="middle" class="xs">'+t+'</text>'});
+  pts.forEach(function(p,i){s+='<circle cx="'+f1(mx(p[0]))+'" cy="'+f1(my(p[1]))+'" r="3.4" class="'+(asg?'k'+asg[i]%6:'k5')+'" fill-opacity="'+(asg?'.8':'.5')+'"/>'});
+  cent.forEach(function(c,j){var x=mx(c[0]),y=my(c[1]);s+='<path d="M'+f1(x)+' '+f1(y-7)+' l7 7 l-7 7 l-7 -7 Z" class="k'+j%6+'" stroke="var(--fg)" stroke-width="1.6"/>'});
+  s+='<text x="160" y="272" text-anchor="middle" class="b">得到的 '+k+' 个锚框（共享同一中心，只比形状）</text>';
+  var cx=160,cy=352,sc=130;
+  s+='<rect x="'+(cx-sc/2)+'" y="'+(cy-sc/2)+'" width="'+sc+'" height="'+sc+'" class="bx lm" stroke-dasharray="2 4"/>';
+  cent.slice().map(function(c,j){return {c:c,j:j}}).sort(function(a,b){return b.c[0]*b.c[1]-a.c[0]*a.c[1]}).forEach(function(o){
+   var w=o.c[0]*sc,h=o.c[1]*sc;s+='<rect x="'+f1(cx-w/2)+'" y="'+f1(cy-h/2)+'" width="'+f1(w)+'" height="'+f1(h)+'" class="bx s'+o.j%6+'"/>';
+  });
+  s+='<text x="'+cx+'" y="'+(cy+sc/2+14)+'" text-anchor="middle" class="xs">虚线框 = 整图</text>';
+  s+='</svg>';
+  $('#km-svg').innerHTML=s;
+  var a=avgIoU();
+  var list=cent.slice().sort(function(p,q){return p[0]*p[1]-q[0]*q[1]}).map(function(c){return f1(c[0]*13)+'×'+f1(c[1]*13)}).join('，');
+  var h='<div class="row"><span>迭代轮数</span><b>'+iter+'</b></div><div class="row"><span>下一步</span><b>'+(phase===0?'把每个框分配给最近的中心':'更新中心为组内均值')+'</b></div><div class="row"><span>平均 IoU（框 vs 最像的锚框）</span><b class="good">'+f3(a)+'</b></div>';
+  h+='<div class="nt">锚框尺寸（13×13 格单位，从小到大）：'+list+'<br>'+(metric==='euc'?'欧氏距离让大框主导聚类，试试跑到收敛后切回 1−IoU 对比平均 IoU。':'k 越大，平均 IoU 越高，但锚框也越多，计算量越大；v2 取 k=5 折中。')+'</div>';
+  $('#km-read').innerHTML=h;
+ }
+ on('km-k',function(){k=V('km-k');init()});
+ segs('#km-m',function(v){metric=v;init()});
+ $('#km-step').addEventListener('click',step);
+ $('#km-run').addEventListener('click',run);
+ $('#km-reset').addEventListener('click',function(){seed++;init()});
+ init();
+})();
+
+/* ---------- Lab C2: decode ---------- */
+(function(){
+ var p1=OBJ[1].b,G=13,u=G/C448;
+ var gx=p1[0]*u,gy=p1[1]*u,gw=(p1[2]-p1[0])*u,gh=(p1[3]-p1[1])*u;
+ var gcx=gx+gw/2,gcy=gy+gh/2,col=Math.floor(gcx),row=Math.floor(gcy);
+ var ANC=[[1.5,4.5],[4,2.5],[1,1]],AN=['高瘦','宽扁','小方'],ai=0;
+ var sig=function(x){return 1/(1+Math.exp(-x))};
+ function logit(p){return Math.log(p/(1-p))}
+ function draw(){
+  ['dec-tx','dec-ty','dec-tw','dec-th'].forEach(function(id){setO(id,f2(V(id)))});
+  var tx=V('dec-tx'),ty=V('dec-ty'),tw=V('dec-tw'),th=V('dec-th'),pw=ANC[ai][0],ph=ANC[ai][1];
+  var bx=sig(tx)+col,by=sig(ty)+row,bw=pw*Math.exp(tw),bh=ph*Math.exp(th);
+  var cs=40,c0=col-3,r0=row-3,ox=20,oy=20;
+  var X=function(g){return ox+(g-c0)*cs},Y=function(g){return oy+(g-r0)*cs};
+  var s=svgO(320,320,'13×13 网格的局部，锚框、真实框与解码出的预测框');
+  s+='<rect x="'+X(col)+'" y="'+Y(row)+'" width="'+cs+'" height="'+cs+'" class="fb" fill-opacity=".22"/>';
+  s+='<g class="gl">';for(var i=0;i<=7;i++){s+='<path d="M'+(ox+i*cs)+' '+oy+'V'+(oy+7*cs)+'M'+ox+' '+(oy+i*cs)+'H'+(ox+7*cs)+'"/>'}s+='</g>';
+  s+='<rect x="'+f1(X(gx))+'" y="'+f1(Y(gy))+'" width="'+f1(gw*cs)+'" height="'+f1(gh*cs)+'" class="bx lc" stroke-dasharray="5 3"/>';
+  var acx=col+.5,acy=row+.5;
+  s+='<rect x="'+f1(X(acx-pw/2))+'" y="'+f1(Y(acy-ph/2))+'" width="'+f1(pw*cs)+'" height="'+f1(ph*cs)+'" class="bx ld" stroke-dasharray="2 4"/>';
+  s+='<rect x="'+f1(X(bx-bw/2))+'" y="'+f1(Y(by-bh/2))+'" width="'+f1(bw*cs)+'" height="'+f1(bh*cs)+'" class="bx lb" style="stroke-width:2.6"/>';
+  s+='<circle cx="'+f1(X(bx))+'" cy="'+f1(Y(by))+'" r="4" class="fb"/>';
+  s+='<text x="'+ox+'" y="'+(oy+7*cs+16)+'" class="sm tc">绿虚线：行人 A 真值</text><text x="'+(ox+120)+'" y="'+(oy+7*cs+16)+'" class="sm td">紫点线：锚框</text><text x="'+(ox+205)+'" y="'+(oy+7*cs+16)+'" class="sm tb">红：预测</text>';
+  s+='</svg>';
+  $('#dec-svg').innerHTML=s;
+  var pred=[bx-bw/2,by-bh/2,bx+bw/2,by+bh/2],gt=[gx,gy,gx+gw,gy+gh];
+  var ft=[logit(clamp(gcx-col,.02,.98)),logit(clamp(gcy-row,.02,.98)),Math.log(gw/pw),Math.log(gh/ph)];
+  var mag=Math.sqrt(ft.reduce(function(a,b){return a+b*b},0));
+  var h='<div class="row"><span>b<sub>x</sub>, b<sub>y</sub>（格单位）</span><b>'+f2(bx)+', '+f2(by)+'</b></div><div class="row"><span>b<sub>w</sub>, b<sub>h</sub></span><b>'+f2(bw)+', '+f2(bh)+'</b></div>';
+  h+='<div class="row"><span>与行人 A 的 IoU</span><b class="'+(iouB(pred,gt)>.7?'good':'')+'">'+f2(iouB(pred,gt))+'</b></div>';
+  h+='<div class="row"><span>要对齐，t 需要等于</span><b>'+ft.map(f2).join(', ')+'</b></div><div class="row"><span>需要的偏移幅度 ‖t‖</span><b>'+f2(mag)+'</b></div>';
+  h+='<div class="nt">'+AN[ai]+'锚框：‖t‖ 越小，说明先验越贴近目标，网络要学的越少。</div>';
+  $('#dec-read').innerHTML=h;
+  decFt=ft;
+ }
+ var decFt=[0,0,0,0];
+ ['dec-tx','dec-ty','dec-tw','dec-th'].forEach(function(id){on(id,draw)});
+ segs('#dec-a',function(v){ai=+v;draw()});
+ $('#dec-fit').addEventListener('click',function(){
+  var vs=['dec-tx','dec-ty','dec-tw','dec-th'];
+  vs.forEach(function(id,i){document.getElementById(id).value=clamp(decFt[i],+document.getElementById(id).min,+document.getElementById(id).max)});
+  draw();
+ });
+ draw();
+})();
+
+/* ---------- Lab D1: multi-scale ---------- */
+(function(){
+ var AS=[[10,13],[16,30],[33,23],[30,61],[62,45],[59,119],[116,90],[156,198],[373,326]];
+ var SC=[52,52,52,26,26,26,13,13,13],F=416/448,cur=13;
+ var info=OBJ.map(function(o){
+  var w=(o.b[2]-o.b[0])*F,h=(o.b[3]-o.b[1])*F,best=0,bi=0;
+  AS.forEach(function(a,i){var v=iouWH([w,h],a);if(v>best){best=v;bi=i}});
+  return {o:o,w:w,h:h,ai:bi,iou:best,sc:SC[bi]};
+ });
+ function draw(){
+  var S=cur,cs=C448/S;
+  var s=svgO(448,448,'街景与 '+S+'×'+S+' 网格，只标出分配到这个尺度的物体')+sceneInner();
+  s+='<g class="gl">';for(var i=0;i<=S;i++){s+='<path d="M'+i*cs+' 0V448M0 '+i*cs+'H448"/>'}s+='</g>';
+  info.forEach(function(q){
+   var o=q.o;
+   if(q.sc===S){
+    var cx=(o.b[0]+o.b[2])/2,cy=(o.b[1]+o.b[3])/2,c=Math.floor(cx/cs),r=Math.floor(cy/cs);
+    s+='<rect x="'+c*cs+'" y="'+r*cs+'" width="'+cs+'" height="'+cs+'" class="k'+o.k+'" fill-opacity=".45"/>'+rect(o.b,'l'+o.col);
+   }else{
+    s+=rect(o.b,'lm','stroke-dasharray="4 4" opacity=".5"');
+   }
+  });
+  s+='</svg>';
+  $('#ms-svg').innerHTML=s;
+  var h='<table class="mini"><tr><th>物体</th><th>最像的锚框</th><th>IoU</th><th>尺度</th></tr>';
+  info.forEach(function(q){var a=AS[q.ai];h+='<tr style="'+(q.sc===S?'font-weight:700':'opacity:.6')+'"><td>'+q.o.n+'</td><td>'+a[0]+'×'+a[1]+'</td><td>'+f2(q.iou)+'</td><td>'+q.sc+'²</td></tr>'});
+  h+='</table>';
+  var cnt=info.filter(function(q){return q.sc===S}).length;
+  h+='<div class="nt">当前尺度 '+S+'×'+S+'（一格 '+(416/S).toFixed(0)+' px）负责 '+cnt+' 个物体。'+(S===52?'两只小鸟在这里被放进了不同的格子，v1 的同格冲突消失了。':S===13?'汽车是大目标，13×13 的粗网格就够。':'行人和小狗介于中间，由 26×26 的特征图负责。')+'</div>';
+  $('#ms-read').innerHTML=h;
+ }
+ segs('#ms-s',function(v){cur=+v;draw()});
+ draw();
+})();
+
+/* ---------- Lab D2: softmax vs sigmoid ---------- */
+(function(){
+ var NMs=['行人','骑行者','自行车','汽车'],PRE=[[2.5,2.2,-2,-3],[-3,-3,-2,3],[.3,.1,.2,0]];
+ function draw(){
+  var z=[0,1,2,3].map(function(i){return V('bce-'+i)});
+  z.forEach(function(v,i){setO('bce-'+i,f1(v))});
+  var ex=z.map(Math.exp),sum=ex.reduce(function(a,b){return a+b},0),sm=ex.map(function(e){return e/sum}),sg=z.map(function(v){return 1/(1+Math.exp(-v))});
+  var s=svgO(320,250,'softmax 与 sigmoid 概率对比');
+  var x0=70,wmax=200;
+  s+='<text x="'+x0+'" y="16" class="sm ta">softmax（互斥）</text><text x="'+(x0+110)+'" y="16" class="sm tc">sigmoid（独立）</text>';
+  for(var i=0;i<4;i++){
+   var y=34+i*50;
+   s+='<text x="10" y="'+(y+20)+'" class="sm">'+NMs[i]+'</text>';
+   s+='<rect x="'+x0+'" y="'+y+'" width="'+f1(sm[i]*wmax)+'" height="16" rx="3" class="fa" fill-opacity=".75"/><text x="'+(x0+4)+'" y="'+(y+12)+'" class="xs" style="fill:var(--fg)">'+(sm[i]*100).toFixed(0)+'%</text>';
+   s+='<rect x="'+x0+'" y="'+(y+19)+'" width="'+f1(sg[i]*wmax)+'" height="16" rx="3" class="fc" fill-opacity=".75"/><text x="'+(x0+4)+'" y="'+(y+31)+'" class="xs" style="fill:var(--fg)">'+(sg[i]*100).toFixed(0)+'%</text>';
+  }
+  s+='<line x1="'+(x0+wmax*.5)+'" y1="26" x2="'+(x0+wmax*.5)+'" y2="236" class="lm" stroke-dasharray="4 3"/><text x="'+(x0+wmax*.5)+'" y="246" text-anchor="middle" class="xs">0.5</text>';
+  s+='</svg>';
+  $('#bce-svg').innerHTML=s;
+  var am=sm.indexOf(Math.max.apply(null,sm)),lab=[];sg.forEach(function(v,i){if(v>.5)lab.push(NMs[i])});
+  $('#bce-read').innerHTML='<div class="row"><span>softmax 的答案</span><b>只能选一个：'+NMs[am]+'</b></div><div class="row"><span>softmax 概率之和</span><b>1.00</b></div><div class="row"><span>sigmoid 的答案（&gt;0.5）</span><b class="good">'+(lab.length?lab.join(' + '):'都不超过 0.5')+'</b></div><div class="nt">一个人骑着车时，「行人」和「骑行者」可以同时为真，softmax 做不到。</div>';
+ }
+ [0,1,2,3].forEach(function(i){on('bce-'+i,draw)});
+ segs('#bce-p',function(v){PRE[+v].forEach(function(x,i){document.getElementById('bce-'+i).value=x});draw()});
+ draw();
+})();
+
+/* ---------- Lab E: CIoU ---------- */
+(function(){
+ var GT={cx:200,cy:110,w:120,h:70};
+ function tb(o){return [o.cx-o.w/2,o.cy-o.h/2,o.cx+o.w/2,o.cy+o.h/2]}
+ function ciou(g,p){
+  var gb=tb(g),pb=tb(p),I=iouB(gb,pb);
+  var rho2=Math.pow(g.cx-p.cx,2)+Math.pow(g.cy-p.cy,2);
+  var cw=Math.max(gb[2],pb[2])-Math.min(gb[0],pb[0]),ch=Math.max(gb[3],pb[3])-Math.min(gb[1],pb[1]),c2=cw*cw+ch*ch;
+  var v=4/(PI*PI)*Math.pow(Math.atan(g.w/g.h)-Math.atan(p.w/p.h),2),a=v/((1-I)+v+1e-9);
+  return {iou:I,rho2:rho2,c2:c2,d:rho2/c2,v:v,a:a,loss:1-I+rho2/c2+a*v,il:1-I};
+ }
+ function P(dx){return {cx:GT.cx+dx,cy:GT.cy+V('ci-dy'),w:V('ci-w'),h:V('ci-h')}}
+ function draw(){
+  var dx=V('ci-dx');
+  setO('ci-dx',dx+' px');setO('ci-dy',V('ci-dy')+' px');setO('ci-w',V('ci-w')+' px');setO('ci-h',V('ci-h')+' px');
+  var p=P(dx),r=ciou(GT,p),gb=tb(GT),pb=tb(p);
+  var s=svgO(400,420,'真值框、预测框、外接框，以及两种损失随位置变化的曲线');
+  var ex=[Math.min(gb[0],pb[0]),Math.min(gb[1],pb[1]),Math.max(gb[2],pb[2]),Math.max(gb[3],pb[3])];
+  s+=rect(ex,'lm','stroke-dasharray="3 4" stroke-width="1.2"');
+  s+=rect(gb,'lc')+rect(pb,'lb');
+  s+='<line x1="'+GT.cx+'" y1="'+GT.cy+'" x2="'+f1(p.cx)+'" y2="'+f1(p.cy)+'" class="lf" stroke-dasharray="2 3"/><circle cx="'+GT.cx+'" cy="'+GT.cy+'" r="3.5" class="fc"/><circle cx="'+f1(p.cx)+'" cy="'+f1(p.cy)+'" r="3.5" class="fb"/>';
+  s+='<text x="8" y="14" class="sm tc">绿：真值</text><text x="68" y="14" class="sm tb">红：预测</text><text x="130" y="14" class="sm">虚线：最小外接框 c</text>';
+  /* chart */
+  var l=40,rr=380,t=250,b=388,xmin=-170,xmax=170,ymin=0,ymax=2;
+  var mx=function(x){return l+(rr-l)*(x-xmin)/(xmax-xmin)},my=function(y){return b-(b-t)*(clamp(y,ymin,ymax)-ymin)/(ymax-ymin)};
+  s+='<line x1="'+l+'" y1="'+b+'" x2="'+rr+'" y2="'+b+'" class="ax"/><line x1="'+l+'" y1="'+t+'" x2="'+l+'" y2="'+b+'" class="ax"/>';
+  [0,1,2].forEach(function(v){s+='<line x1="'+l+'" y1="'+f1(my(v))+'" x2="'+rr+'" y2="'+f1(my(v))+'" class="gl"/><text x="'+(l-5)+'" y="'+f1(my(v)+4)+'" text-anchor="end" class="sm">'+v+'</text>'});
+  [-150,0,150].forEach(function(v){s+='<text x="'+f1(mx(v))+'" y="'+(b+15)+'" text-anchor="middle" class="sm">'+v+'</text>'});
+  var a=[],c=[];
+  for(var x=xmin;x<=xmax;x+=4){var q=ciou(GT,P(x));a.push(f1(mx(x))+','+f1(my(q.il)));c.push(f1(mx(x))+','+f1(my(q.loss)))}
+  s+='<polyline class="ln la" points="'+a.join(' ')+'"/><polyline class="ln lb" points="'+c.join(' ')+'"/>';
+  s+='<line x1="'+f1(mx(dx))+'" y1="'+t+'" x2="'+f1(mx(dx))+'" y2="'+b+'" class="lm" stroke-dasharray="4 3"/>';
+  s+='<circle cx="'+f1(mx(dx))+'" cy="'+f1(my(r.il))+'" r="4" class="fa"/><circle cx="'+f1(mx(dx))+'" cy="'+f1(my(r.loss))+'" r="4" class="fb"/>';
+  s+='<text x="'+l+'" y="'+(t-8)+'" class="sm">损失 vs 预测框中心的 x 偏移</text>';
+  s+='<text x="'+(rr-4)+'" y="'+(t+14)+'" text-anchor="end" class="sm ta">1 − IoU</text><text x="'+(rr-4)+'" y="'+(t+28)+'" text-anchor="end" class="sm tb">CIoU</text>';
+  s+='</svg>';
+  $('#ciou-svg').innerHTML=s;
+  var h='<div class="row"><span>IoU</span><b>'+f3(r.iou)+'</b></div><div class="row"><span>1 − IoU</span><b>'+f3(r.il)+'</b></div><div class="row"><span>ρ² / c²（中心距）</span><b>'+f3(r.d)+'</b></div><div class="row"><span>v（宽高比差）</span><b>'+f3(r.v)+'</b></div><div class="row"><span>α</span><b>'+f3(r.a)+'</b></div><div class="row"><span>CIoU 损失</span><b class="warn">'+f3(r.loss)+'</b></div>';
+  h+='<div class="nt">'+(r.iou<.001?'<span class="warn">完全不重叠：1−IoU 恒等于 1，曲线是平的，没有梯度；CIoU 的中心距项仍然随距离变化。</span>':'重叠之后两者都在下降，CIoU 还会继续管宽高比。')+'</div>';
+  $('#ci-read').innerHTML=h;
+ }
+ ['ci-dx','ci-dy','ci-w','ci-h'].forEach(function(id){on(id,draw)});
+ var PR=[[150,0,100,70],[0,0,70,120],[8,4,118,72]];
+ segs('#ciou-p',function(v){var q=PR[+v];['ci-dx','ci-dy','ci-w','ci-h'].forEach(function(id,i){document.getElementById(id).value=q[i]});draw()});
+ draw();
+})();
+
+/* ---------- Lab F: DFL ---------- */
+(function(){
+ var p=OBJ[1].b.map(function(v){return v*640/448}),st=8;
+ var ccx=(p[0]+p[2])/2,ccy=(p[1]+p[3])/2,px=(Math.floor(ccx/st)+.5)*st,py=(Math.floor(ccy/st)+.5)*st;
+ var SIDE={l:(px-p[0])/st,t:(py-p[1])/st,r:(p[2]-px)/st,b:(p[3]-py)/st};
+ /* static figure */
+ (function(){
+  var sc=.85,ox=20,oy=14,X=function(v){return ox+(v-p[0]+30)*sc},Y=function(v){return oy+(v-p[1]+30)*sc};
+  var s='<svg class="dg" viewBox="0 0 520 '+Math.round((p[3]-p[1]+60)*sc+28)+'" role="img" aria-label="网格点到目标框四条边的距离 l t r b">';
+  var bx=[X(p[0]),Y(p[1]),X(p[2]),Y(p[3])];
+  s+='<rect x="'+f1(bx[0])+'" y="'+f1(bx[1])+'" width="'+f1(bx[2]-bx[0])+'" height="'+f1(bx[3]-bx[1])+'" class="bx la"/>';
+  var cx=X(px),cy=Y(py);
+  s+='<circle cx="'+f1(cx)+'" cy="'+f1(cy)+'" r="5" class="fb"/>';
+  s+='<path class="arr" d="M'+f1(cx)+' '+f1(cy)+' H'+f1(bx[0]+2)+'"/><path class="arr" d="M'+f1(cx)+' '+f1(cy)+' H'+f1(bx[2]-2)+'"/><path class="arr" d="M'+f1(cx)+' '+f1(cy)+' V'+f1(bx[1]+2)+'"/><path class="arr" d="M'+f1(cx)+' '+f1(cy)+' V'+f1(bx[3]-2)+'"/>';
+  s+='<text x="'+f1((cx+bx[0])/2)+'" y="'+f1(cy-6)+'" text-anchor="middle" class="sm">l = '+f1(SIDE.l)+'</text><text x="'+f1((cx+bx[2])/2)+'" y="'+f1(cy-6)+'" text-anchor="middle" class="sm">r = '+f1(SIDE.r)+'</text>';
+  s+='<text x="'+f1(cx+6)+'" y="'+f1((cy+bx[1])/2)+'" class="sm">t = '+f1(SIDE.t)+'</text><text x="'+f1(cx+6)+'" y="'+f1((cy+bx[3])/2)+'" class="sm">b = '+f1(SIDE.b)+'</text>';
+  s+='<text x="'+f1(cx-10)+'" y="'+f1(cy+16)+'" text-anchor="end" class="sm tb">负责的网格点</text>';
+  var tx=250;
+  s+='<text x="'+tx+'" y="34" class="b">每条边：16 个 bin 的分布</text><text x="'+tx+'" y="56" class="sm">bin i 表示距离 = i 个 stride（这里 stride = 8 px）</text><text x="'+tx+'" y="76" class="sm">4 条边 × 16 = 64 个通道，对应「框分支 4×16」</text>';
+  s+='<text x="'+tx+'" y="110" class="b">输出距离 = Σ i · S<tspan baseline-shift="sub" font-size="9">i</tspan></text><text x="'+tx+'" y="130" class="sm">分布的期望，仍然是一个连续数值</text>';
+  s+='</svg>';
+  $('#dfl-fig').innerHTML=s;
+ })();
+ var side='l';
+ function dist(mu,sg){var q=[],sum=0;for(var i=0;i<16;i++){var v=Math.exp(-Math.pow(i-mu,2)/(2*sg*sg));q.push(v);sum+=v}return q.map(function(v){return v/sum})}
+ function draw(){
+  var y=V('df-y'),mu=V('df-mu'),sg=V('df-sg');
+  setO('df-y',f2(y));setO('df-mu',f1(mu));setO('df-sg',f2(sg));
+  var q=dist(mu,sg),i0=Math.floor(y),wl=i0+1-y,wr=y-i0;
+  var loss=-(wl*Math.log(q[i0]+1e-9)+wr*Math.log(q[i0+1]+1e-9));
+  var yh=0,H=0;q.forEach(function(v,i){yh+=i*v;H-=v*Math.log(v+1e-12)});
+  var minL=-(wl*Math.log(wl)+wr*Math.log(wr));
+  var l=30,rr=330,t=30,b=190,mx=function(x){return l+(rr-l)*(x+.5)/16};
+  var mxv=Math.max.apply(null,q.concat([wl,wr]))*1.15,my=function(v){return b-(b-t)*v/mxv};
+  var s=svgO(340,230,'16 个 bin 上的预测分布与 DFL 的目标权重');
+  s+='<line x1="'+l+'" y1="'+b+'" x2="'+rr+'" y2="'+b+'" class="ax"/>';
+  var bw=(rr-l)/16*.7;
+  q.forEach(function(v,i){s+='<rect x="'+f1(mx(i)-bw/2)+'" y="'+f1(my(v))+'" width="'+f1(bw)+'" height="'+f1(b-my(v))+'" rx="2" class="fd" fill-opacity=".7"/>';s+='<text x="'+f1(mx(i))+'" y="'+(b+13)+'" text-anchor="middle" class="xs">'+i+'</text>'});
+  [[i0,wl],[i0+1,wr]].forEach(function(o){s+='<path d="M'+f1(mx(o[0]))+' '+f1(my(o[1])-6)+' l5 6 l-5 6 l-5 -6 Z" fill="none" class="lf" stroke-width="1.6"/><text x="'+f1(mx(o[0]))+'" y="'+f1(my(o[1])-12)+'" text-anchor="middle" class="xs">'+f2(o[1])+'</text>'});
+  s+='<line x1="'+f1(mx(y))+'" y1="'+(t-6)+'" x2="'+f1(mx(y))+'" y2="'+b+'" class="lc" stroke-width="2"/><line x1="'+f1(mx(yh))+'" y1="'+(t-6)+'" x2="'+f1(mx(yh))+'" y2="'+b+'" class="lb" stroke-width="2" stroke-dasharray="4 3"/>';
+  s+='<text x="'+l+'" y="'+(b+32)+'" class="sm">bin 编号（距离，单位 stride）</text><text x="'+l+'" y="14" class="sm tc">绿：真实 y</text><text x="'+(l+70)+'" y="14" class="sm tb">红：期望 ŷ</text><text x="'+(l+140)+'" y="14" class="sm">◇：目标权重</text>';
+  s+='</svg>';
+  $('#dfl-svg').innerHTML=s;
+  var h='<div class="row"><span>目标权重（bin '+i0+' / '+(i0+1)+'）</span><b>'+f2(wl)+' / '+f2(wr)+'</b></div><div class="row"><span>DFL 损失</span><b class="warn">'+f3(loss)+'</b></div><div class="row"><span>DFL 可达的最小值</span><b>'+f3(minL)+'</b></div><div class="row"><span>输出距离 ŷ</span><b>'+f2(yh)+'</b></div><div class="row"><span>|ŷ − y|</span><b>'+f2(Math.abs(yh-y))+'</b></div><div class="row"><span>分布熵（不确定性）</span><b>'+f2(H)+'</b></div>';
+  h+='<div class="nt">'+(Math.abs(yh-y)<.1&&loss>minL+.5?'期望已经对上了，但分布很宽，DFL 仍会把它收窄。':'把分布中心拖到 y 附近、宽度收窄，DFL 会降到最小值。')+'</div>';
+  $('#df-read').innerHTML=h;
+ }
+ ['df-y','df-mu','df-sg'].forEach(function(id){on(id,draw)});
+ segs('#dfl-side',function(v){side=v;document.getElementById('df-y').value=clamp(SIDE[v],.1,14.9).toFixed(2);draw()});
+ $('#df-best').addEventListener('click',function(){document.getElementById('df-mu').value=V('df-y').toFixed(1);document.getElementById('df-sg').value=.45;draw()});
+ document.getElementById('df-y').value=SIDE.l.toFixed(2);
+ draw();
+})();
+
+/* ---------- Lab G1: NMS ---------- */
+(function(){
+ var r=mulberry32(21),cands=[];
+ OBJ.forEach(function(o,oi){
+  var w=o.b[2]-o.b[0],h=o.b[3]-o.b[1];
+  for(var j=0;j<6;j++){
+   var jt=function(){return (r()*2-1)*.1*(j===0?.35:1)};
+   var b=[o.b[0]+jt()*w,o.b[1]+jt()*h,o.b[2]+jt()*w,o.b[3]+jt()*h];
+   cands.push({b:b,s:(j===0?.94:.88-.06*j)-r()*.02,o:oi,cls:o.col});
+  }
+ });
+ var mode='nms';
+ function nms(thr){
+  var sorted=cands.slice().sort(function(a,b){return b.s-a.s}),keep=[];
+  sorted.forEach(function(c){var ok=true;for(var i=0;i<keep.length;i++){if(keep[i].cls===c.cls&&iouB(keep[i].b,c.b)>thr){ok=false;break}}if(ok)keep.push(c)});
+  return keep;
+ }
+ function score(keep){
+  var matched={},dup=0;
+  keep.slice().sort(function(a,b){return b.s-a.s}).forEach(function(c){
+   var best=-1,bi=0;OBJ.forEach(function(o,i){if(o.col!==c.cls)return;var v=iouB(c.b,o.b);if(v>bi){bi=v;best=i}});
+   if(bi>.5&&!matched[best])matched[best]=true;else dup++;
+  });
+  var miss=OBJ.length-Object.keys(matched).length;
+  return {dup:dup,miss:miss};
+ }
+ function draw(){
+  var thr=V('nms-t');setO('nms-t',f2(thr));
+  document.getElementById('nms-t-row').hidden=mode!=='nms';
+  var keep,show;
+  if(mode==='raw'){keep=cands;}
+  else if(mode==='nms'){keep=nms(thr);}
+  else{keep=OBJ.map(function(_,i){return cands.filter(function(c){return c.o===i}).sort(function(a,b){return b.s-a.s})[0]})}
+  var s=svgO(448,448,'候选框、NMS 之后保留的框')+sceneInner();
+  if(mode!=='raw'){cands.forEach(function(c){s+=rect(c.b,'lm','stroke-width="1" opacity=".3"')})}
+  keep.forEach(function(c){s+=rect(c.b,'l'+(OBJ[c.o].col),'stroke-width="'+(mode==='raw'?1.4:2.6)+'"')});
+  s+='</svg>';
+  $('#nms-svg').innerHTML=s;
+  var sc=score(keep);
+  var h='<div class="row"><span>候选框总数</span><b>'+cands.length+'</b></div><div class="row"><span>最终输出的框</span><b>'+keep.length+'</b></div><div class="row"><span>重复框</span><b class="'+(sc.dup?'warn':'good')+'">'+sc.dup+'</b></div><div class="row"><span>漏检（真实物体：6）</span><b class="'+(sc.miss?'warn':'good')+'">'+sc.miss+'</b></div>';
+  var nt;
+  if(mode==='raw')nt='每个物体周围堆着 6 个差不多的框，需要后处理来去重。';
+  else if(mode==='nms')nt=sc.miss?'<span class="warn">阈值太低：被行人 A 压住的行人 B 的框被当成重复框删掉了。</span>':sc.dup?'<span class="warn">阈值太高：同一个物体的多个框没删干净。</span>':'这个阈值刚好；换一个场景（比如人更挤）就未必还合适。';
+  else nt='训练时一对一匹配，每个物体只有一个预测负责，输出里本来就没有重复框，不需要阈值。';
+  h+='<div class="nt">'+nt+'</div>';
+  $('#nms-read').innerHTML=h;
+ }
+ on('nms-t',draw);
+ segs('#nms-m',function(v){mode=v;draw()});
+ draw();
+})();
+
+/* ---------- Lab G2: ProgLoss ---------- */
+(function(){
+ var lmin=.2,lmax=.8,lam=function(t){return lmin+(lmax-lmin)*Math.cos(PI*t/2)};
+ function draw(){
+  var t=V('pl-t');setO('pl-t',(t*100).toFixed(0)+'%');
+  var l=36,rr=300,tp=24,b=170,mx=function(x){return l+(rr-l)*x},my=function(y){return b-(b-tp)*y};
+  var s=svgO(320,250,'分类权重随训练进度下降');
+  s+='<line x1="'+l+'" y1="'+b+'" x2="'+rr+'" y2="'+b+'" class="ax"/><line x1="'+l+'" y1="'+tp+'" x2="'+l+'" y2="'+b+'" class="ax"/>';
+  [0,.5,1].forEach(function(v){s+='<text x="'+(l-5)+'" y="'+f1(my(v)+4)+'" text-anchor="end" class="sm">'+v+'</text><text x="'+f1(mx(v))+'" y="'+(b+14)+'" text-anchor="middle" class="sm">'+(v*100)+'%</text>'});
+  var pa=[],pb=[];for(var x=0;x<=1.0001;x+=.02){pa.push(f1(mx(x))+','+f1(my(lam(x))));pb.push(f1(mx(x))+','+f1(my(1-lam(x))))}
+  s+='<polyline class="ln la" points="'+pa.join(' ')+'"/><polyline class="ln lb" points="'+pb.join(' ')+'"/>';
+  s+='<line x1="'+f1(mx(t))+'" y1="'+tp+'" x2="'+f1(mx(t))+'" y2="'+b+'" class="lm" stroke-dasharray="4 3"/><circle cx="'+f1(mx(t))+'" cy="'+f1(my(lam(t)))+'" r="4" class="fa"/><circle cx="'+f1(mx(t))+'" cy="'+f1(my(1-lam(t)))+'" r="4" class="fb"/>';
+  s+='<text x="'+(rr-4)+'" y="'+(tp+10)+'" text-anchor="end" class="sm ta">λ<tspan baseline-shift="sub" font-size="8">t</tspan>：分类权重</text><text x="'+(rr-4)+'" y="'+(tp+26)+'" text-anchor="end" class="sm tb">1 − λ<tspan baseline-shift="sub" font-size="8">t</tspan>：框回归权重</text>';
+  s+='<text x="'+((l+rr)/2)+'" y="'+(b+32)+'" text-anchor="middle" class="sm">训练进度 t / T</text>';
+  var lt=lam(t);
+  s+='<rect x="'+l+'" y="212" width="'+f1((rr-l)*lt)+'" height="18" class="fa" fill-opacity=".8"/><rect x="'+f1(l+(rr-l)*lt)+'" y="212" width="'+f1((rr-l)*(1-lt))+'" height="18" class="fb" fill-opacity=".8"/>';
+  s+='<text x="'+l+'" y="206" class="xs">当前这一步的损失配比</text>';
+  s+='</svg>';
+  $('#pl-svg').innerHTML=s;
+  $('#pl-read').innerHTML='<div class="row"><span>λ<sub>t</sub>（分类）</span><b>'+f2(lt)+'</b></div><div class="row"><span>1 − λ<sub>t</sub>（框）</span><b>'+f2(1-lt)+'</b></div><div class="nt">'+(t<.35?'早期：先把「是什么」学扎实。':t<.7?'中期：两类损失逐渐对调主次。':'后期：重心转向框的几何精度。')+'</div>';
+ }
+ on('pl-t',draw);draw();
+})();
+
+/* ---------- Lab G3: STAL ---------- */
+(function(){
+ var tb=.5,al=.8,tau=function(lg){return tb*(1-al*Math.exp(-Math.pow(10,lg)))};
+ var AR={bird:Math.log10(((OBJ[4].b[2]-OBJ[4].b[0])*(OBJ[4].b[3]-OBJ[4].b[1]))/(448*448)),dog:Math.log10(((OBJ[3].b[2]-OBJ[3].b[0])*(OBJ[3].b[3]-OBJ[3].b[1]))/(448*448)),car:Math.log10(((OBJ[0].b[2]-OBJ[0].b[0])*(OBJ[0].b[3]-OBJ[0].b[1]))/(448*448))};
+ function draw(){
+  var lg=V('st-a');setO('st-a',(Math.pow(10,lg)*100).toFixed(lg<-2?2:1)+'%');
+  var l=40,rr=300,tp=24,b=170,mx=function(x){return l+(rr-l)*(x+4)/4},my=function(y){return b-(b-tp)*y/.6};
+  var s=svgO(320,230,'动态 IoU 阈值随目标面积变化');
+  s+='<line x1="'+l+'" y1="'+b+'" x2="'+rr+'" y2="'+b+'" class="ax"/><line x1="'+l+'" y1="'+tp+'" x2="'+l+'" y2="'+b+'" class="ax"/>';
+  [0,.2,.4,.6].forEach(function(v){s+='<line x1="'+l+'" y1="'+f1(my(v))+'" x2="'+rr+'" y2="'+f1(my(v))+'" class="gl"/><text x="'+(l-5)+'" y="'+f1(my(v)+4)+'" text-anchor="end" class="sm">'+v.toFixed(1)+'</text>'});
+  [-4,-3,-2,-1,0].forEach(function(v){s+='<text x="'+f1(mx(v))+'" y="'+(b+14)+'" text-anchor="middle" class="sm">'+(v===0?'100%':'10^'+v)+'</text>'});
+  var pa=[];for(var x=-4;x<=0.0001;x+=.05)pa.push(f1(mx(x))+','+f1(my(tau(x))));
+  s+='<line x1="'+l+'" y1="'+f1(my(tb))+'" x2="'+rr+'" y2="'+f1(my(tb))+'" class="lm" stroke-dasharray="4 3"/><text x="'+(rr-4)+'" y="'+f1(my(tb)-5)+'" text-anchor="end" class="sm">固定阈值 0.5</text>';
+  s+='<polyline class="ln ld" points="'+pa.join(' ')+'"/>';
+  s+='<line x1="'+f1(mx(lg))+'" y1="'+tp+'" x2="'+f1(mx(lg))+'" y2="'+b+'" class="lm" stroke-dasharray="4 3"/><circle cx="'+f1(mx(lg))+'" cy="'+f1(my(tau(lg)))+'" r="4.5" class="fd"/>';
+  s+='<text x="'+((l+rr)/2)+'" y="'+(b+32)+'" text-anchor="middle" class="sm">目标面积 / 整图面积（对数坐标）</text><text x="'+(l+4)+'" y="'+(tp-8)+'" class="sm td">τ<tspan baseline-shift="sub" font-size="8">dyn</tspan>：正样本的 IoU 门槛</text>';
+  s+='</svg>';
+  $('#st-svg').innerHTML=s;
+  var tv=tau(lg);
+  $('#st-read').innerHTML='<div class="row"><span>动态阈值 τ</span><b class="good">'+f2(tv)+'</b></div><div class="row"><span>固定阈值</span><b>0.50</b></div><div class="nt">'+(tv<.2?'极小的目标：预测点和它只要有 '+f2(tv)+' 以上的 IoU 就算正样本，否则几乎没有格子能达到 0.5，这个物体就得不到监督。':tv<.35?'中等偏小的目标，门槛有所放宽。':'大目标的门槛接近固定阈值。')+'</div>';
+ }
+ on('st-a',draw);
+ segs('#st-p',function(v){document.getElementById('st-a').value=AR[v].toFixed(2);draw()});
+ document.getElementById('st-a').value=AR.bird.toFixed(2);
+ draw();
+})();
+
+/* ---------- Summary tabs ---------- */
+(function(){
+ var M=[
+  {n:'YOLOv1',w:'绝对坐标 · 平方误差',f:'λcoord·Σ[(x−x̂)²+(y−ŷ)²] + λcoord·Σ[(√w−√ŵ)²+(√h−√ĥ)²] + …',a:'7×7 网格，每格 2 个框和 20 类概率，输出 7×7×30。对宽高取平方根、给背景置信度降权。',b:'弱点：平方误差对「框得准不准」区分粗糙；一格只能认一类；直接回归绝对宽高，训练不稳。'},
+  {n:'YOLOv2',w:'锚框偏移',f:'b_w = p_w·e^{t_w}，b_x = σ(t_x)+c_x',a:'在训练集真实框上做 K-means（距离为 1−IoU）得到 5 个锚框，网络只学相对锚框的偏移。',b:'召回率明显提升，但单一尺度对小目标仍然太粗。'},
+  {n:'YOLOv3',w:'多尺度 + BCE',f:'L_cls = −Σ[y·log σ(z) + (1−y)·log(1−σ(z))]',a:'13、26、52 三个尺度各 3 个锚框；每个物体由 IoU 最大的锚框所在尺度负责；类别改为独立 sigmoid。',b:'一个框可以同时属于多个类别，小目标有了高分辨率特征图。'},
+  {n:'YOLOv4',w:'CIoU 损失',f:'L = 1 − IoU + ρ²/c² + αv',a:'同时编码重叠、中心距离和宽高比三个几何量。',b:'不重叠时 IoU 损失恒为 1，没有梯度；中心距项补上了这个洞。'},
+  {n:'YOLOv8',w:'无锚框 + DFL',f:'DFL = −[(y_{i+1}−y)·log S_i + (y−y_i)·log S_{i+1}]',a:'直接预测网格点到四条边的距离，每个距离是 16-bin 的分布；总损失 = 分类 + CIoU + DFL。',b:'显式表达边界位置的不确定性，对小目标定位有益；代价是多一段 softmax 算子。'},
+  {n:'YOLO26',w:'直接回归 + 一对一',f:'F: x → {(b̂_i, ĉ_i)}, i = 1…K',a:'去掉 DFL，回归恢复为直接坐标；一对一标签分配让每个物体只有一个预测，因此无需 NMS；ProgLoss 与 STAL 改进训练。',b:'推理延迟不再随物体数量剧烈波动，对边缘部署更友好。'}
+ ];
+ var tabs=$('#method-tabs'),panel=$('#method-panel');
+ function show(i){
+  $$('#method-tabs button').forEach(function(b,j){b.classList.toggle('on',i===j)});
+  var d=M[i];
+  panel.innerHTML='<h3>'+d.n+'<span class="where">'+d.w+'</span></h3><div class="formula">'+d.f+'</div><p>'+d.a+'</p><p>'+d.b+'</p>';
+ }
+ M.forEach(function(d,i){var b=document.createElement('button');b.type='button';b.textContent=d.n;b.addEventListener('click',function(){show(i)});tabs.appendChild(b)});
+ show(4);
+})();
+})();
+</script>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var themeBtn = $('yoloTheme');
+  if (themeBtn) {
+    themeBtn.addEventListener('click', function(){
+      var root = document.documentElement;
+      root.dataset.theme = (root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark' ? 'light' : 'dark';
+    });
+  }
+
+  function box(x, y, w, h, color, extra){
+    return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="3" fill="' + color + '" fill-opacity=".10" stroke="' + color + '" stroke-width="3" ' + (extra || '') + '/>';
+  }
+
+  // Staged detection pipeline
+  var stage = 0;
+  function drawPipeline(){
+    var svg = $('yPipeSvg');
+    if (!svg) return;
+    var x = 50, y = 30, w = 420, h = 300;
+    var z = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="8" fill="#8b9aaa" fill-opacity=".08" stroke="var(--line)"/>';
+    z += '<rect x="50" y="190" width="420" height="140" fill="#8b9aaa" opacity=".10"/><path d="M50 255H470" stroke="var(--mut)" stroke-dasharray="12 10" stroke-width="3"/>';
+    z += '<rect x="105" y="112" width="70" height="110" rx="8" fill="#2868ad" opacity=".18"/><circle cx="140" cy="95" r="18" fill="#2868ad" opacity=".35"/><rect x="275" y="210" width="120" height="55" rx="12" fill="#c34b5d" opacity=".25"/><circle cx="300" cy="266" r="10" fill="#667586"/><circle cx="370" cy="266" r="10" fill="#667586"/>';
+    if (stage >= 1) { for (var i = 1; i < 7; i++) { z += '<path d="M' + (50 + i * 60) + ' 30V330 M50 ' + (30 + i * 42.85) + 'H470" stroke="var(--mut)" stroke-opacity=".65" stroke-width="1"/>'; } }
+    if (stage >= 2) {
+      z += box(100, 70, 82, 165, '#2868ad', 'stroke-dasharray="7 4"') + box(255, 194, 155, 85, '#c34b5d', 'stroke-dasharray="7 4"');
+      z += '<text x="102" y="61" fill="var(--a)" font-size="13">box A · 0.72</text><text x="256" y="185" fill="var(--b)" font-size="13">box B · 0.81</text>';
+    }
+    if (stage >= 3) { z += '<text x="260" y="300" font-size="12" fill="var(--mut)">低分重复框被过滤</text>'; }
+    if (stage >= 4) {
+      z = z.replace(box(100, 70, 82, 165, '#2868ad', 'stroke-dasharray="7 4"'), '');
+      z += box(105, 75, 72, 155, '#168466') + box(260, 199, 145, 75, '#168466');
+      z += '<text x="105" y="65" fill="var(--c)" font-size="13">person · 0.92</text><text x="260" y="190" fill="var(--c)" font-size="13">car · 0.95</text>';
+    }
+    svg.innerHTML = z;
+    var msgs = [
+      ['输入整张图像', '网络接收一张 448×448×3 的图像。此时还没有网格，也没有任何候选框。'],
+      ['划分 7×7 网格', '图像被划分为 49 个网格。目标中心落在哪个网格，该网格就负责预测这个目标。'],
+      ['每格预测候选框', '每个网格预测 B=2 个框。候选框给出中心、宽高和置信度；同一网格还输出类别概率。'],
+      ['根据分数过滤候选', '置信度与类别分数共同决定候选框得分。低分框会被阈值过滤，重叠框还可能被 NMS 抑制。'],
+      ['输出检测结果', '最终得到边界框、类别和置信度。实际 YOLOv1 的后处理细节与后续版本有所不同。']
+    ];
+    $('yStageReadout').innerHTML = '<div class="row"><span>当前阶段</span><b>' + (stage + 1) + ' / 5</b></div><b>' + msgs[stage][0] + '</b><p>' + msgs[stage][1] + '</p>';
+    $('yNextStage').textContent = stage === 4 ? '↺ 从头演示' : '下一步 →';
+    document.querySelectorAll('#yStageBtns button').forEach(function(b){ b.classList.toggle('on', +b.getAttribute('data-stage') === stage); });
+  }
+  document.querySelectorAll('#yStageBtns button').forEach(function(b){ b.addEventListener('click', function(){ stage = +b.getAttribute('data-stage'); drawPipeline(); }); });
+  if ($('yNextStage')) $('yNextStage').addEventListener('click', function(){ stage = (stage + 1) % 5; drawPipeline(); });
+  drawPipeline();
+
+  // YOLOv1 live box loss
+  var truth = { x: .5, y: .5, w: .4, h: .3 };
+  function rectSvg(b, color, scale, offset){
+    scale = scale || 360; offset = offset || 70;
+    return box(offset + (b.x - b.w / 2) * scale, 25 + (b.y - b.h / 2) * scale, b.w * scale, b.h * scale, color);
+  }
+  function updateLoss(){
+    if (!$('yxRange')) return;
+    var p = { x: +$('yxRange').value, y: +$('yyRange').value, w: +$('ywRange').value, h: +$('yhRange').value }, C = +$('ycRange').value;
+    ['x','y','w','h','c'].forEach(function(k){ $('y' + k + 'Out').textContent = (k === 'c' ? C : p[k]).toFixed(2); });
+    var lxy = Math.pow(p.x - truth.x, 2) + Math.pow(p.y - truth.y, 2);
+    var lwh = Math.pow(Math.sqrt(p.w) - Math.sqrt(truth.w), 2) + Math.pow(Math.sqrt(p.h) - Math.sqrt(truth.h), 2);
+    var obj = Math.pow(C - 1, 2), coord = 5 * (lxy + lwh), total = coord + obj;
+    $('yLossSvg').innerHTML = '<rect x="70" y="25" width="360" height="260" rx="5" fill="none" stroke="var(--line)"/>' + rectSvg(truth, '#168466') + rectSvg(p, '#c34b5d') +
+      '<text x="70" y="300" fill="var(--mut)" font-size="12">示意画布：框的位置与大小按归一化坐标绘制</text><text x="75" y="18" fill="var(--c)" font-size="12">Ground truth</text>';
+    $('yLossReadout').innerHTML = '<div class="row"><span>中心坐标项 Lxy</span><b>' + lxy.toFixed(4) + '</b></div>' +
+      '<div class="row"><span>宽高平方根项 Lwh</span><b>' + lwh.toFixed(4) + '</b></div>' +
+      '<div class="row"><span>定位损失 5×(Lxy+Lwh)</span><b>' + coord.toFixed(4) + '</b></div>' +
+      '<div class="row"><span>目标置信度损失 (C−1)²</span><b>' + obj.toFixed(4) + '</b></div>' +
+      '<div class="row"><span>示例总和</span><b>' + total.toFixed(4) + '</b></div>';
+  }
+  ['x','y','w','h','c'].forEach(function(k){ if ($('y' + k + 'Range')) $('y' + k + 'Range').addEventListener('input', updateLoss); });
+  if ($('yResetLoss')) $('yResetLoss').addEventListener('click', function(){
+    Object.entries({ x: .58, y: .44, w: .32, h: .38, c: .65 }).forEach(function(e){ $('y' + e[0] + 'Range').value = e[1]; });
+    updateLoss();
+  });
+  updateLoss();
+})();
+</script>
+
+</body></html>
