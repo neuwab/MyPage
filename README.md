@@ -160,6 +160,32 @@ index.html / view.html
 
 模板文件本身是一个可运行的单页二分法示例，直接打开就能看到最终效果。
 
+## 阅读器笔记与反馈
+
+阅读器 `view.html` 右下角提供「笔记」抽屉（`assets/notes.js`、`assets/notes.css`），不写入 `catalog.json`，也不修改各个展品页面。
+
+- 笔记保存在当前浏览器的 `localStorage`（键名 `algo-notes-v1`），绑定线上域名与浏览器；不在本地仓库中。
+- 类型：`insight`（心得，仅本地保存）、`suggestion`（改进建议）、`bug`（问题反馈）。
+- 状态：`open` / `resolved`；可编辑、删除、按类型筛选、只看未解决、查看全部展品。
+- 新建笔记会自动记录当前展品 `slug`、展品标题、当前小节 `id` 与标题（通过同源 iframe 读取；`file://` 下退化为只记展品）。
+- 抽屉底部支持导出 / 导入 JSON 作为备份。
+
+### 提交给模型处理
+
+`suggestion` 和 `bug` 类型的笔记可以点击「提交到 GitHub」，在 `neuwab/MyPage` 生成预填的 Issue：
+
+- 标题格式：`[note][bug|suggestion] <slug> · <小节标题> · <正文摘要>`
+- 正文包含固定字段：`类型 / 展品 / 小节 / 页面 / 时间 / 正文`
+- 提交后可在笔记上「关联 Issue」保存 Issue 链接；本地笔记会记录 `issueUrl`、`issueNumber`、`submittedAt`。
+
+模型处理反馈时，可先拉取开放 Issue：
+
+```bash
+gh issue list --repo neuwab/MyPage --state open --search "[note] in:title" --json number,title,body
+```
+
+按正文里的 `类型`、`展品`、`小节` 定位到 `demos/<slug>/index.html` 对应位置修改，验证后关闭 Issue。心得类笔记只留在用户浏览器里，不会进入公开仓库。
+
 ## 检索地基
 
 当前的数据设计已经为后续检索/知识库做好了准备：
