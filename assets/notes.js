@@ -4,7 +4,13 @@
 
   const data = window.__ALGO_DATA__;
   const STORAGE_KEY = "algo-notes-v1";
+  const WIDTH_STORAGE_KEY = "algo-notes-width";
   const REPO_URL = "https://github.com/neuwab/MyPage";
+  const DEFAULT_WIDTH = 420;
+  const MIN_WIDTH = 320;
+  const MAX_WIDTH = 760;
+  const MIN_CONTENT_WIDTH = 360;
+  const NARROW_BREAKPOINT = 760;
   const TYPES = {
     insight: { label: "心得", hint: "仅保存在当前浏览器本地，不会提交到 GitHub。" },
     suggestion: { label: "建议", hint: "可提交到 GitHub Issue，供模型后续评估和修改。" },
@@ -27,6 +33,7 @@
 
   let notes = [];
   let storageOk = true;
+  let notesWidth = DEFAULT_WIDTH;
   let ctx = { slug: "", exhibitTitle: "", sectionId: "", sectionTitle: "" };
   let els = {};
 
@@ -263,6 +270,242 @@
     els.formHint.classList.toggle("error", !!isError);
   }
 
+  /* ---------- 笔记面板宽度 ---------- */
+  function maxAllowedWidth() {
+    const available = window.innerWidth - MIN_CONTENT_WIDTH;
+    return Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, available));
+  }
+
+  function clampWidth(width) {
+    return Math.max(MIN_WIDTH, Math.min(maxAllowedWidth(), Math.round(width)));
+  }
+
+  function applyWidth(width) {
+    const clamped = clampWidth(width);
+    document.documentElement.style.setProperty("--notes-width", clamped + "px");
+    if (els.resizer) {
+      els.resizer.setAttribute("aria-valuenow", String(clamped));
+      els.resizer.setAttribute("aria-valuemin", String(MIN_WIDTH));
+      els.resizer.setAttribute("aria-valuemax", String(maxAllowedWidth()));
+    }
+    return clamped;
+  }
+
+  function loadWidth() {
+    try {
+      const raw = parseInt(window.localStorage.getItem(WIDTH_STORAGE_KEY), 10);
+      if (isFinite(raw)) return clampWidth(raw);
+    } catch (_) {}
+    return clampWidth(DEFAULT_WIDTH);
+  }
+
+  function saveWidth() {
+    try {
+      window.localStorage.setItem(WIDTH_STORAGE_KEY, String(notesWidth));
+    } catch (_) {}
+  }
+
+  /* ---------- Markdown + 基础数学公式 ---------- */
+  function renderMath(tex, displayMode) {
+    try {
+      if (window.katex && typeof window.katex.renderToString === "function") {
+        return window.katex.renderToString(tex, {
+          displayMode: !!displayMode,
+          throwOnError: false,
+          strict: "ignore",
+          trust: false
+        });
+      }
+    } catch (_) {}
+    return '<code class="notes-math-fallback">' + esc(tex) + "</code>";
+  }
+
+  function renderInlineMarkdown(text) {
+    let out = text;
+    // 行内链接（URL 已在整段转义后传入）
+    out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (match, label, url) {
+      const rawUrl = url.replace(/&amp;/g, "&");
+      if (!/^(https?:\/\/|mailto:|\/|#)/i.test(rawUrl)) return match;
+      return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + label + "</a>";
+    });
+    // 粗体、斜体、删除线
+    out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    out = out.replace(/__([^_]+)__/g, "<strong>$1</strong>");
+    out = out.replace(/~~([^~]+)~~/g, "<del>$1</del>");
+    out = out.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+    out = out.replace(/(^|[^\w])_([^_\n]+)_/g, "$1<em>$2</em>");
+    // 反斜杠转义
+    out = out.replace(/\\([\\`*_{}\[\]()#+\-.!~|>$])/g, "$1");
+    return out;
+  }
+
+  function renderMarkdown(source) {
+    const store = [];
+    function keep(html, block) {
+      const index = store.length;
+      store.push({ html: html, block: !!block });
+      return "\u0001" + index + "\u0002";
+    }
+
+    let text = String(source == null ? "" : source).replace(/\r\n?/g, "\n");
+
+    // 1) 代码块、行内代码先提取，避免其中的符号被当作公式或 Markdown
+    text = text.replace(/^```([\w+-]*)[ \t]*\n([\s\S]*?)^```[ \t]*$/gm, function (_, lang, code) {
+      return keep('<pre class="notes-code"><code' + (lang ? ' class="lang-' + esc(lang) + '"' : "") + ">" +
+        esc(code.replace(/\n$/, "")) + "</code></pre>", true);
+    });
+    text = text.replace(/`([^`\n]+)`/g, function (_, code) {
+      return keep("<code>" + esc(code) + "</code>", false);
+    });
+
+    // 2) 数学公式：$$...$$、\[...\]、\(...\)、$...$
+    text = text.replace(/\$\$([\s\S]+?)\$\$/g, function (_, tex) {
+      return keep(renderMath(tex.trim(), true), true);
+    });
+    text = text.replace(/\\\[([\s\S]+?)\\\]/g, function (_, tex) {
+      return keep(renderMath(tex.trim(), true), true);
+    });
+    text = text.replace(/\\\(([\s\S]+?)\\\)/g, function (_, tex) {
+      return keep(renderMath(tex.trim(), false), false);
+    });
+    text = text.replace(/(^|[^\\$])\$([^\s$](?:[^$\n]*[^\s$])?)\$/g, function (_, prefix, tex) {
+      return prefix + keep(renderMath(tex.trim(), false), false);
+    });
+
+    // 3) 其余内容转义 HTML 后再解析 Markdown
+    text = esc(text);
+
+    const lines = text.split("\n");
+    const html = [];
+    let paragraph = [];
+    let listType = "";
+    let listItems = [];
+    let quoteLines = [];
+
+    function inline(value) {
+      let result = renderInlineMarkdown(value);
+      result = result.replace(/\u0001(\d+)\u0002/g, function (_, idx) {
+        const item = store[Number(idx)];
+        return item ? item.html : "";
+      });
+      return result;
+    }
+
+    function flushParagraph() {
+      if (!paragraph.length) return;
+      const content = inline(paragraph.join("\n")).replace(/\n/g, "<br>");
+      html.push("<p>" + content + "</p>");
+      paragraph = [];
+    }
+
+    function flushList() {
+      if (!listItems.length) return;
+      html.push("<" + listType + ">" + listItems.map(function (item) {
+        return "<li>" + inline(item) + "</li>";
+      }).join("") + "</" + listType + ">");
+      listItems = [];
+      listType = "";
+    }
+
+    function flushQuote() {
+      if (!quoteLines.length) return;
+      const parts = [];
+      let buffer = [];
+      quoteLines.forEach(function (line) {
+        if (!line.trim()) {
+          if (buffer.length) {
+            parts.push("<p>" + inline(buffer.join("\n")).replace(/\n/g, "<br>") + "</p>");
+            buffer = [];
+          }
+        } else {
+          buffer.push(line);
+        }
+      });
+      if (buffer.length) parts.push("<p>" + inline(buffer.join("\n")).replace(/\n/g, "<br>") + "</p>");
+      html.push("<blockquote>" + (parts.length ? parts.join("") : "<p></p>") + "</blockquote>");
+      quoteLines = [];
+    }
+
+    function flushAll() {
+      flushParagraph();
+      flushList();
+      flushQuote();
+    }
+
+    function standaloneBlockToken(line) {
+      const match = /^\u0001(\d+)\u0002$/.exec(line.trim());
+      if (!match) return null;
+      const item = store[Number(match[1])];
+      return item && item.block ? item.html : null;
+    }
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const trimmed = line.trim();
+      const blockHtml = standaloneBlockToken(line);
+
+      if (blockHtml !== null) {
+        flushAll();
+        html.push(blockHtml);
+        continue;
+      }
+
+      if (!trimmed) {
+        flushAll();
+        continue;
+      }
+
+      if (/^([-*_])(?:\s*\1){2,}\s*$/.test(trimmed)) {
+        flushAll();
+        html.push("<hr>");
+        continue;
+      }
+
+      const headingMatch = /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(trimmed);
+      if (headingMatch) {
+        flushAll();
+        const level = headingMatch[1].length;
+        html.push("<h" + level + ">" + inline(headingMatch[2]) + "</h" + level + ">");
+        continue;
+      }
+
+      const quoteMatch = /^&gt;\s?(.*)$/.exec(trimmed);
+      if (quoteMatch) {
+        flushParagraph();
+        flushList();
+        quoteLines.push(quoteMatch[1]);
+        continue;
+      } else if (quoteLines.length) {
+        flushQuote();
+      }
+
+      const ulMatch = /^[-*+]\s+(.+)$/.exec(trimmed);
+      const olMatch = /^\d+[.)]\s+(.+)$/.exec(trimmed);
+      if (ulMatch || olMatch) {
+        flushParagraph();
+        flushQuote();
+        const type = ulMatch ? "ul" : "ol";
+        if (listType && listType !== type) flushList();
+        listType = type;
+        listItems.push((ulMatch || olMatch)[1]);
+        continue;
+      } else if (listItems.length) {
+        // 列表项的续行
+        if (/^\s{2,}\S/.test(line)) {
+          listItems[listItems.length - 1] += "\n" + trimmed;
+          continue;
+        }
+        flushList();
+      }
+
+      if (quoteLines.length) flushQuote();
+      paragraph.push(line);
+    }
+    flushAll();
+
+    return html.join("");
+  }
+
   function buildShell() {
     const root = document.getElementById("notes-root");
     if (!root) return null;
@@ -272,8 +515,8 @@
         '<span>笔记</span>' +
         '<span class="notes-badge" id="notes-badge" hidden></span>' +
       '</button>' +
-      '<div class="notes-backdrop" id="notes-backdrop" hidden></div>' +
-      '<aside class="notes-drawer" id="notes-drawer" role="dialog" aria-modal="true" aria-labelledby="notes-title" hidden>' +
+      '<aside class="notes-drawer" id="notes-drawer" role="dialog" aria-labelledby="notes-title" hidden>' +
+        '<div class="notes-resizer" id="notes-resizer" role="separator" aria-orientation="vertical" aria-label="拖动调整笔记面板宽度" tabindex="0"></div>' +
         '<header class="notes-head">' +
           '<div>' +
             '<h2 id="notes-title">笔记与反馈</h2>' +
@@ -301,11 +544,13 @@
             '<button class="notes-type" type="button" data-type="suggestion" aria-pressed="false" title="改进建议，可提交到 GitHub">建议</button>' +
             '<button class="notes-type" type="button" data-type="bug" aria-pressed="false" title="问题反馈，可提交到 GitHub">问题</button>' +
           '</div>' +
-          '<label class="sr-only" for="notes-body">笔记内容</label>' +
+          '<label class="sr-only" for="notes-body">笔记内容（支持 Markdown 与 $...$ / $$...$$ 数学公式）</label>' +
           '<textarea class="notes-textarea" id="notes-body" rows="3" placeholder="记录一条心得或想法…"></textarea>' +
+          '<div class="notes-preview notes-md" id="notes-preview" hidden></div>' +
           '<div class="notes-form-actions">' +
             '<span class="notes-hint" id="notes-form-hint"></span>' +
             '<div class="notes-actions">' +
+              '<button class="notes-btn ghost" id="notes-preview-toggle" type="button" aria-pressed="false">预览</button>' +
               '<button class="notes-btn ghost" id="notes-cancel-edit" type="button" hidden>取消</button>' +
               '<button class="notes-btn primary" id="notes-save" type="submit">保存笔记</button>' +
             '</div>' +
@@ -324,8 +569,8 @@
       root: root,
       fab: $("#notes-fab", root),
       badge: $("#notes-badge", root),
-      backdrop: $("#notes-backdrop", root),
       drawer: $("#notes-drawer", root),
+      resizer: $("#notes-resizer", root),
       close: $("#notes-close", root),
       subtitle: $("#notes-subtitle", root),
       filters: $(".notes-filters", root),
@@ -336,6 +581,8 @@
       context: $("#notes-context", root),
       types: $(".notes-types", root),
       textarea: $("#notes-body", root),
+      preview: $("#notes-preview", root),
+      previewToggle: $("#notes-preview-toggle", root),
       formHint: $("#notes-form-hint", root),
       cancelEdit: $("#notes-cancel-edit", root),
       saveBtn: $("#notes-save", root),
@@ -375,6 +622,26 @@
       setFormHint(TYPES[state.type] ? TYPES[state.type].hint : "");
     }
     updateContextText();
+    updatePreview();
+  }
+
+  function updatePreview() {
+    if (!els.preview || els.preview.hidden) return;
+    const raw = els.textarea ? els.textarea.value.trim() : "";
+    if (!raw) {
+      els.preview.innerHTML = '<span class="notes-preview-empty">预览会显示在这里。支持 Markdown 标题、列表、代码、链接，以及 $...$ 行内公式和 $$...$$ 块级公式。</span>';
+      return;
+    }
+    els.preview.innerHTML = renderMarkdown(raw);
+  }
+
+  function togglePreview() {
+    if (!els.preview || !els.previewToggle) return;
+    const willShow = els.preview.hidden;
+    els.preview.hidden = !willShow;
+    els.previewToggle.setAttribute("aria-pressed", String(willShow));
+    els.previewToggle.textContent = willShow ? "收起预览" : "预览";
+    if (willShow) updatePreview();
   }
 
   function resetForm() {
@@ -444,7 +711,7 @@
         issueHtml +
       "</div>" +
       contextHtml +
-      '<p class="notes-item-body">' + esc(note.body) + "</p>" +
+      '<div class="notes-item-body notes-md">' + renderMarkdown(note.body) + "</div>" +
       '<div class="notes-item-foot">' +
         '<span class="notes-item-time">' + esc(formatTime(note.updatedAt || note.createdAt)) + "</span>" +
         actions.join("") +
@@ -503,7 +770,8 @@
 
   function openDrawer() {
     refreshContext();
-    els.backdrop.hidden = false;
+    notesWidth = applyWidth(notesWidth);
+    document.body.classList.add("notes-open");
     els.drawer.hidden = false;
     els.fab.setAttribute("aria-expanded", "true");
     render();
@@ -518,7 +786,7 @@
     if (state.editingId) resetForm();
     state.linkingId = null;
     els.drawer.hidden = true;
-    els.backdrop.hidden = true;
+    document.body.classList.remove("notes-open", "notes-resizing");
     els.fab.setAttribute("aria-expanded", "false");
     els.fab.focus();
   }
@@ -726,10 +994,61 @@
     reader.readAsText(file);
   }
 
+  function startResize(event) {
+    if (window.innerWidth <= NARROW_BREAKPOINT) return;
+    if (typeof event.button === "number" && event.button !== 0) return;
+    event.preventDefault();
+    document.body.classList.add("notes-resizing");
+    try {
+      if (els.resizer.setPointerCapture) els.resizer.setPointerCapture(event.pointerId);
+    } catch (_) {}
+
+    function onMove(moveEvent) {
+      notesWidth = applyWidth(window.innerWidth - moveEvent.clientX);
+    }
+    function onEnd() {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onEnd);
+      window.removeEventListener("pointercancel", onEnd);
+      document.body.classList.remove("notes-resizing");
+      try {
+        if (els.resizer.releasePointerCapture) els.resizer.releasePointerCapture(event.pointerId);
+      } catch (_) {}
+      notesWidth = applyWidth(notesWidth);
+      saveWidth();
+    }
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onEnd);
+    window.addEventListener("pointercancel", onEnd);
+  }
+
+  function handleResizerKey(event) {
+    if (window.innerWidth <= NARROW_BREAKPOINT) return;
+    let next = notesWidth;
+    if (event.key === "ArrowLeft") next += 20;
+    else if (event.key === "ArrowRight") next -= 20;
+    else if (event.key === "Home") next = MIN_WIDTH;
+    else if (event.key === "End") next = maxAllowedWidth();
+    else return;
+    event.preventDefault();
+    notesWidth = applyWidth(next);
+    saveWidth();
+  }
+
   function bindEvents() {
     els.fab.addEventListener("click", openDrawer);
     els.close.addEventListener("click", closeDrawer);
-    els.backdrop.addEventListener("click", closeDrawer);
+    els.resizer.addEventListener("pointerdown", startResize);
+    els.resizer.addEventListener("keydown", handleResizerKey);
+    els.resizer.addEventListener("dblclick", function () {
+      notesWidth = applyWidth(DEFAULT_WIDTH);
+      saveWidth();
+    });
+    window.addEventListener("resize", function () {
+      if (els.drawer && !els.drawer.hidden && window.innerWidth > NARROW_BREAKPOINT) {
+        notesWidth = applyWidth(notesWidth);
+      }
+    });
 
     document.addEventListener("keydown", function (event) {
       if (event.key === "Escape" && els.drawer && !els.drawer.hidden) {
@@ -762,8 +1081,10 @@
     });
     els.form.addEventListener("submit", submitForm);
     els.cancelEdit.addEventListener("click", cancelEdit);
+    els.previewToggle.addEventListener("click", togglePreview);
     els.textarea.addEventListener("input", function () {
       if (els.formHint && els.formHint.classList.contains("error")) setFormHint(TYPES[state.type] ? TYPES[state.type].hint : "");
+      updatePreview();
     });
 
     els.list.addEventListener("click", handleListClick);
@@ -792,6 +1113,8 @@
     if (!slug || !data.items.some(function (item) { return item.slug === slug; })) return;
     if (!buildShell()) return;
     notes = loadNotes();
+    notesWidth = loadWidth();
+    applyWidth(notesWidth);
     ctx = readContext();
     bindEvents();
     render();
