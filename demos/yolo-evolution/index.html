@@ -413,6 +413,17 @@ w&amp;=\frac{w_{\text{box}}}{W},\qquad h=\frac{h_{\text{box}}}{H}
 </div>
 </div>
 <p class="note">这里只计算一个负责目标的预测框的正样本主要项；完整训练损失还包括无目标项、类别项以及 batch 归一化。与上面的「平方根直觉」「λ noobj」两个小实验互补。</p>
+
+<h4 class="lab-title">延伸问题 · 遇到训练集里没标注过的新类别怎么办？</h4>
+<div class="q">是的，经典 YOLO 只能识别<b>训练集里标注过的类别</b>。YOLOv1 的分类头固定输出 20 类（PASCAL VOC），后来的常见版本也通常固定在 COCO 的 80 类或自定义类别表上；它是一个<b>闭集检测器（closed-set detector）</b>。没有标注过的新类别，网络要么把它误判成某个已知类，要么当成背景。</div>
+<p style="font-size:14px;margin-top:10px">现实世界类别远多于 20 或 80 类。针对“没见过 / 没标注过的类别”，相关研究主要有几个方向：</p>
+<ul style="font-size:14px;line-height:1.85;margin:8px 0 8px 1.25em;padding:0">
+<li><b>先标注，再微调或增量学习：</b>给新类别补充标注数据，在已有模型上微调；如果要持续加类别又不想忘掉旧类，就属于类增量 / 持续目标检测（class-incremental / continual detection）。这是最直接、最常见的工程做法。</li>
+<li><b>开放词表 / 零样本检测（open-vocabulary / zero-shot detection）：</b>借助 CLIP 等图文对齐模型，把“类别名称的文本特征”和“图像区域特征”对齐。代表工作如 ViLD、OWL-ViT、GLIP、Grounding DINO，以及面向实时开放词表的 YOLO-World。新类别不一定需要重新训练检测框，只要改文本提示（类名）就可能被检出。</li>
+<li><b>开放集检测（open-set detection）：</b>目标不是把一切都硬分到已知类，而是允许模型输出“未知 / 不认识”并拒识。常见思路包括引入背景或未知类、虚拟离群样本（outlier exposure）、能量分数与原型方法；评测时同时看已知类准确率和未知类拒识率。</li>
+<li><b>少样本 / 半监督 / 自动标注：</b>用少样本检测（few-shot detection）、伪标签和自训练降低标注成本；也可以用 Grounding DINO、SAM + CLIP 之类模型先给新类别自动生成框，再蒸馏或训练进 YOLO。另外 YOLOv2 的 YOLO9000 曾用 WordTree 把分类和检测联合到约 9000 个类别上，是早期扩展类别规模的尝试。</li>
+</ul>
+<p class="note">这些方法也有边界：开放词表模型仍受图文预训练覆盖的概念和词汇限制，并不天然会说“我不认识”，仍可能把陌生物体错分到相似的已知类。所以“识别所有现实类别”目前仍是开放研究方向，而不是经典 YOLO 自带的默认能力。</p>
 </article>
 
 <article id="v2" style="--c2:var(--b)">
