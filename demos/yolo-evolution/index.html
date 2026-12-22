@@ -257,7 +257,7 @@ table.cmp{border-collapse:collapse;width:100%;min-width:700px;font-size:13.5px;m
 
 <h3>4. 四次改写</h3>
 <div class="steps">
-<div class="stage" style="--c2:var(--a)"><b>① 直接回归（v1）</b><span>网格 + 绝对坐标，平方误差。</span></div>
+<div class="stage" style="--c2:var(--a)"><b>① 直接回归（v1）</b><span>网格 + 归一化坐标，平方误差。</span></div>
 <div class="stage" style="--c2:var(--b)"><b>② 先验与多尺度（v2–v3）</b><span>锚框给形状先验；三个尺度分工大小目标。</span></div>
 <div class="stage" style="--c2:var(--c)"><b>③ 几何与分布（v4–v8）</b><span>CIoU 把几何写进损失；DFL 把距离变成分布。</span></div>
 <div class="stage" style="--c2:var(--d)"><b>④ 端到端（YOLO26）</b><span>去掉 DFL 和 NMS，一对一匹配。</span></div>
@@ -266,7 +266,7 @@ table.cmp{border-collapse:collapse;width:100%;min-width:700px;font-size:13.5px;m
 <h3>会遇到的几个符号</h3>
 <dl>
 <dt>S, B</dt><dd>网格边长（S×S 格）、每格预测的框数。</dd>
-<dt>(x, y, w, h)</dt><dd>框的中心坐标与宽高。</dd>
+<dt>(x, y, w, h)</dt><dd>框的中心坐标与宽高。v1 中 x、y 是相对负责格子的偏移比例，w、h 是相对整图的宽高比例，均由人工标注框归一化得到。</dd>
 <dt>C</dt><dd>置信度：有物体的把握 × 框得准不准。</dd>
 <dt>p(c)</dt><dd>第 c 个类别的概率。</dd>
 <dt>p<sub>w</sub>, p<sub>h</sub></dt><dd>锚框（先验框）的宽和高。</dd>
@@ -332,6 +332,21 @@ table.cmp{border-collapse:collapse;width:100%;min-width:700px;font-size:13.5px;m
 </svg></div>
 <figcaption>置信度 C 把「有没有物体」和「框得准不准」合成了一个数。</figcaption></div>
 <div class="m">C=\Pr(\text{Object})\times \mathrm{IoU}_{\text{pred}}^{\text{truth}}</div>
+
+<h4 class="lab-title">监督信号从哪来：x, y, w, h 不是网络自己“猜”出来的</h4>
+<p style="margin-top:4px"><b>是的，需要大量已经人工标注好的图片。</b>YOLOv1 原文在 PASCAL VOC 2007 和 2012 上训练（约 1.6 万张图、20 类），每张图里的每个物体都有类别和人工画出的真值框。标注常存为左上 / 右下角 <span class="mono">(x<sub>min</sub>, y<sub>min</sub>, x<sub>max</sub>, y<sub>max</sub>)</span>，训练前统一换成中心点与宽高，再归一化：</p>
+<div class="m">\begin{aligned}
+x&amp;=\frac{x_{\text{center}}}{W}S-\left\lfloor\frac{x_{\text{center}}}{W}S\right\rfloor,\qquad
+y=\frac{y_{\text{center}}}{H}S-\left\lfloor\frac{y_{\text{center}}}{H}S\right\rfloor\\
+w&amp;=\frac{w_{\text{box}}}{W},\qquad h=\frac{h_{\text{box}}}{H}
+\end{aligned}</div>
+<ul style="font-size:14px;line-height:1.85;margin:8px 0 8px 1.25em;padding:0">
+<li><b>哪个格子负责：</b>真值框中心落在哪个格子，哪个格子就负责它（即 <span class="mono">1<sub>i</sub><sup>obj</sup></span> 由中心点位置决定）。</li>
+<li><b>哪个框负责：</b>该格同时预测 B=2 个框。训练时把两个预测框分别和真值框算 IoU，<b>IoU 更大的那个</b>才是负责框（<span class="mono">1<sub>ij</sub><sup>obj</sup>=1</span>）；另一个不计坐标损失，置信度目标是 0。</li>
+<li><b>目标向量长什么样：</b>负责框的 <span class="mono">x, y ∈ [0,1]</span> 是中心相对该格左上角的偏移比例；<span class="mono">w, h ∈ [0,1]</span> 是相对整图宽高的比例；置信度目标是该预测框与真值框的 IoU；类别目标是 20 类 one-hot。</li>
+</ul>
+<p class="note">训练过程就是：图片送入网络前向预测出 <span class="mono">(x̂, ŷ, ŵ, ĥ, Ĉ, p̂)</span>，再把上面的标注目标代入损失函数算误差，通过反向传播更新卷积层和全连接层的权重，让预测一步步靠近真值。推理时不需要标注，网络只做一次前向就输出预测框。可以点下面的实验 A，看每个格子在训练时要拟合的 30 维目标向量。</p>
+<div class="gpt-callout"><b>一句话总结：</b>标注数据提供“框在哪、多大、是什么”的标准答案；网格规则决定每个物体由哪个格子、哪个预测框负责；损失函数用平方误差把网络输出往这些标准答案上拉。</div>
 
 <h4 class="lab-title">实验 A · 目标是怎么编码的</h4>
 <p style="margin-top:4px">换一个网格大小，点任意一格，看训练时这一格要拟合的 30 维目标向量。</p>
@@ -628,12 +643,12 @@ if(window.katex){$$('.m').forEach(function(el){try{el.innerHTML=katex.renderToSt
 
 /* ---------- scene ---------- */
 var OBJ=[
- {id:'car',n:'汽车',b:[40,250,250,380],col:'b',k:1},
- {id:'p1',n:'行人 A',b:[300,170,352,330],col:'a',k:0},
- {id:'p2',n:'行人 B',b:[325,180,375,325],col:'a',k:0},
- {id:'dog',n:'小狗',b:[372,310,416,360],col:'c',k:2},
- {id:'bd1',n:'小鸟 1',b:[112,58,146,84],col:'d',k:3},
- {id:'bd2',n:'小鸟 2',b:[150,68,186,94],col:'d',k:3}
+ {id:'car',n:'汽车',b:[40,250,250,380],col:'b',k:1,cls:0},
+ {id:'p1',n:'行人 A',b:[300,170,352,330],col:'a',k:0,cls:1},
+ {id:'p2',n:'行人 B',b:[325,180,375,325],col:'a',k:0,cls:1},
+ {id:'dog',n:'小狗',b:[372,310,416,360],col:'c',k:2,cls:2},
+ {id:'bd1',n:'小鸟 1',b:[112,58,146,84],col:'d',k:3,cls:3},
+ {id:'bd2',n:'小鸟 2',b:[150,68,186,94],col:'d',k:3,cls:3}
 ];
 var C448=448;
 function sceneInner(){
@@ -750,7 +765,7 @@ $('#hero-scene').innerHTML=sceneInner()+gtBoxes(true);
    h+='<div class="row"><span>x, y（格内偏移）</span><b>'+f2(x)+', '+f2(y)+'</b></div>';
    h+='<div class="row"><span>w, h（占整图比例）</span><b>'+f2(w)+', '+f2(hh)+'</b></div>';
    h+='<div class="row"><span>置信度目标 C</span><b>= IoU（≤1）</b></div>';
-   h+='<div class="row"><span>类别向量</span><b>「'+NM[o.k]+'」=1，其余 19 个 = 0</b></div>';
+   h+='<div class="row"><span>类别向量</span><b>「'+NM[o.cls]+'」=1，其余 19 个 = 0</b></div>';
    h+='<div class="vec"><div class="g1" style="flex:5">x y w h C</div><div class="g2" style="flex:5">另一个框</div><div class="g3" style="flex:20">20 类 one-hot</div></div>';
    if(lst.length>1){h+='<div class="nt warn">这一格里还有 '+(lst.length-1)+' 个物体的中心（'+lst.slice(1).map(function(q){return q.n}).join('、')+'）。v1 每格只有一组类别概率，只能挑最大的一个，其余的被挤掉。</div>'}
   }
