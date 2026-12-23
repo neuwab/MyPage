@@ -1,0 +1,435 @@
+/* 少年游 · ArtexPot 两页共享排版收敛层
+ * 统一字号档位、字体角色、字重与微标签样式；加载顺序在页面内联样式之后。
+ *
+ * 字号体系（只有这几档）：
+ *   --apt-xs   12px    微标签、图注、脚注、表头、chips
+ *   --apt-sm   13.5px  次级说明、卡片正文、界面控件、代码与公式注释
+ *   --apt-base 15px    正文段落、列表
+ *   --apt-md   16px    卡片 / 小节标题 h3
+ *   --apt-lg   21px    章节标题 h2
+ *   --apt-xl   clamp(30px, 4.4vw, 44px)  首屏大标题
+ * 字体角色：Noto Sans SC 负责所有中文、标题、英文标签；JetBrains Mono 只负责代码、标识符与数字。
+ */
+
+:root {
+  --apt-xs: 12px;
+  --apt-sm: 13.5px;
+  --apt-base: 15px;
+  --apt-md: 16px;
+  --apt-lg: 21px;
+}
+
+/* ---------- 基础排版 ---------- */
+body {
+  font: 400 var(--apt-base)/1.75 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+b, strong { font-weight: 700; }
+code, pre, kbd, samp { font-family: var(--mono); }
+
+/* 英文小标签统一回到无衬线 + 600/700，不再用等宽全大写 */
+.brand,
+.eyebrow,
+.phase,
+.smallcaps,
+.kicker,
+.minicard .kicker,
+.thesisline small,
+.stepbtn span,
+.principle .pn,
+.classcard .cno,
+.events li .side,
+.pycblk .bh,
+.tabbox .lbl,
+.pk-block .bl,
+.hpcard .idx,
+.data-table th,
+.data-table .cl,
+.badge {
+  font-family: var(--sans);
+  font-weight: 700;
+  letter-spacing: .05em;
+}
+
+.brand { font-size: var(--apt-xs); font-weight: 600; letter-spacing: .08em; }
+.brandmark { font-family: var(--sans); font-weight: 700; letter-spacing: .02em; }
+.eyebrow { font-size: var(--apt-xs); letter-spacing: .08em; }
+.phase { font-size: var(--apt-xs); letter-spacing: .08em; }
+.smallcaps { font-size: var(--apt-xs); font-weight: 600; letter-spacing: .08em; }
+
+/* ---------- 首屏 ---------- */
+.hero h1 {
+  font-size: clamp(30px, 4.4vw, 44px);
+  line-height: 1.18;
+}
+.hero p {
+  font-size: var(--apt-base);
+  line-height: 1.72;
+}
+.chip {
+  font-size: 12.5px;
+  padding: 4px 10px;
+}
+.thesis small {
+  font-family: var(--sans);
+  font-size: var(--apt-xs);
+  letter-spacing: .02em;
+}
+.thesis strong {
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+.thesis .word { font-weight: 700; }
+.callout {
+  font-size: var(--apt-sm);
+  line-height: 1.7;
+  padding: 10px 13px;
+}
+
+/* ---------- 章节与讲解卡片 ---------- */
+.sectionbar h2 {
+  font-size: var(--apt-lg);
+  line-height: 1.4;
+}
+.sectionbar p {
+  font-size: var(--apt-sm);
+  line-height: 1.65;
+}
+
+.lesson h2 { font-size: var(--apt-lg); line-height: 1.4; margin-bottom: 3px; }
+.num {
+  flex-basis: 34px;
+  height: 34px;
+  font-size: var(--apt-sm);
+  font-weight: 700;
+  border-radius: 10px;
+}
+.subtitle {
+  display: block;
+  font-size: var(--apt-sm);
+  line-height: 1.6;
+  margin-top: 3px;
+}
+
+/* 正文统一回到 15px，不再用 12.8px */
+.desc {
+  font-size: var(--apt-base);
+  line-height: 1.75;
+  margin: 10px 0 12px;
+}
+
+/* 「核心思想」不再重复显示 kicker，只留左侧竖线和一句重点 */
+.thesisline {
+  margin: 4px 0 12px;
+  padding: 9px 14px;
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.6;
+  background: color-mix(in srgb, var(--rose) 7%, transparent);
+}
+.thesisline small { display: none; }
+
+.formula,
+.codeblock {
+  font-family: var(--mono);
+  font-size: var(--apt-sm);
+  line-height: 1.7;
+  padding: 10px 13px;
+  border-radius: 10px;
+}
+.formula .comment,
+.codeblock .comment {
+  font-family: var(--sans);
+  font-size: var(--apt-sm);
+  line-height: 1.65;
+}
+
+/* 小标题 / 面板标题 */
+.viz h3,
+.readout h3 {
+  font-family: var(--sans);
+  font-size: var(--apt-sm);
+  font-weight: 700;
+  letter-spacing: .02em;
+  margin-bottom: 8px;
+}
+.tool-panel h3 { font-size: var(--apt-md); margin-bottom: 6px; }
+.chain-panel h3 { font-size: 17px; margin-bottom: 4px; }
+.chain-panel { padding: 14px; }
+.chain-panel .lead { font-size: 14px; line-height: 1.72; }
+.chain-panel ul { font-size: 14px; line-height: 1.75; padding-left: 20px; }
+
+/* 读数面板与控件 */
+.readout {
+  font-size: var(--apt-sm);
+  line-height: 1.7;
+}
+.readout .note {
+  font-size: 12.5px;
+  line-height: 1.65;
+  margin-top: 9px;
+}
+.control label { font-size: 13px; margin-bottom: 4px; }
+.control output { font-weight: 700; }
+.tool-panel .row span,
+#class-panel .row span,
+.tool-panel .row b,
+#class-panel .row b { font-size: 13px; }
+.tool-panel .quote {
+  font-size: var(--apt-sm);
+  line-height: 1.7;
+  padding: 4px 11px;
+}
+.seg button,
+.choice {
+  font-size: 12.5px;
+  padding: 6px 10px;
+}
+.tiny {
+  font-size: var(--apt-xs);
+  line-height: 1.65;
+}
+.tagrow { gap: 6px; margin: 10px 0; }
+.tag {
+  font-size: var(--apt-xs);
+  padding: 2px 8px;
+  line-height: 1.6;
+}
+.equation-result {
+  font-size: 14px;
+  line-height: 1.75;
+  padding: 9px 13px;
+  margin-top: 12px;
+}
+
+/* 卡片族统一圆角与内边距 */
+.minicard,
+.principle,
+.classcard,
+.stat,
+.pane,
+.bd-panel,
+.viz,
+.readout { border-radius: 12px; }
+.minicard { padding: 12px 13px; }
+.minicard .kicker {
+  font-size: var(--apt-xs);
+  font-weight: 700;
+  letter-spacing: .02em;
+  text-transform: none;
+  margin-bottom: 6px;
+}
+.minicard h3 { font-size: var(--apt-md); margin-bottom: 4px; }
+.minicard p {
+  font-size: var(--apt-sm);
+  line-height: 1.68;
+}
+
+/* 分类卡 / 原则卡 */
+.classgrid { gap: 12px; margin: 14px 0; }
+.classcard { padding: 12px 13px; }
+.classcard .cno {
+  font-size: var(--apt-xs);
+  letter-spacing: .06em;
+}
+.classcard h3 { font-size: var(--apt-md); margin: 6px 0 3px; line-height: 1.45; }
+.classcard p {
+  font-size: 13px;
+  line-height: 1.65;
+}
+.principles { gap: 12px; }
+.principle { padding: 12px 13px; }
+.principle .pn {
+  font-size: var(--apt-xs);
+  letter-spacing: .04em;
+}
+.principle h3 { font-size: var(--apt-md); margin: 6px 0 4px; }
+.principle p {
+  font-size: var(--apt-sm);
+  line-height: 1.68;
+}
+
+/* 步骤条 */
+.stepper { gap: 7px; margin: 6px 0 14px; }
+.stepbtn { padding: 9px 10px; flex-basis: 112px; }
+.stepbtn span {
+  font-size: var(--apt-xs);
+  letter-spacing: .04em;
+}
+.stepbtn b { font-size: var(--apt-sm); margin: 4px 0 2px; }
+.stepbtn small {
+  font-family: var(--sans);
+  font-size: var(--apt-xs);
+  color: var(--mut);
+}
+.kv span { font-size: var(--apt-xs); padding: 3px 8px; line-height: 1.6; }
+
+/* 回放区 */
+.replay { padding: 14px; }
+.replay-head .tiny { display: block; margin-bottom: 2px; }
+.timer b { font-size: 28px; font-weight: 700; }
+.timer span { font-size: 12.5px; }
+.events li {
+  font-size: var(--apt-sm);
+  line-height: 1.65;
+  padding: 7px 8px 7px 28px;
+}
+.events li .et { font-size: var(--apt-xs); }
+.events li .side {
+  font-size: var(--apt-xs);
+  font-weight: 700;
+  letter-spacing: .02em;
+  padding: 2px 6px;
+}
+.eventpanel h4 { font-size: var(--apt-md); margin-bottom: 3px; }
+.eventpanel .etime { font-size: var(--apt-xs); font-weight: 700; }
+.eventpanel dl { font-size: var(--apt-sm); line-height: 1.65; gap: 5px 10px; }
+.statgrid { gap: 10px; margin-top: 12px; }
+.stat { padding: 9px 11px; }
+.stat small { font-size: var(--apt-xs); }
+.stat b { font-size: var(--apt-md); font-weight: 700; }
+
+/* 页脚与跳转卡 */
+.foot { font-size: var(--apt-xs); line-height: 1.7; }
+.nextcard { padding: 14px 16px; border-radius: 14px; }
+.nextcard h3 { font-size: 17px; }
+.nextcard p { font-size: var(--apt-sm); line-height: 1.65; }
+.btnlink { font-size: var(--apt-sm); padding: 9px 14px; }
+.ghostbtn { font-size: 12.5px; padding: 6px 11px; }
+.backtop { font-size: 13px; }
+
+/* ---------- 蜜罐图鉴页专属组件 ---------- */
+.hpgrid { gap: 12px; }
+.hpcard {
+  gap: 7px;
+  padding: 13px 14px;
+}
+.hpcard .idx {
+  font-size: var(--apt-xs);
+  letter-spacing: .04em;
+}
+.hpcard h3 { font-size: var(--apt-md); line-height: 1.45; }
+.hpcard .story {
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.hpcard .pair {
+  font-size: 13px;
+  line-height: 1.68;
+  padding-top: 8px;
+  margin-top: 2px;
+}
+.hpcard .pair b {
+  font-family: var(--sans);
+  font-size: var(--apt-xs);
+  font-weight: 700;
+  margin-right: 5px;
+}
+.hpcard .bottom { font-size: 12.5px; }
+
+.flow span.step { font-size: var(--apt-xs); padding: 4px 8px; line-height: 1.5; }
+.flow i.ar { font-size: var(--apt-xs); }
+
+.pk-meta {
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+.op {
+  font-size: var(--apt-xs);
+  line-height: 1.45;
+  padding: 2px 6px;
+}
+.pk-block .bl {
+  font-size: var(--apt-xs);
+  letter-spacing: .04em;
+}
+.switchrow { font-size: 13px; }
+.pk-log {
+  font-size: 12.5px;
+  line-height: 1.7;
+  padding: 9px 11px;
+}
+.letterbox {
+  font-size: 12.5px;
+  line-height: 1.75;
+  padding: 8px 10px;
+}
+.pane { padding: 11px; }
+.badge {
+  font-size: var(--apt-xs);
+  font-weight: 700;
+  letter-spacing: .02em;
+  padding: 3px 8px;
+}
+.pane .codeblock { font-size: 12.5px; }
+.pycseq { gap: 6px; }
+.pycblk { padding: 7px 9px; }
+.pycblk .bh {
+  font-size: var(--apt-xs);
+  letter-spacing: .04em;
+  margin-bottom: 3px;
+}
+.pycblk .bd {
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+.bd-panel { padding: 12px; }
+.bd-panel h3 {
+  font-family: var(--sans);
+  font-size: var(--apt-sm);
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.recviz { font-size: var(--apt-xs); gap: 5px; }
+.recviz .f small { font-size: var(--apt-xs); }
+.bd-ops { gap: 5px; }
+.bd-ops button {
+  font-size: var(--apt-xs);
+  padding: 5px 3px;
+  line-height: 1.35;
+}
+.bd-ops button small { font-size: var(--apt-xs); }
+.argbox {
+  font-size: 13px;
+  padding: 8px 10px;
+}
+.argbox .row {
+  font-size: 12.5px;
+  padding: 3px 0;
+}
+.tabbox { padding: 9px; }
+.tabbox .lbl {
+  font-size: var(--apt-xs);
+  letter-spacing: .03em;
+}
+.slot {
+  font-size: var(--apt-xs);
+  padding: 5px 2px;
+  line-height: 1.4;
+}
+.slot b { font-size: var(--apt-xs); font-weight: 700; }
+.bd-out {
+  font-size: var(--apt-sm);
+  line-height: 1.72;
+}
+.data-table { font-size: 13px; min-width: 820px; }
+.data-table th {
+  font-size: var(--apt-xs);
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+.data-table .cl {
+  font-size: var(--apt-xs);
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+.data-table td .mono { font-size: 12.5px; }
+
+/* ---------- 窄屏 ---------- */
+@media (max-width: 540px) {
+  body { font-size: 14.5px; }
+  .hero h1 { font-size: 29px; }
+  .lesson h2,
+  .sectionbar h2 { font-size: 19px; }
+  .thesisline { font-size: 15.5px; }
+}
