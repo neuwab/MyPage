@@ -38,6 +38,7 @@ python -m http.server 8000
 │  └─ <其他展品>/
 ├─ scripts/
 │  └─ build_catalog.py           # 扫描 meta.json，生成 catalog.* 并做校验
+├─ PAGE_GUIDE.md                 # 页面生成说明：排版、文案、交互与自检硬约束
 ├─ README.md
 └─ .nojekyll                     # GitHub Pages：关闭 Jekyll 处理
 ```
@@ -145,6 +146,8 @@ index.html / view.html
 `searchText` 字段由脚本自动生成，包含标题、副标题、摘要、分类、标签、关键词、论文信息和日期，不需要手写。
 
 ## 演示模板规范（`TEMPLATE.html`）
+
+> 生成或改写页面前请先读根目录的 [`PAGE_GUIDE.md`](PAGE_GUIDE.md)：里面规定了字体角色、字号档位、标签与容器上限、文案口径、响应式与提交前自检清单。
 
 所有算法的交互演示都尽量遵循同一套外壳，避免「各玩各的」：
 
