@@ -185,12 +185,7 @@ button:disabled {
   width: 34px;
   height: 34px;
   flex: none;
-  display: grid;
-  place-items: center;
-  border-radius: 10px;
-  background: linear-gradient(135deg, var(--ac), var(--ok));
-  color: #fff;
-  font: 700 18px/1 var(--mono);
+  display: block;
 }
 
 .brand-text {
