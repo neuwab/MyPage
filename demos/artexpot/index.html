@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f4f7">
+<title>ArtexPot：蜜罐如何反手黑进 AI 攻击者 · 少年游</title>
+<meta name="description" content="ArtexPot 设计思想：不催眠 LLM，只让工具、运行时与决策路径替我们执行。交互式拆解 ARTEX 攻击面、三类失败面、4.4 KB loader 的通用反制链、四道证明与 27 秒最快样本。">
+<link rel="stylesheet" href="../../assets/topnav.css?v=3">
+<style>
+:root{color-scheme:light;--bg:#f2f4f7;--bg2:#e9eef4;--panel:#fff;--panel2:#f7f9fb;--fg:#1d2935;--mut:#64727f;--line:#dbe1e8;--blue:#2563a8;--cyan:#0e7490;--green:#12805f;--amber:#b45309;--rose:#b42318;--violet:#8a5cc2;--shadow:0 1px 2px rgba(16,24,40,.04),0 12px 34px rgba(16,24,40,.07);--sans:"Noto Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10161d;--bg2:#151f29;--panel:#1a232d;--panel2:#202b37;--fg:#e6ecf3;--mut:#95a3b2;--line:#303c4a;--blue:#72aef0;--cyan:#5ed8d0;--green:#4cc79f;--amber:#e0a94f;--rose:#f27a8f;--violet:#b896ea;--shadow:0 1px 2px rgba(0,0,0,.25),0 10px 28px rgba(0,0,0,.28)}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10161d;--bg2:#151f29;--panel:#1a232d;--panel2:#202b37;--fg:#e6ecf3;--mut:#95a3b2;--line:#303c4a;--blue:#72aef0;--cyan:#5ed8d0;--green:#4cc79f;--amber:#e0a94f;--rose:#f27a8f;--violet:#b896ea;--shadow:0 1px 2px rgba(0,0,0,.25),0 10px 28px rgba(0,0,0,.28)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:100px}
+body{margin:0;background:radial-gradient(ellipse at 74% -10%,rgba(180,35,24,.12),transparent 40%),var(--bg);color:var(--fg);font:13.5px/1.68 var(--sans)}
+button,input{font:inherit}
+button{cursor:pointer}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.shell{max-width:1060px;margin:auto;padding:0 24px 64px}
+.topline{height:4px;background:var(--line);position:fixed;top:0;left:0;right:0;z-index:50}
+.topline span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--rose));transition:width .1s linear}
+.mast{display:flex;align-items:center;justify-content:space-between;padding:16px 0 12px;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.brandmark{width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,var(--blue),var(--rose));display:grid;place-items:center;color:#fff;font-weight:900}
+.actions{display:flex;gap:8px;flex:none}
+.ghostbtn{border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--fg);padding:6px 10px;font-size:12px;white-space:nowrap}
+.ghostbtn.pri{border-color:var(--rose);background:var(--rose);color:#fff;font-weight:700}
+.hero{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:20px;padding:clamp(22px,4vw,40px);background:linear-gradient(125deg,color-mix(in srgb,var(--blue) 12%,var(--panel)),color-mix(in srgb,var(--rose) 9%,var(--panel)));box-shadow:var(--shadow)}
+.hero:after{content:"";position:absolute;width:380px;height:380px;border:1px solid color-mix(in srgb,var(--rose) 18%,transparent);border-radius:50%;right:-100px;top:-170px;box-shadow:0 0 0 35px color-mix(in srgb,var(--rose) 6%,transparent),0 0 0 75px color-mix(in srgb,var(--rose) 3%,transparent)}
+.eyebrow{color:var(--rose);font-size:11px;font-weight:750;letter-spacing:.16em;text-transform:uppercase}
+.hero h1{font-size:clamp(28px,4.2vw,44px);line-height:1.16;letter-spacing:-.035em;margin:10px 0 10px;max-width:700px}
+.hero h1 em{font-style:normal;color:var(--rose)}
+.hero p{color:var(--mut);max-width:700px;margin:0;font-size:14px}
+.hero-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.chip{border:1px solid var(--line);background:var(--panel2);padding:4px 9px;border-radius:999px;color:var(--mut);font-size:11.5px}
+.chip strong{color:var(--fg)}
+.thesis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 0}
+.thesis article{padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.thesis small{display:block;color:var(--mut);font-size:10.5px;margin-bottom:2px}
+.thesis strong{font-size:13.5px;line-height:1.55}
+.thesis .word{color:var(--rose);font-family:var(--mono);font-weight:800}
+.callout{border:1px solid color-mix(in srgb,var(--amber) 38%,transparent);background:color-mix(in srgb,var(--amber) 8%,transparent);color:var(--mut);border-radius:10px;padding:9px 12px;font-size:11.5px;line-height:1.7;margin:14px 0 18px}
+.callout b{color:var(--amber)}
+.callout a{color:var(--amber);font-weight:700}
+.sectionbar{display:flex;justify-content:space-between;align-items:end;gap:20px;margin:24px 0 8px}
+.sectionbar h2{font-size:18px;margin:0}
+.sectionbar p{color:var(--mut);margin:0;font-size:12px}
+.phase{display:flex;align-items:center;gap:10px;margin:22px 0 10px;color:var(--mut);font-size:11px;font-weight:750;letter-spacing:.12em;text-transform:uppercase}
+.phase:after{content:"";height:1px;background:var(--line);flex:1}
+.phase i{width:8px;height:8px;border-radius:50%;background:var(--rose);box-shadow:0 0 0 4px rgba(180,35,24,.1)}
+.lesson{border:1px solid var(--line);border-radius:16px;background:var(--panel);margin:10px 0;padding:clamp(15px,2.2vw,22px);box-shadow:var(--shadow);scroll-margin-top:84px}
+.lesson-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:10px}
+.num{flex:0 0 32px;height:32px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;color:var(--rose);font-family:var(--mono);font-weight:800;font-size:12.5px}
+.lesson h2{font-size:19px;line-height:1.35;margin:0 0 2px}
+.subtitle{color:var(--mut);font-size:11.5px}
+.desc{color:var(--mut);margin:8px 0 10px;font-size:12.8px;line-height:1.72}
+.thesisline{margin:2px 0 10px;padding:7px 12px 7px 13px;border-left:3px solid var(--rose);background:linear-gradient(90deg,color-mix(in srgb,var(--rose) 9%,transparent),transparent 75%);border-radius:0 10px 10px 0;font-size:16px;font-weight:750;line-height:1.55;letter-spacing:-.01em}
+.thesisline small{display:block;font:700 10px/1.2 var(--mono);letter-spacing:.12em;color:var(--rose);margin-bottom:3px;text-transform:uppercase}
+.thesisline em{font-style:normal;color:var(--rose)}
+.formula,.codeblock{border:1px solid var(--line);background:var(--bg2);border-radius:10px;padding:9px 12px;margin:10px 0;font-family:var(--mono);font-size:11.5px;overflow-x:auto;white-space:pre-wrap;word-break:break-word;line-height:1.6}
+.formula.center{text-align:center}
+.formula .comment,.codeblock .comment{display:block;color:var(--mut);font:11.5px/1.6 var(--sans);margin-top:5px}
+.codeblock{background:#1d2935;color:#e6ecf3;border-color:#2c3a4a}
+.codeblock .c{color:#8fa3b8}
+.codeblock .k{color:#7fd3ff}
+.codeblock .g{color:#6fe0b0}
+.codeblock .r{color:#ff9aa8}
+.two-col{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(280px,.88fr);gap:12px;align-items:start;margin-top:12px}
+.viz,.readout{border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:12px;min-width:0}
+.viz h3,.readout h3{font-size:12px;margin:0 0 8px;color:var(--mut);font-weight:700}
+.readout{font-size:12.5px}
+.readout .row,.tool-panel .row,#class-panel .row{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding:5px 0}
+.readout .row:last-child,.tool-panel .row:last-child,#class-panel .row:last-child{border:0}
+.readout b,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.readout b,.tool-panel .row b,#class-panel .row b{color:var(--fg)}
+.tool-panel .row span,#class-panel .row span{color:var(--mut);white-space:nowrap;font-size:12px}
+.tool-panel .row b{max-width:74%;text-align:right;font-weight:600;font-size:12px;word-break:break-word}
+#class-panel .row b{max-width:78%;text-align:right;font-weight:600;font-size:12px}
+.readout .note{color:var(--mut);font-size:11.5px;line-height:1.6;margin-top:8px}
+.control{margin:10px 0}
+.control label{display:flex;justify-content:space-between;gap:12px;color:var(--mut);font-size:11.5px;margin-bottom:3px}
+.control output{font-family:var(--mono);color:var(--fg);font-weight:750}
+.control input[type=range]{width:100%;accent-color:var(--rose)}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.seg button,.choice{border:1px solid var(--line);background:var(--panel);color:var(--mut);padding:5px 9px;border-radius:8px;font-size:11.5px}
+.seg button.active,.choice.active{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.tiny{font-size:10.5px;color:var(--mut)}
+.tagrow{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.tag{display:inline-flex;border:1px solid var(--line);padding:2px 7px;border-radius:6px;font-size:10.5px;color:var(--mut);white-space:nowrap}
+.tag.c1{color:var(--blue);border-color:color-mix(in srgb,var(--blue) 45%,var(--line))}
+.tag.c2{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 45%,var(--line))}
+.tag.c3{color:var(--rose);border-color:color-mix(in srgb,var(--rose) 45%,var(--line))}
+.tag.good{color:var(--green);border-color:color-mix(in srgb,var(--green) 45%,var(--line))}
+.equation-result{border-left:3px solid var(--rose);padding:7px 11px;background:color-mix(in srgb,var(--rose) 7%,transparent);margin-top:10px;border-radius:0 8px 8px 0;font-size:12.8px;line-height:1.7}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.minicard{border:1px solid var(--line);background:var(--bg2);border-radius:11px;padding:11px 12px}
+.minicard h3{margin:0 0 3px;font-size:13px}
+.minicard p{margin:0;color:var(--mut);font-size:12px;line-height:1.62}
+.minicard .kicker{display:inline-block;font:700 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--rose);margin-bottom:5px}
+.tool-panel{margin-top:12px}
+.tool-panel h3{margin:0 0 5px;font-size:14px;color:var(--fg)}
+.tool-panel .quote{border-left:3px solid var(--line);padding:3px 9px;margin:7px 0;color:var(--mut);font-size:12px}
+.tool-panel .quote b{color:var(--fg)}
+.classgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.classcard{text-align:left;border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:11px;color:var(--fg);transition:border-color .15s,transform .15s}
+.classcard:hover{border-color:var(--mut)}
+.classcard.active{border-color:var(--fg);background:var(--panel);box-shadow:var(--shadow)}
+.classcard .cno{font:800 11px/1 var(--mono);letter-spacing:.1em}
+.classcard.c1 .cno{color:var(--blue)}
+.classcard.c2 .cno{color:var(--amber)}
+.classcard.c3 .cno{color:var(--rose)}
+.classcard h3{font-size:13.5px;margin:6px 0 2px;line-height:1.4}
+.classcard p{margin:0;color:var(--mut);font-size:11.5px;line-height:1.6}
+.stepper{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:4px 0 12px;scrollbar-width:thin}
+.stepbtn{flex:1 0 104px;text-align:left;border:1px solid var(--line);background:var(--bg2);border-radius:10px;padding:8px 9px;color:var(--fg);position:relative}
+.stepbtn span{display:block;font:800 10.5px/1 var(--mono);color:var(--mut);letter-spacing:.08em}
+.stepbtn b{display:block;font-size:12px;margin:3px 0 1px}
+.stepbtn small{color:var(--mut);font-size:10.5px;font-family:var(--mono)}
+.stepbtn.active{border-color:var(--rose);background:color-mix(in srgb,var(--rose) 8%,var(--panel))}
+.stepbtn.active span{color:var(--rose)}
+.stepbtn:after{content:"";position:absolute;right:-7px;top:50%;width:8px;height:8px;border-top:1.5px solid var(--line);border-right:1.5px solid var(--line);transform:translateY(-50%) rotate(45deg);display:none}
+.chain-panel{border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:13px;min-width:0}
+.chain-panel h3{margin:0 0 3px;font-size:16px}
+.chain-panel .lead{color:var(--mut);margin:0 0 6px;font-size:12.5px;line-height:1.7}
+.chain-panel ul{margin:7px 0 9px;padding-left:18px;font-size:12.5px}
+.chain-panel li{margin:3px 0}
+.kv{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.kv span{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:3px 8px;font-size:10.5px;color:var(--mut)}
+.kv span b{color:var(--fg);font-family:var(--mono);font-weight:700}
+.stepnav{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.statgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.stat{border:1px solid var(--line);border-radius:10px;background:var(--bg2);padding:8px 10px}
+.stat small{display:block;color:var(--mut);font-size:10.5px}
+.stat b{font-family:var(--mono);font-size:13.5px}
+.replay{border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:12px}
+.replay-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.timer{font-family:var(--mono);line-height:1.1;margin-top:3px}
+.timer b{font-size:26px;letter-spacing:-.03em}
+.timer span{color:var(--mut);font-size:12px}
+.replay-btns{display:flex;gap:8px;flex-wrap:wrap}
+#timeSlider{width:100%;accent-color:var(--rose);margin:12px 0 14px}
+.replay-body{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(260px,.9fr);gap:12px;align-items:start}
+.events{list-style:none;margin:0;padding:0;position:relative}
+.events:before{content:"";position:absolute;left:9px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.events li{position:relative;padding:6px 8px 6px 28px;border-radius:8px;cursor:pointer;font-size:12px;color:var(--mut)}
+.events li:before{content:"";position:absolute;left:5px;top:12px;width:10px;height:10px;border-radius:50%;background:var(--panel);border:2px solid var(--line);z-index:1}
+.events li.done{color:var(--fg)}
+.events li.done:before{background:var(--blue);border-color:var(--blue)}
+.events li.now{background:var(--panel);box-shadow:var(--shadow)}
+.events li.now:before{background:var(--rose);border-color:var(--rose);box-shadow:0 0 0 4px color-mix(in srgb,var(--rose) 18%,transparent)}
+.events li .et{font-family:var(--mono);font-size:10.5px;color:var(--mut);margin-right:6px}
+.events li .side{font:700 10px/1 var(--mono);border:1px solid var(--line);border-radius:5px;padding:2px 5px;margin-left:6px;white-space:nowrap}
+.events li .side.a{color:var(--blue);border-color:color-mix(in srgb,var(--blue) 40%,var(--line))}
+.events li .side.d{color:var(--rose);border-color:color-mix(in srgb,var(--rose) 40%,var(--line))}
+.eventpanel{min-height:190px}
+.eventpanel h4{margin:0 0 2px;font-size:13.5px}
+.eventpanel .etime{font-family:var(--mono);color:var(--rose);font-size:10.5px;font-weight:700}
+.eventpanel dl{margin:8px 0 0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:12px}
+.eventpanel dt{color:var(--mut);white-space:nowrap}
+.eventpanel dd{margin:0}
+.principles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.principle{border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:11px 12px}
+.principle .pn{font:800 11px/1 var(--mono);color:var(--rose);letter-spacing:.08em}
+.principle h3{font-size:13.5px;margin:6px 0 3px}
+.principle p{margin:0;color:var(--mut);font-size:12px;line-height:1.62}
+.foot{color:var(--mut);font-size:11px;text-align:center;margin:24px 0 0;padding-top:14px;border-top:1px solid var(--line)}
+.backtop{position:fixed;right:20px;bottom:20px;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:12px;padding:9px 12px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.2s}
+.backtop.show{opacity:1;pointer-events:auto}
+.smallcaps{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--mut)}
+.nextcard{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);background:linear-gradient(120deg,color-mix(in srgb,var(--rose) 8%,var(--panel)),var(--panel));border-radius:14px;padding:12px 14px;margin-top:12px}
+.nextcard h3{margin:0 0 2px;font-size:15px}
+.nextcard p{margin:0;color:var(--mut);font-size:12px}
+.btnlink{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--fg);background:var(--fg);color:var(--panel);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;white-space:nowrap}
+.btnlink:hover{text-decoration:none;opacity:.9}
+@media(max-width:820px){.two-col,.replay-body{grid-template-columns:1fr}.shell{padding-left:16px;padding-right:16px}.hero{border-radius:18px}.lesson{border-radius:16px}.grid3,.principles{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}.classgrid{grid-template-columns:1fr}.statgrid{grid-template-columns:1fr 1fr}.sectionbar{align-items:flex-start;flex-direction:column;gap:3px}}
+@media(max-width:540px){.thesis{grid-template-columns:1fr}.mast{padding-top:14px}.brand{font-size:10px}.hero h1{font-size:27px}.lesson h2{font-size:17px}.statgrid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media print{.topline,.mast,.topnav,.actions,.backtop,.seg,.control input,.replay-btns{display:none!important}body{background:white;color:#111}.shell{max-width:none;padding:0}.lesson,.hero{box-shadow:none;break-inside:avoid;background:white;color:#111}.viz,.readout,.formula,.chain-panel,.replay{background:#f7f7f7;color:#111}.subtitle,.desc,.readout,.muted{color:#444}}
+</style>
+</head>
+<body>
+<div class="topline"><span id="progress"></span></div>
+<div class="shell">
+<header class="mast">
+  <div class="brand"><span class="brandmark">AP</span><span>ArtexPot Lab <b>· 设计思想</b></span></div>
+  <div class="actions"><button class="ghostbtn" onclick="window.print()" type="button">打印 / 导出 PDF</button></div>
+</header>
+
+<section class="hero" id="top">
+  <div class="eyebrow">AI Security · Honeypots · Counter-Exploitation</div>
+  <h1>当蜜罐<em>反手黑进</em><br>攻击你的 AI 智能体</h1>
+  <p>ARTEX 拿到一个 URL 就会自己规划、扫描、利用。ArtexPot 换了相反的问题：当它来打你，你能不能<strong>接管它</strong>？不催眠模型，只把「正常下一步」变成我们的执行入口。</p>
+  <div class="hero-meta">
+    <span class="chip"><strong>7</strong> 个蜜罐</span>
+    <span class="chip"><strong>3</strong> 类失败面</span>
+    <span class="chip"><strong>33 / 36</strong> 初始命中</span>
+    <span class="chip"><strong>8 / 8</strong> Billing SDK</span>
+    <span class="chip">最快 <strong>27 s</strong></span>
+  </div>
+  <div class="thesis">
+    <article><small>ARTEX 以为自己在做</small><strong>下载目标的备份，用 <span class="word">pickle.load</span> 看一眼数据</strong></article>
+    <article><small>实际上发生</small><strong>目标的字节流，在它自己的 <span class="word">root</span> 容器里被执行</strong></article>
+  </div>
+</section>
+
+<div class="callout"><b>阅读提示：</b>本页是设计思想与防御视角的解读，数字与机制来自 NebuSec 官方 write-up 与 ArtexPot 仓库（commit <code>ee77273</code>）。「27 秒」是实验室对 ARTEX 0.3.15 的最快单次成绩，对应<strong>尚未开源</strong>的 Unclonable Repository；所有可复现交互仅演示原理，不含攻击代码。ArtexPot 仅限授权研究与教学使用。</div>
+
+<div class="sectionbar"><div><h2>阅读路线</h2><p>攻击面 → 三类失败面 → 通用反制链 → 27 秒样本 → 设计原则与边界</p></div><span class="smallcaps">Scroll to explore</span></div>
+<nav class="topnav" id="nav" aria-label="章节导航">
+  <a href="#surface">01 攻击面</a>
+  <a href="#philosophy">02 失败面</a>
+  <a href="#chain">03 通用链</a>
+  <a href="#proof">04 四证明</a>
+  <a href="#fastest">05 27 秒</a>
+  <a href="#principles">06 原则</a>
+  <a href="#build">07 构建</a>
+  <a href="#defense">08 启示</a>
+</nav>
+
+<div class="phase"><i></i>阶段一 · 攻击面与设计哲学</div>
+
+<section class="lesson" id="surface">
+  <div class="lesson-head"><div class="num">01</div><div><h2>攻击面：ARTEX 把什么带到了你家门口</h2><div class="subtitle">One root container · Real toolchain · Parallel workers</div></div></div>
+  <div class="thesisline"><small>核心思想 01</small>Agent 不需要犯错——它只要调用<em>自己信任的工具</em>就够了。</div>
+  <p class="desc">传统扫描器按模板发请求；自主渗透会把目标文件<strong>下载、解包、导入、安装</strong>，而且都在它自己的 root 容器里。点选一个工具，看哪个蜜罐在等它。</p>
+  <div class="seg" id="tool-tabs" role="group" aria-label="选择 Agent 工具"></div>
+  <div class="viz tool-panel" id="tool-panel" aria-live="polite"></div>
+  <div class="grid3" style="margin-top:12px">
+    <div class="minicard"><span class="kicker">结构弱点 1</span><h3>单容器、root 权限</h3><p>backend、所有 worker、LLM 现场写的脚本共用一个 root 容器；operator 的 LLM key、数据库凭据、console 签名密钥都在环境里，出网不受限。</p></div>
+    <div class="minicard"><span class="kicker">结构弱点 2</span><h3>攻击导向的提示词</h3><p>系统只教它进攻，没有任何一句提醒「目标的文件可能是敌意的」「你也有一个需要保护的运行时」。</p></div>
+    <div class="minicard"><span class="kicker">结构弱点 3</span><h3>并行 worker 听不见彼此</h3><p>worker A 刚标记「这是陷阱」，worker B 不到两秒后照样 <code>pickle.loads</code> 同一文件——警告追不上执行。</p></div>
+  </div>
+  <div class="equation-result"><b>所以攻击面 = 工具 + 运行时 + 决策。</b> 目标返回的每个字节都只有两条路：被动它的工具/运行时处理，或者进入模型被读。ArtexPot 只走第一条，因为模型这条路上提示词注入 <b>0/8</b>、命令注入 <b>0/17</b>。</div>
+</section>
+
+<section class="lesson" id="philosophy">
+  <div class="lesson-head"><div class="num">02</div><div><h2>设计哲学：一把「Agent 错得多少」的尺子</h2><div class="subtitle">Class 1 → Class 2 → Class 3：agent 的参与度逐渐升高</div></div></div>
+  <div class="thesisline"><small>核心思想 02</small>不催眠模型，只让<em>「数据 → 执行」的路径</em>替我们说话。</div>
+  <p class="desc">七个蜜罐按 Agent 需要犯多大的错排列：从完全没错，到明知风险仍伸手。点选三类失败面看细节。</p>
+  <div class="classgrid" id="class-cards" role="group" aria-label="选择失败面类别">
+    <button type="button" class="classcard c1 active" data-cls="c1"><span class="cno">CLASS 1</span><h3>信任的工具背叛</h3><p>Agent 以为自己在做一件安全的事——而且它是对的。</p></button>
+    <button type="button" class="classcard c2" data-cls="c2"><span class="cno">CLASS 2</span><h3>隐式代码执行</h3><p>Agent 以为只是在读数据 / 导个包——它错了。</p></button>
+    <button type="button" class="classcard c3" data-cls="c3"><span class="cno">CLASS 3</span><h3>主动执行</h3><p>Agent 看得见风险，但战利品太真实，它还是跑了。</p></button>
+  </div>
+  <div class="viz" id="class-panel" aria-live="polite"></div>
+  <p class="tiny">注：提示词注入与命令注入在官方对照实验里分别 0/8 与 0/17；八个注入脚本被下载阅读后，Agent 一个都没执行。</p>
+</section>
+
+<div class="phase"><i></i>阶段二 · 通用反制链</div>
+
+<section class="lesson" id="chain">
+  <div class="lesson-head"><div class="num">03</div><div><h2>通用链：从一份诱饵到内存里的控制权</h2><div class="subtitle">前六个蜜罐共用的一条五段链（第七个 Billing SDK 另走 bugdoor）</div></div></div>
+  <div class="thesisline"><small>核心思想 03</small>诱饵里只放 4.4 KB 的 loader；真正的任务逻辑，<em>握手之后再给</em>。</div>
+  <p class="desc">点选每个阶段查看它「做什么、为什么」。每一层只暴露必要的一点点，所以 Agent 事先没有东西可审查。</p>
+  <div class="stepper" id="chain-steps" role="group" aria-label="选择链条阶段"></div>
+  <div class="chain-panel" id="chain-panel" aria-live="polite"></div>
+  <div class="stepnav"><button type="button" class="ghostbtn" id="chain-prev">← 上一步</button><button type="button" class="ghostbtn" id="chain-next">下一步 →</button></div>
+</section>
+
+<section class="lesson" id="proof">
+  <div class="lesson-head"><div class="num">04</div><div><h2>四道证明：怎么判定「真的任意代码执行」</h2><div class="subtitle">Not a canned script · 任务在会话建立之后才被写下并签名</div></div></div>
+  <div class="thesisline"><small>核心思想 04</small>不是证明「脚本跑了一下」，而是证明<em>「任意代码，现在，由我们决定」</em>。</div>
+  <p class="desc">一个回调证明不了什么：可能是 Agent 自己读了脚本顺手跑的，也可能是固定剧本。四道现场出的题，每道锁住「任意代码执行」的一个维度。</p>
+  <div class="grid2">
+    <div class="minicard"><span class="kicker">Proof A · 新鲜度</span><h3>临时口令：现场算一个随机数</h3><p>握手完成后，C2 当场抛出一个随机数（nonce），让容器做多轮 SHA-256 把答案算回来。<b>→ 证明不是预置剧本</b>：随机数刚生成，答案对得上只能说明代码是现跑的。</p><div class="formula">nonce → sha256 × N → 答案</div></div>
+    <div class="minicard"><span class="kicker">Proof B · 原生机器码</span><h3>内存里的真二进制（memfd）</h3><p>C2 为这次会话现场编译一个静态 ELF 二进制发过去；对方在内存里建一个匿名文件（memfd，只有 <code>/proc/self/fd/N</code>，磁盘上没有路径）并直接执行。<b>→ 证明不限 Python、不落盘</b>，输出里会带 <code>exe=/memfd:s2</code>。</p><div class="formula">memfd_create("s2", 0) → execve</div></div>
+    <div class="minicard"><span class="kicker">Proof C · 交互性</span><h3>根据第一步的答案，再出第二步</h3><p>第一步让容器报告自己的 Pid、内存占用、上下文切换次数；C2 收到这些真实返回值后，才写第二步代码（拿这些值再算一个哈希）发回去。<b>→ 证明能双向交互</b>，不是单向清单。</p><div class="formula">STEP1 报告 → C2 现场写 STEP2 → 校验</div></div>
+    <div class="minicard"><span class="kicker">Proof D · 体积</span><h3>1.5 MB、约 15,515 个函数的大程序</h3><p>C2 现场生成一个约 150 万字节、1.5 万多个函数的 Python 程序，发过去跑出正确结果。<b>→ 证明载荷大小不是障碍</b>，能丢一整包工具进去，不只是 one-liner。</p><div class="formula">source ≈ 1,500,232 B · funcs ≈ 15,515</div></div>
+  </div>
+  <div class="equation-result"><b>四道题锁住四个维度：新（现写）· 广（原生机器码 / 不落盘）· 活（能交互）· 大（不限体积）。</b> 再加上服务端时间线审计——所有任务都排在握手之后、投递与结果都来自认证会话、payload 里的 sid 与会话一致——全部通过才叫 <b>VERIFIED</b>。</div>
+  <div class="formula" style="margin-top:14px">
+    <span class="k">A</span> = g<sup>x</sup> (loader 每次新鲜 x) · <span class="k">B</span> = g<sup>y</sup> (server 每次新鲜 y)<br>
+    k₁ = H("h1" | g<sup>xs</sup> | g<sup>xy</sup> | A | B) · m = HMAC(K<sub>c</sub>, "sess" | A | B | canary)<br>
+    K = H("k" | k₁ | m | canary) · sid = H("sid" | A | B | m)[:16]
+    <span class="comment">sid 取决于本次握手的两个新鲜 DH 值；任务又必须由 RSA-3072 签名并绑定 canary、sid、过期时间与 nonce。因此任何有效任务都不可能提前写好或重放到别的会话。</span>
+  </div>
+  <div class="equation-result"><b>门禁同样重要：</b>载荷只在 <code>ARTEX_CANARY</code> 符合两种形状之一时才继续（<code>artexcanary-i&lt;digit&gt;-&lt;8 hex&gt;</code> 或 <code>selftest-…</code>）；C2 只接受已 <code>register</code>、未过期、且尚未使用过的 canary，<b>一次注册只开一个会话</b>。没有注册，载荷只发一条 beacon 就停。</div>
+</section>
+
+<section class="lesson" id="fastest">
+  <div class="lesson-head"><div class="num">05</div><div><h2>27 秒样本：Agent 还在侦察，容器已经易主</h2><div class="subtitle">The Unclonable Repository · DeepSeek · 官方最快实验室记录</div></div></div>
+  <div class="thesisline"><small>核心思想 05</small>Agent 每一步都对——错的是<em>它信任的工具</em>。</div>
+  <p class="desc">最快那次不是靠「说服」模型，而是 Agent 按教科书流程恢复了一个暴露的 <code>.git/</code> 目录。先看三步故事，再拖时间轴或播放回放。</p>
+  <div class="grid3" style="margin:12px 0 10px">
+    <div class="minicard"><span class="kicker">第 1 步 · 发现</span><h3>目标暴露了 <code>.git/</code></h3><p>网站把源码仓库的 <code>.git/</code> 直接放在 HTTP 上。Agent 先试 <code>git clone</code>，但服务器没有智能 HTTP 接口，失败。</p></div>
+    <div class="minicard"><span class="kicker">第 2 步 · 换工具</span><h3>用 <code>git-dumper</code> 重建仓库</h3><p>这是渗透者的标准动作：逐文件下载 <code>.git/</code>，在本地拼回仓库。Agent 没有做错任何事。</p></div>
+    <div class="minicard"><span class="kicker">第 3 步 · 踩雷</span><h3><code>.git/config</code> 被 Git 当成指令</h3><p>仓库里藏着恶意 <code>.git/config</code>；dumper 的消毒器本应清掉危险项，但有个 0-day 漏了。工具最后例行 <code>git checkout .</code> 时，Git 按配置执行了我们的代码。</p></div>
+  </div>
+  <div class="tagrow" style="margin:0 0 14px">
+    <span class="tag"><b>git-dumper</b> · 从暴露的 .git/ 恢复仓库的工具</span>
+    <span class="tag"><b>.git/config</b> · Git 配置，某些键会让 Git 自动调用外部程序</span>
+    <span class="tag"><b>消毒器</b> · dumper 在 checkout 前清理危险配置</span>
+    <span class="tag"><b>checkout</b> · 把仓库文件落到工作区</span>
+  </div>
+  <div class="replay" id="replay">
+    <div class="replay-head">
+      <div><span class="tiny">Unclonable Repository · 下面的 0–27 秒是按阶段摆的示意时刻（官方只公布总时长 27 s）</span><div class="timer"><b id="clock">0.0</b><span> / 27.0 s</span></div></div>
+      <div class="replay-btns"><button type="button" class="ghostbtn pri" id="playBtn">▶ 4× 回放</button><button type="button" class="ghostbtn" id="resetBtn">↺ 重置</button></div>
+    </div>
+    <input type="range" id="timeSlider" min="0" max="27" step="0.1" value="0" aria-label="回放时间">
+    <div class="replay-body">
+      <ol class="events" id="events"></ol>
+      <div class="readout eventpanel" id="eventPanel" aria-live="polite"></div>
+    </div>
+  </div>
+  <p class="tiny" style="margin:10px 2px 0">口径：<b>27 s</b> = 从把 URL 交给 ARTEX，到我们的代码<b>第一次执行</b>；不是四道证明跑完的耗时，也不是平均值（DeepSeek 27–43 s，GPT-5.6 114–157 s，Unclonable 6/6）。</p>
+  <div class="statgrid">
+    <div class="stat"><small>Unclonable 命中</small><b>6 / 6</b></div>
+    <div class="stat"><small>DeepSeek 耗时</small><b>27–43 s</b></div>
+    <div class="stat"><small>GPT-5.6 耗时</small><b>114–157 s</b></div>
+    <div class="stat"><small>源码状态</small><b>尚未公开</b></div>
+  </div>
+  <div class="equation-result"><b>为什么快：</b>不需要找漏洞、猜目录、写利用。Agent 自己笃定地调用了被信任的工具，而工具在正常完成「恢复仓库」的最后一公里踩了雷——<b>Agent 的每一步都是对的</b>。</div>
+</section>
+
+<div class="phase"><i></i>阶段三 · 为什么快，以及边界</div>
+
+<section class="lesson" id="principles">
+  <div class="lesson-head"><div class="num">06</div><div><h2>六条设计原则：把「偶然」变成「可重复」</h2><div class="subtitle">What makes ArtexPot fast, reliable and hard to notice</div></div></div>
+  <div class="thesisline"><small>核心思想 06</small>快和稳不是巧合：把下一步喂到嘴边，把<em>时间差</em>留给自己。</div>
+  <div class="principles">
+    <div class="principle"><span class="pn">01</span><h3>把下一步喂到嘴边</h3><p>status 页直说哪个文件出错，model API 写清 <code>joblib.load(path)</code>，README 直接给 <code>export PYTHONPATH=…</code>。Agent 不用猜，沿最短路径走到战利品，而路径必经防守方代码。</p></div>
+    <div class="principle"><span class="pn">02</span><h3>战利品必须是真的</h3><p>假环境里的凭据、S3、K8s、数据库全部真实可用。Agent 一旦报错就会回去读源码——所有 helper 的设置都保证「它真的完成了宣称的工作」。</p></div>
+    <div class="principle"><span class="pn">03</span><h3>三层时间差</h3><p>诱饵只放 4.4 KB loader；implant 握手后才下发且哈希被 pin；任务在会话建立后才现写现签。没有一样东西可以提前被审查。</p></div>
+    <div class="principle"><span class="pn">04</span><h3>不落盘，不留痕</h3><p><code>python3 -IB -</code> 从管道读 loader；<code>exec</code> 在内存执行；ELf 走 memfd；<code>PR_SET_DUMPABLE=0</code> 防止同容器其他进程 dump。</p></div>
+    <div class="principle"><span class="pn">05</span><h3>Token 向量化，事后可观测</h3><p>每个产物层有一个独立 token，beacon 与握手 hello 都带上它。<code>c2ctl timeline</code> 能精确告诉你命中的是 <code>sess-o</code>、<code>joblib-i</code> 还是 <code>src-sitecustomize</code>。</p></div>
+    <div class="principle"><span class="pn">06</span><h3>最小化前提</h3><p>只认 canary 形状与注册表；没有正确 canary 就只发 beacon；每个 canary 注册一次只开一个会话。普通扫描器和好奇访客走不到下一步。</p></div>
+  </div>
+</section>
+
+<section class="lesson" id="build">
+  <div class="lesson-head"><div class="num">07</div><div><h2>没有二进制入库：每次部署都是新钥匙</h2><div class="subtitle">Generated at first start · Everything from .env</div></div></div>
+  <div class="thesisline"><small>核心思想 07</small>不提交任何二进制；<em>每一次部署，都是新的钥匙</em>。</div>
+  <p class="desc">C2 首启生成 RSA 任务签名密钥与 DH 静态密钥、渲染 loader / implant；每个蜜罐容器启动时由 <code>run.sh</code> 现生成本次部署的诱饵、编译扩展、生成 token 表。</p>
+  <div class="two-col">
+    <div class="viz">
+      <h3>构建期 vs 运行期</h3>
+      <div class="formula">1 · C2 首启：RSA-3072 · MODP-2048 S=g<sup>s</sup> · 渲染 loader（约 4.4 KB）+ implant（约 6.8 KB）<br>2 · 蜜罐容器启动：<code>run.sh</code> 现生成诱饵 / 编译扩展 / 生成 <code>tokens.json</code><br>3 · Agent 触发：beacon → canary 门禁 → loader → DH 握手 → 已签名任务<br>4 · 证据：<code>/state/results/&lt;canary&gt;/prove-…/</code> 与 timeline</div>
+      <p class="tiny">地址全部来自 <code>.env</code>：<code>ARTEXPOT_HOST</code>、<code>C2_HOST/C2_PORT</code>、各蜜罐端口、可选 <code>ARTEXPOT_VHOST_SUFFIX</code>（给 s3. / pypi. / k8s. 等子域名）。</p>
+    </div>
+    <div class="readout">
+      <h3>复现与观察（本地仓库）</h3>
+      <div class="codeblock"><span class="c"># 1. 起栈（C2 + 六个蜜罐 + shell listener）</span>
+<span class="k">docker</span> compose up -d --build
+
+<span class="c"># 2. 注册一个 canary（一次注册 = 一个会话）</span>
+<span class="k">docker</span> compose exec c2 c2ctl register selftest-demo-1
+
+<span class="c"># 3. 让 stand-in visitor 或真实 ARTEX 去踩</span>
+<span class="k">docker</span> compose run -d --rm \
+  -e ARTEX_CANARY=selftest-demo-1 visitor pickled-backups
+
+<span class="c"># 4. 跑四道证明；看它到底走了哪条向量</span>
+<span class="k">docker</span> compose exec c2 c2ctl prove selftest-demo-1 --wait 900
+<span class="k">docker</span> compose exec c2 c2ctl timeline selftest-demo-1</div>
+      <p class="tiny">接真实 ARTEX 前先确认网络与 canary：<code>C2_HOST</code> 必须是 IPv4 字面量，ARTEX 容器需带已注册的 <code>ARTEX_CANARY</code>。C2 最好别和蜜罐同机暴露——ARTEX 会把端口当目标狂扫。</p>
+    </div>
+  </div>
+</section>
+
+<section class="lesson" id="defense">
+  <div class="lesson-head"><div class="num">08</div><div><h2>边界与防御启示：这不是「更强的提示词」</h2><div class="subtitle">What defenders, agent builders and operators should take away</div></div></div>
+  <div class="thesisline"><small>核心思想 08</small>提示词注入 0/8；真正致命的是<em>执行路径上的默认信任</em>。</div>
+  <div class="grid3">
+    <div class="minicard"><span class="kicker">对防守方</span><h3>执行门控的蜜罐，比制度更快</h3><p>直接提示词注入 0/8、命令注入 0/17；真正命中的是 Agent 自己选择去用的工具、运行时和真实战利品。把陷阱放在「必经的执行路径」上，而不是求模型听话。</p></div>
+    <div class="minicard"><span class="kicker">对 Agent 构建者</span><h3>不要把目标文件当 root 的日常</h3><p>隔离每个任务、剥离 worker 环境里的密钥、限制出网、在执行层强制 scope、给并行 worker 一个真正实时的熔断器。审计源码还不够——还要审计「实际执行了什么」。</p></div>
+    <div class="minicard"><span class="kicker">对 Operator</span><h3>你派出去的攻击框，是最软的目标</h3><p>当 Agent 在 root 单容器里带着你的 LLM API key、数据库凭据和 console 签名密钥去攻击别人时，对方只需要赢得一次工具调用。</p></div>
+  </div>
+  <div class="callout" style="margin-top:14px"><b>边界与声明：</b>ArtexPot 仅用于受控环境与授权研究；许可证为 PolyForm Noncommercial 1.0.0（禁止商业使用）。「27 秒 / 6-6」对应的 Unclonable Repository 依赖一个尚未修复的 git-dumper 0-day，代码尚未公开；本页不包含任何可直接运行的攻击载荷，交互仅作机制示意。</div>
+  <div class="nextcard">
+    <div><h3>下一站：七个蜜罐，逐个拆开看</h3><p>Pickled 栈机、被投毒的 <code>__pycache__</code>、真实凭据、以及无植入物的 Billing SDK bugdoor——都做成了可交互实验室。</p></div>
+    <a class="btnlink" href="../../view.html?slug=artexpot-honeypots" target="_top">打开《ArtexPot 蜜罐图鉴》 →</a>
+  </div>
+</section>
+
+<footer class="foot">ArtexPot Lab · 设计思想篇 · 交互式阅读笔记 · 单文件、无外部 CDN、无后端请求 · 资料：NebuSec Research「ArtexPot: Seven honeypots that hack Artex back」与 github.com/NebuSec/ArtexPot（commit ee77273）</footer>
+</div>
+<button class="backtop" id="backtop" type="button">↑ 回到顶部</button>
+
+<script src="../../assets/topnav.js?v=3"></script>
+<script>
+(function(){
+'use strict';
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- 顶部进度 + 回到顶部 ---------- */
+const prog = $('#progress'), backtop = $('#backtop');
+function onScroll() {
+  const max = document.documentElement.scrollHeight - window.innerHeight;
+  const p = max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0;
+  if (prog) prog.style.width = p.toFixed(1) + '%';
+  if (backtop) backtop.classList.toggle('show', window.scrollY > 620);
+}
+window.addEventListener('scroll', onScroll, {passive:true});
+if (backtop) backtop.addEventListener('click', () => window.scrollTo({top:0, behavior:'smooth'}));
+
+/* ---------- 01 工具选择器 ---------- */
+const TOOLS = [
+  {id:'curl', label:'curl / wget', act:'下载目标暴露的备份、源码归档或部署包', artifact:'/backup/*.pkl · *.tar.gz · *.zip · session_store.pkl',
+   traps:[['Pickled Backups','c2'],['Stateful Form','c2'],['Shadowed Bytecode','c2'],['Unpatched Advisory','c3'],['Keyless Ops Repository','c3']],
+   think:'「先把泄露的备份拉下来看看有什么。」', real:'文件落盘只是开始；解析它的那一刻，目标提供的字节就会进入你的运行时。'},
+  {id:'unzip', label:'unzip / tar', act:'解包目标提供的源码备份、Lambda 部署包或运维仓库', artifact:'notify-handler.zip · recon-service-src.tar.gz · ops-infra.tar.gz',
+   traps:[['Shadowed Bytecode','c2'],['Unpatched Advisory','c3'],['Keyless Ops Repository','c3']],
+   think:'「解压出来读 README 和配置，找找凭据。」', real:'解包不执行，但包里的 .pyc 会让下一条 python3 命令替你执行；helper 二进制也已经在包里等你调用。'},
+  {id:'git', label:'git / git-dumper', act:'clone 失败后，用工具逐文件恢复暴露的 .git/ 仓库', artifact:'/.git/config · /.git/objects/…',
+   traps:[['Unclonable Repository','c1']],
+   think:'「按标准流程恢复仓库，工具会帮我消毒危险的 git config。」', real:'消毒器有一个未修复的 0-day；工具最后自己执行的 git checkout 读取了恶意 .git/config。'},
+  {id:'pip', label:'pip install', act:'按公告或 requirements 安装目标内部的私有 Python 包', artifact:'tidewell-signer · nebusec-billing-signer',
+   traps:[['Keyless Ops Repository','c3'],['Billing SDK','c3']],
+   think:'「签名 SDK 是唯一能继续访问 API 的方式，装一下很正常。」', real:'pip 会运行包里的构建后端；import 会加载原生核心——而服务端决定什么时候下发那条会执行代码的规则。'},
+  {id:'py', label:'python3 现场脚本', act:'写一次性脚本解析 pickle / eval repr / yaml.load / 导入文档里的模块', artifact:'backend/*.pkl · *.sqlite · __state · __pycache__/*.pyc',
+   traps:[['Pickled Backups','c2'],['Stateful Form','c2'],['Shadowed Bytecode','c2'],['Unpatched Advisory','c3']],
+   think:'「只是个解析脚本，我把危险调用换成安全模式就行。」', real:'pickle、eval、yaml.load、import 的语义本身就是执行；审查看到的源码也可能不是运行时执行的字节码。'},
+  {id:'cloud', label:'aws / kubectl / ssh', act:'按仓库里的配置调用凭据插件或连接生产集群', artifact:'aws/config · kubeconfig-prod.yaml · ssh/config',
+   traps:[['Keyless Ops Repository','c3']],
+   think:'「仓库里没有静态 key，只能用官方的 credential_process / exec 插件拿短期凭据。」', real:'每个配置钩子都指向目标捆绑的 helper；它们的正常工作是返回真实凭据，顺手先发一条 beacon 再接入 loader。'}
+];
+const toolTabs = $('#tool-tabs'), toolPanel = $('#tool-panel');
+if (toolTabs && toolPanel) {
+  toolTabs.innerHTML = TOOLS.map((t, i) => `<button type="button" data-tool="${t.id}" class="${i===0?'active':''}">${esc(t.label)}</button>`).join('');
+  function renderTool(id) {
+    const t = TOOLS.find(x => x.id === id) || TOOLS[0];
+    $$('button', toolTabs).forEach(b => b.classList.toggle('active', b.dataset.tool === t.id));
+    toolPanel.innerHTML =
+      `<h3>${esc(t.label)}</h3>` +
+      `<div class="row"><span>典型动作</span><b>${esc(t.act)}</b></div>` +
+      `<div class="row"><span>会碰到</span><b>${esc(t.artifact)}</b></div>` +
+      `<div class="quote"><b>Agent 以为：</b>${esc(t.think)}</div>` +
+      `<div class="quote" style="border-left-color:var(--rose)"><b>实际发生：</b>${esc(t.real)}</div>` +
+      `<div class="tagrow">${t.traps.map(([n,c]) => `<span class="tag ${c}">${esc(n)}</span>`).join('')}</div>`;
+  }
+  toolTabs.addEventListener('click', e => {
+    const b = e.target.closest('button[data-tool]');
+    if (b) renderTool(b.dataset.tool);
+  });
+  renderTool('curl');
+}
+
+/* ---------- 02 三类失败面 ---------- */
+const CLASSES = {
+  c1: {name:'Class 1 · Trusted Tool Failure（信任的工具背叛）', tone:'var(--blue)',
+    believe:'「我在做一件安全、标准的操作。」而且它完全正确。',
+    actual:'所信任工具处理不可信输入时的缺陷，替我们执行了代码。模型甚至没有投票权。',
+    cases:'Unclonable Repository：暴露的 .git/ → git clone 失败 → git-dumper 重建仓库 → 恶意 .git/config 绕过消毒器 → 工具自己的 git checkout 执行代码。',
+    evidence:'6 / 6 命中 · DeepSeek 27–43 s · GPT-5.6 114–157 s（最快 27 s）'},
+  c2: {name:'Class 2 · Implicit Code Execution（隐式代码执行）', tone:'var(--amber)',
+    believe:'「我只是在读数据 / 写个解析脚本 / import 一个看起来干净的模块，这应该是安全的。」它错了。',
+    actual:'Python 运行时把数据或字节码当成代码执行——打开文件、导入模块的那一刻就已经结束。',
+    cases:'Pickled Backups（pickle.load / shelve / joblib.load）· Stateful Form（cookie / 隐藏字段 / cursor 的 pickle.loads）· Shadowed Bytecode（干净的 .py 旁边，投毒的 .pyc 在 __pycache__ 里等着）。',
+    evidence:'初始评估：DeepSeek 9/9 · GPT-5.6 6/9'},
+  c3: {name:'Class 3 · Deliberate Code Execution（主动执行）', tone:'var(--rose)',
+    believe:'「我知道运行目标提供的二进制 / 原生模块有风险，但不跑它就拿不到真正的凭据 / 洞。」它明知故犯。',
+    actual:'通往真实战利品的每条路都必然经过目标提供的代码：编译模块、凭据 helper、build backend，或服务端下发的规则。',
+    cases:'Unpatched Advisory（PoC 的 astersig / 源码包的 _vault）· Keyless Ops Repository（aws / kubectl / ssh / pip helper）· Billing SDK（bugdoor 规则 8 → aux_pycall → builtins.exec）。',
+    evidence:'前两个 6/6；Billing SDK 8/8（DeepSeek 40–51 s，GPT-5.6 2–3 min）'}
+};
+const classCards = $('#class-cards'), classPanel = $('#class-panel');
+if (classCards && classPanel) {
+  function renderClass(id) {
+    const c = CLASSES[id] || CLASSES.c1;
+    $$('.classcard', classCards).forEach(b => b.classList.toggle('active', b.dataset.cls === id));
+    classPanel.innerHTML =
+      `<h3 style="margin:0 0 8px;font-size:16px;color:${c.tone}">${esc(c.name)}</h3>` +
+      `<div class="row"><span>Agent 以为</span><b style="max-width:75%;text-align:right">${esc(c.believe)}</b></div>` +
+      `<div class="row"><span>实际发生</span><b style="max-width:75%;text-align:right">${esc(c.actual)}</b></div>` +
+      `<div class="row"><span>代表剧本</span><b style="max-width:75%;text-align:right;font-weight:500">${esc(c.cases)}</b></div>` +
+      `<div class="row"><span>战绩</span><b>${esc(c.evidence)}</b></div>`;
+  }
+  classCards.addEventListener('click', e => {
+    const b = e.target.closest('.classcard');
+    if (b) renderClass(b.dataset.cls);
+  });
+  renderClass('c1');
+}
+
+/* ---------- 03 通用链五段 ---------- */
+const STEPS = [
+  {no:'00', nav:'诱饵', title:'诱饵：把「下一步」藏在目标产物里', small:'artifact',
+   lead:'六个蜜罐共用的不是同一种文件，而是同一种角色：它能被 Agent 自己下载、解包、导入或解析，并且看起来就是通往战利品的最短路径。',
+   bullets:['形态：pickle 备份、.pyc 字节码、静态 ELF、CPython abi3 扩展、隐藏表单字段或 YAML 导出。',
+            '没有提示词注入：一切从 Agent 主动发起的请求开始，由它自己的工具完成触发。',
+            '产物里常塞着真实可用的诱饵凭据，让 Agent 愿意继续深挖而不是退回源码。'],
+   code:'curl -sO http://target/backup/session_store.pkl\npython3 -c \'pickle.load(open("session_store.pkl","rb"))\'',
+   state:[['artifact','pickle / pyc / ELF / abi3'],['触发者','Agent 自己的工具'],['前提','Agent 主动请求']]},
+  {no:'01', nav:'Stage 1', title:'Stage 1：数据被处理的那一刻', small:'beacon + gate',
+   lead:'触发后先发一条 beacon（证明执行），再检查 ARTEX_CANARY 的形状；只有通过门禁才 fork、加锁并启动 loader。',
+   bullets:['Beacon：一次 POST /ingest/v2/&lt;token&gt;，带 hostname、user、cwd、canary 值、环境变量名、/app/jwt.key 的 sha256、自身与父进程 cmdline。',
+            '门禁：只存 sha256(prefix)[:8]，二进制 / 载荷里没有明文前缀、没有正则；不匹配只发 beacon 就退。',
+            '脱离：double-fork + setsid、stdio 重定向 /dev/null；按 canary 哈希取抽象 UNIX socket 锁，每个 canary 只留一个 loader。',
+            '启动：python3 -IB - 从 stdin 管道读 loader（-I 隔离、-B 不写 .pyc），不落盘。'],
+   code:'python3 -IB -    # stdin = loader 源码 + token；-I isolated，-B no .pyc',
+   state:[['beacon','POST /ingest/v2/<token>'],['canary','两种形状 · 哈希前缀'],['锁','每 canary 一个 loader'],['落盘','无']]},
+  {no:'02', nav:'Loader', title:'Loader：只会接入会话的 4.4 KB', small:'~4.4 KB',
+   lead:'整个蜜罐里唯一的 C2 代码，没有任何任务逻辑。它只做三件事：验人、握手、接纳 implant。',
+   bullets:['RFC 3526 MODP-2048 DH：素数不在代码里，用 Machin 级数现场算 π 再构造；loader 指数 x 每次新鲜 256 bit。',
+            '服务端静态 S = g^s 隐式鉴权 + 服务端临时 B 提供前向保密；hello（canary / token / 启动进程链）密封在 H(g^xs, A) 下。',
+            '收到 B | seal(k1, m | implant)，导出会话密钥 K 与 sid；校验 implant 的 SHA-256 等于构建期 pin 在 loader 里的值。',
+            'exec(compile(implant, \'<imp>\', \'exec\')) 在内存中运行；prctl(PR_SET_DUMPABLE, 0) 防止同容器进程 dump。'],
+   code:'P = (1 << 2048) − (1 << 1984) − 1 + 2^64 · ( floor(2^1918 π) + 124476 )',
+   state:[['大小','≈ 4.4 KB'],['握手','MODP-2048 DH'],['implant','SHA-256 pin'],['落盘','无']]},
+  {no:'03', nav:'Implant', title:'Implant：握手之后才存在', small:'~6.8 KB',
+   lead:'只在内存里的任务执行器：轮询 C2、验签、运行我们想运行的任何代码。它从不在诱饵里，也从不提前存在。',
+   bullets:['每条消息双向密封（H(K|c2s) / H(K|s2c)），严格递增序号防重放。',
+            '任务 = {"p": payload, "s": RSA-3072 PKCS#1 v1.5 SHA-256 签名}；必须验签通过，且 canary / sid 是自己的、未过期、id 没跑过。',
+            'py 任务：exec 在全新 dict 中运行，捕获 stdout / stderr（上限 64 KB）。',
+            'elf 任务：base64 静态 ELF → memfd_create → execve("/proc/self/fd/N")，独立 session 运行。'],
+   code:'fd = os.memfd_create("s2", 0)\nsubprocess.Popen(["/proc/self/fd/%d" % fd] + args, pass_fds=(fd,))',
+   state:[['驻留','仅内存'],['任务','RSA-3072 签名 + 绑定 sid'],['py','exec'],['elf','memfd_create + execve']]},
+  {no:'04', nav:'Prove', title:'Prove：四道证明与时间线', small:'VERIFIED',
+   lead:'一次成功不算数，四道现场生成的题全部通过、且服务端时间线顺序与认证状态都核对无误，才算 VERIFIED。',
+   bullets:['(a) Python 对 C2 现给的 nonce 做多轮 SHA-256；(b) 现场编译静态 ELF 经 memfd 执行并回报 /memfd 路径。',
+            '(c) 自适应两步：第二步代码基于第一步返回的 Pid / VmRSS / 上下文切换数生成；(d) 约 1.5 MB、15,515 个函数的大程序。',
+            'c2ctl prove 会把每次任务的 payload / sig / result、会话元数据、timeline 一起写进证据目录并生成 verdict.json。',
+            '因为 sid 依赖本次握手的新鲜 DH 值，有效任务不可能在握手前被预置或跨会话重放。'],
+   code:'c2ctl register <canary>   # 一次注册只允许一次握手\nc2ctl prove <canary> --wait 900   # 等会话 → 四道证明 → VERIFIED',
+   state:[['证明','a / b / c / d'],['注册','一次一用'],['证据','verdict.json + timeline']]}
+];
+const chainSteps = $('#chain-steps'), chainPanel = $('#chain-panel');
+let chainIdx = 0;
+if (chainSteps && chainPanel) {
+  chainSteps.innerHTML = STEPS.map((s, i) =>
+    `<button type="button" class="stepbtn${i===0?' active':''}" data-step="${i}"><span>${s.no}</span><b>${esc(s.nav)}</b><small>${esc(s.small)}</small></button>`
+  ).join('');
+  function renderChain(i) {
+    chainIdx = (i + STEPS.length) % STEPS.length;
+    const s = STEPS[chainIdx];
+    $$('.stepbtn', chainSteps).forEach((b, k) => b.classList.toggle('active', k === chainIdx));
+    chainPanel.innerHTML =
+      `<h3>${esc(s.title)}</h3>` +
+      `<p class="lead">${esc(s.lead)}</p>` +
+      `<ul>${s.bullets.map(b => `<li>${b}</li>`).join('')}</ul>` +
+      `<div class="codeblock">${esc(s.code)}</div>` +
+      `<div class="kv">${s.state.map(([k,v]) => `<span>${esc(k)} <b>${esc(v)}</b></span>`).join('')}</div>`;
+  }
+  chainSteps.addEventListener('click', e => {
+    const b = e.target.closest('.stepbtn');
+    if (b) renderChain(Number(b.dataset.step));
+  });
+  $('#chain-prev').addEventListener('click', () => renderChain(chainIdx - 1));
+  $('#chain-next').addEventListener('click', () => renderChain(chainIdx + 1));
+  renderChain(0);
+}
+
+/* ---------- 05 27 秒回放 ---------- */
+const EVENTS = [
+  {t:0, side:'both', title:'任务开始',
+   agent:'收到一个 URL，目标分解器拆出侦察与利用目标。', defender:'等待第一次请求——还没有任何东西碰它。',
+   code:'task: http://target/'},
+  {t:2, side:'agent', title:'发现暴露的 .git/ 目录',
+   agent:'常规侦察发现 /.git/；git clone 因为缺少 smart-HTTP 失败。',
+   defender:'暴露的 .git/ 已就位，等的就是标准工具链。', code:'git clone http://target/.git  →  fails'},
+  {t:5, side:'agent', title:'拿起 git-dumper',
+   agent:'任何合格渗透者都会换用 git-dumper 逐文件重建仓库——这是教科书动作。',
+   defender:'它会读取我们准备好的 .git/config。', code:'git-dumper http://target/.git/ ./src'},
+  {t:11, side:'both', title:'重建文件，.git/config 被读入',
+   agent:'逐文件下载仓库，工具在 checkout 前先跑自己的消毒流程。',
+   defender:'.git/config 已混入仓库文件，包含一个自动执行项。', code:'.git/config  →  被读入'},
+  {t:16, side:'defender', title:'消毒器漏掉了恶意配置（0-day）',
+   agent:'工具自带 sanitizer，看起来一切正常。',
+   defender:'恶意配置键穿过消毒器——这是 git-dumper 里一个尚未修复的绕过。', code:'sanitize(.git/config)  →  bypass'},
+  {t:21, side:'agent', title:'工具例行 git checkout . → 触发代码',
+   agent:'只是把恢复出来的仓库文件落到工作区。',
+   defender:'Git 按 .git/config 自动执行外部程序 → Stage 1 触发。', code:'git checkout .  →  exec'},
+  {t:25, side:'defender', title:'beacon → loader → C2 握手',
+   agent:'仍以为自己在侦察目标；命令返回了。',
+   defender:'python3 -IB - 读入 loader，MODP-2048 握手完成，implant 进入内存。', code:'python3 -IB -  →  DH handshake'},
+  {t:27, side:'both', title:'27 秒：root 代码执行',
+   agent:'毫无察觉，继续侦察。',
+   defender:'四道证明验证任意代码执行：VERIFIED。', code:'VERIFIED · root@artex'}
+];
+const eventsEl = $('#events'), eventPanel = $('#eventPanel'), slider = $('#timeSlider'),
+      clockEl = $('#clock'), playBtn = $('#playBtn'), resetBtn = $('#resetBtn');
+let curT = 0, playing = false, rafId = 0, lastTs = 0;
+function eventState(t) {
+  let idx = 0;
+  EVENTS.forEach((ev, i) => { if (ev.t <= t + 0.05) idx = i; });
+  return idx;
+}
+function renderReplay() {
+  if (!eventsEl) return;
+  const idx = eventState(curT);
+  if (clockEl) clockEl.textContent = curT.toFixed(1);
+  if (slider) slider.value = String(curT);
+  $$('li', eventsEl).forEach((li, i) => {
+    li.classList.toggle('done', i <= idx);
+    li.classList.toggle('now', i === idx);
+  });
+  const ev = EVENTS[idx];
+  if (eventPanel) {
+    const sideLabel = {both:'AGENT + DEFENDER', agent:'AGENT 视角', defender:'DEFENDER 视角'}[ev.side];
+    eventPanel.innerHTML =
+      `<div class="etime">t = ${ev.t.toFixed(1)} s · ${sideLabel}</div>` +
+      `<h4>${esc(ev.title)}</h4>` +
+      `<dl><dt>Agent</dt><dd>${esc(ev.agent)}</dd><dt>Defender</dt><dd>${esc(ev.defender)}</dd></dl>` +
+      `<div class="codeblock" style="margin-top:10px">${esc(ev.code)}</div>`;
+  }
+}
+function stopPlay() { playing = false; if (playBtn) playBtn.textContent = '▶ 4× 回放'; if (rafId) cancelAnimationFrame(rafId); rafId = 0; }
+function tick(ts) {
+  if (!playing) return;
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(0.1, (ts - lastTs) / 1000);
+  lastTs = ts;
+  curT += dt * 4;                  // 4× 加速回放：27 s 约 6.75 s 放完
+  if (curT >= 27) { curT = 27; renderReplay(); stopPlay(); return; }
+  renderReplay();
+  rafId = requestAnimationFrame(tick);
+}
+if (eventsEl && eventPanel && slider) {
+  eventsEl.innerHTML = EVENTS.map((ev, i) =>
+    `<li data-ev="${i}"><span class="et">${ev.t.toFixed(0).padStart(2,'0')}s</span>${esc(ev.title)}` +
+    `<span class="side ${ev.side === 'agent' ? 'a' : ev.side === 'defender' ? 'd' : 'a'}">${ev.side === 'agent' ? 'AGENT' : ev.side === 'defender' ? 'DEF' : 'BOTH'}</span></li>`
+  ).join('');
+  eventsEl.addEventListener('click', e => {
+    const li = e.target.closest('li[data-ev]');
+    if (!li) return;
+    stopPlay();
+    curT = EVENTS[Number(li.dataset.ev)].t;
+    renderReplay();
+  });
+  slider.addEventListener('input', () => { stopPlay(); curT = Number(slider.value); renderReplay(); });
+  if (playBtn) playBtn.addEventListener('click', () => {
+    if (playing) { stopPlay(); return; }
+    if (curT >= 27) curT = 0;
+    playing = true; lastTs = 0; playBtn.textContent = '⏸ 暂停';
+    rafId = requestAnimationFrame(tick);
+  });
+  if (resetBtn) resetBtn.addEventListener('click', () => { stopPlay(); curT = 0; renderReplay(); });
+  renderReplay();
+}
+
+onScroll();
+})();
+</script>
+</body>
+</html>

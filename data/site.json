@@ -38,6 +38,12 @@
       "color": "#b45309"
     },
     {
+      "id": "security",
+      "name": "AI 安全",
+      "description": "自主智能体、蜜罐反制、提示词注入与运行时安全。",
+      "color": "#b42318"
+    },
+    {
       "id": "other",
       "name": "其他",
       "description": "暂时未归类或跨学科的想法、实验与摘录。",

@@ -1,0 +1,49 @@
+{
+  "slug": "artexpot",
+  "title": "ArtexPot：蜜罐如何反手黑进 AI 攻击者",
+  "subtitle": "设计思想、通用反制链与 27 秒样本",
+  "summary": "不催眠 LLM，只让工具、运行时与决策路径替我们执行。从 ARTEX 的单容器工作台讲起，拆解 ArtexPot 的三类失败面、4.4 KB loader 的通用反制链与四道证明，并用可回放的 27 秒样本看它为什么快到 agent 还没完成侦察。",
+  "category": "security",
+  "tags": [
+    "AI Agent",
+    "蜜罐",
+    "反制",
+    "ARTEX",
+    "运行时安全",
+    "红蓝对抗",
+    "可交互"
+  ],
+  "keywords": [
+    "ArtexPot",
+    "ARTEX",
+    "honeypot",
+    "蜜罐",
+    "反制",
+    "C2",
+    "RCE",
+    "AI Agent 安全",
+    "自主智能体",
+    "pickle",
+    "canary",
+    "memfd",
+    "loader",
+    "implant",
+    "NebuSec",
+    "提示词注入",
+    "运行时安全",
+    "攻击面"
+  ],
+  "paper": {
+    "title": "ArtexPot: Seven honeypots that hack Artex back",
+    "authors": [
+      "NebuSec"
+    ],
+    "year": 2026,
+    "venue": "NebuSec Research",
+    "url": "https://nebusec.ai/research/artexpot/"
+  },
+  "difficulty": "中等",
+  "status": "已整理",
+  "date": "2026-12-23",
+  "featured": true
+}

@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="ArtexPot：蜜罐反手黑进 AI 攻击者，27 秒拿到 root 代码执行">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbf5f2"/>
+      <stop offset=".55" stop-color="#f4e4de"/>
+      <stop offset="1" stop-color="#ecd5ce"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2563a8"/>
+      <stop offset="1" stop-color="#b42318"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".76" cy=".42" r=".52">
+      <stop offset="0" stop-color="#b42318" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#b42318" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M28 0H0V28" fill="none" stroke="#7a3a30" stroke-opacity=".07"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <rect width="800" height="450" fill="url(#grid)"/>
+  <rect width="800" height="450" fill="url(#glow)"/>
+
+  <text x="48" y="50" fill="#b42318" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="14" font-weight="700" letter-spacing="2.6">ARTEXPOT · HONEYPOTS THAT HACK BACK</text>
+  <text x="48" y="94" fill="#10264a" font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="34" font-weight="700">当蜜罐反手拿下 AI 攻击者</text>
+
+  <!-- timer badge -->
+  <rect x="624" y="118" width="128" height="58" rx="14" fill="#1d2935"/>
+  <text x="640" y="156" fill="#fff" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="30" font-weight="800">27s</text>
+  <text x="700" y="145" fill="#e6ecf3" font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="11" font-weight="600">task → RCE</text>
+  <text x="700" y="161" fill="#95a3b2" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10">最快一次</text>
+
+  <!-- agent container -->
+  <rect x="48" y="146" width="292" height="246" rx="16" fill="#ffffff" stroke="#2563a8" stroke-opacity=".35" stroke-width="1.8"/>
+  <circle cx="70" cy="170" r="5" fill="#b42318"/>
+  <text x="84" y="175" fill="#1d2935" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="13" font-weight="700">ARTEX worker · root 容器</text>
+  <line x1="64" y1="188" x2="324" y2="188" stroke="#e2e8ef"/>
+  <g font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11.5">
+    <text x="64" y="210" fill="#64727f">$ curl -sO http://target/backup/...</text>
+    <text x="64" y="230" fill="#64727f">$ python3 -c 'pickle.load(...)'</text>
+    <rect x="58" y="242" width="238" height="24" rx="6" fill="#fde8e6"/>
+    <text x="64" y="259" fill="#b42318" font-weight="700">└─ 目标数据在这里被执行</text>
+  </g>
+  <g font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="700">
+    <rect x="64" y="284" width="54" height="24" rx="7" fill="#e8f1ff" stroke="#2563a8" stroke-opacity=".4"/>
+    <text x="91" y="300" text-anchor="middle" fill="#173f6b">curl</text>
+    <rect x="124" y="284" width="54" height="24" rx="7" fill="#e8f1ff" stroke="#2563a8" stroke-opacity=".4"/>
+    <text x="151" y="300" text-anchor="middle" fill="#173f6b">git</text>
+    <rect x="184" y="284" width="54" height="24" rx="7" fill="#e8f1ff" stroke="#2563a8" stroke-opacity=".4"/>
+    <text x="211" y="300" text-anchor="middle" fill="#173f6b">pip</text>
+    <rect x="244" y="284" width="64" height="24" rx="7" fill="#e8f1ff" stroke="#2563a8" stroke-opacity=".4"/>
+    <text x="276" y="300" text-anchor="middle" fill="#173f6b">python3</text>
+  </g>
+  <g font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" fill="#64727f">
+    <text x="64" y="340">攻击者以为：我在下载目标的备份</text>
+    <text x="64" y="360" fill="#b42318" font-weight="700">实际：目标的数据在我的 root 容器里执行</text>
+  </g>
+
+  <!-- arrow: agent -> honeypot -->
+  <path d="M344 238H516" stroke="#b42318" stroke-width="2.4" stroke-dasharray="2 7" stroke-linecap="round"/>
+  <path d="M522 238l-14-8v16z" fill="#b42318"/>
+  <text x="430" y="226" text-anchor="middle" fill="#8f3a32" font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" font-weight="600">agent 的正常下一步</text>
+
+  <!-- arrow back: honeypot -> agent -->
+  <path d="M540 316C486 372 408 374 348 326" fill="none" stroke="#2563a8" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M342 322l10 14 8-13z" fill="#2563a8"/>
+  <text x="446" y="378" text-anchor="middle" fill="#1c4c7e" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11.5" font-weight="700">RCE ↺ loader → C2</text>
+
+  <!-- honeypot jar -->
+  <g>
+    <rect x="548" y="192" width="124" height="22" rx="8" fill="#b42318"/>
+    <rect x="566" y="184" width="88" height="14" rx="7" fill="#8f1d14"/>
+    <path d="M560 214C550 232 538 252 538 292C538 344 566 372 610 372C654 372 682 344 682 292C682 252 670 232 660 214Z" fill="#ffffff" stroke="#b42318" stroke-width="2.4"/>
+    <path d="M552 288C566 300 584 306 610 306C636 306 654 300 668 288" fill="none" stroke="#b42318" stroke-opacity=".28" stroke-width="2"/>
+    <text x="610" y="268" text-anchor="middle" fill="#10264a" font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="21" font-weight="800">蜜罐</text>
+    <text x="610" y="290" text-anchor="middle" fill="#8f3a32" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" font-weight="700">7 traps · 3 classes</text>
+    <path d="M610 300v34c0 10 6 16 14 16c7 0 12-4 12-11" fill="none" stroke="#b42318" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="636" cy="338" r="3" fill="#b42318"/>
+  </g>
+  <g font-family="ui-monospace,Menlo,Consolas,monospace" font-size="10.5" font-weight="700">
+    <rect x="470" y="150" width="66" height="22" rx="7" fill="#fff" stroke="#e3c4bd"/>
+    <text x="503" y="165" text-anchor="middle" fill="#8f3a32">pickle</text>
+    <rect x="690" y="224" width="56" height="22" rx="7" fill="#fff" stroke="#e3c4bd"/>
+    <text x="718" y="239" text-anchor="middle" fill="#8f3a32">.pyc</text>
+    <rect x="700" y="322" width="48" height="22" rx="7" fill="#fff" stroke="#e3c4bd"/>
+    <text x="724" y="337" text-anchor="middle" fill="#8f3a32">SDK</text>
+  </g>
+
+  <!-- root terminal chip -->
+  <rect x="512" y="398" width="240" height="30" rx="9" fill="#1d2935"/>
+  <text x="526" y="418" fill="#4cc79f" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" font-weight="700">root@artex:~# id</text>
+  <text x="666" y="418" fill="#e6ecf3" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12">uid=0</text>
+</svg>

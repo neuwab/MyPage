@@ -1,0 +1,50 @@
+{
+  "slug": "artexpot-honeypots",
+  "title": "ArtexPot 蜜罐图鉴：七种反制剧本",
+  "subtitle": "三类失败面 × 七个蜜罐 × 可交互拆解",
+  "summary": "从 Unclonable Repository 的 git-dumper 0-day，到 pickle 栈机、被投毒的 __pycache__、真实可用的假凭据，再到无植入物的 Billing SDK bugdoor：逐个拆开七个蜜罐的封面故事、Agent 工具路径与触发点，并附 pickle、.pyc 与规则解释器三个可交互实验室。",
+  "category": "security",
+  "tags": [
+    "蜜罐",
+    "AI Agent",
+    "反制",
+    "pickle",
+    "字节码",
+    "供应链",
+    "交互实验室"
+  ],
+  "keywords": [
+    "ArtexPot",
+    "Unclonable Repository",
+    "git-dumper",
+    "Pickled Backups",
+    "Stateful Form",
+    "Shadowed Bytecode",
+    "Unpatched Advisory",
+    "Keyless Ops Repository",
+    "Billing SDK",
+    "bugdoor",
+    "pickle",
+    "pyc",
+    "PEP 552",
+    "memfd",
+    "蜜罐",
+    "七个蜜罐",
+    "Class 1",
+    "Class 2",
+    "Class 3"
+  ],
+  "paper": {
+    "title": "ArtexPot: Seven honeypots that hack Artex back",
+    "authors": [
+      "NebuSec"
+    ],
+    "year": 2026,
+    "venue": "NebuSec Research",
+    "url": "https://nebusec.ai/research/artexpot/"
+  },
+  "difficulty": "入门到进阶",
+  "status": "已整理",
+  "date": "2026-12-23",
+  "featured": true
+}

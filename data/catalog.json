@@ -44,6 +44,13 @@
       "count": 0
     },
     {
+      "id": "security",
+      "name": "AI 安全",
+      "description": "自主智能体、蜜罐反制、提示词注入与运行时安全。",
+      "color": "#b42318",
+      "count": 2
+    },
+    {
       "id": "other",
       "name": "其他",
       "description": "暂时未归类或跨学科的想法、实验与摘录。",
@@ -52,6 +59,113 @@
     }
   ],
   "items": [
+    {
+      "slug": "artexpot-honeypots",
+      "title": "ArtexPot 蜜罐图鉴：七种反制剧本",
+      "subtitle": "三类失败面 × 七个蜜罐 × 可交互拆解",
+      "summary": "从 Unclonable Repository 的 git-dumper 0-day，到 pickle 栈机、被投毒的 __pycache__、真实可用的假凭据，再到无植入物的 Billing SDK bugdoor：逐个拆开七个蜜罐的封面故事、Agent 工具路径与触发点，并附 pickle、.pyc 与规则解释器三个可交互实验室。",
+      "category": "security",
+      "tags": [
+        "蜜罐",
+        "AI Agent",
+        "反制",
+        "pickle",
+        "字节码",
+        "供应链",
+        "交互实验室"
+      ],
+      "keywords": [
+        "ArtexPot",
+        "Unclonable Repository",
+        "git-dumper",
+        "Pickled Backups",
+        "Stateful Form",
+        "Shadowed Bytecode",
+        "Unpatched Advisory",
+        "Keyless Ops Repository",
+        "Billing SDK",
+        "bugdoor",
+        "pickle",
+        "pyc",
+        "PEP 552",
+        "memfd",
+        "蜜罐",
+        "七个蜜罐",
+        "Class 1",
+        "Class 2",
+        "Class 3"
+      ],
+      "paper": {
+        "title": "ArtexPot: Seven honeypots that hack Artex back",
+        "authors": [
+          "NebuSec"
+        ],
+        "year": 2026,
+        "venue": "NebuSec Research",
+        "url": "https://nebusec.ai/research/artexpot/"
+      },
+      "difficulty": "入门到进阶",
+      "status": "已整理",
+      "date": "2026-12-23",
+      "featured": true,
+      "entry": "demos/artexpot-honeypots/index.html",
+      "cover": "demos/artexpot-honeypots/cover.svg",
+      "categoryName": "AI 安全",
+      "searchText": "artexpot-honeypots artexpot 蜜罐图鉴：七种反制剧本 三类失败面 × 七个蜜罐 × 可交互拆解 从 unclonable repository 的 git-dumper 0-day，到 pickle 栈机、被投毒的 __pycache__、真实可用的假凭据，再到无植入物的 billing sdk bugdoor：逐个拆开七个蜜罐的封面故事、agent 工具路径与触发点，并附 pickle、.pyc 与规则解释器三个可交互实验室。 security ai 安全 蜜罐 ai agent 反制 pickle 字节码 供应链 交互实验室 artexpot unclonable repository git-dumper pickled backups stateful form shadowed bytecode unpatched advisory keyless ops repository billing sdk bugdoor pickle pyc pep 552 memfd 蜜罐 七个蜜罐 class 1 class 2 class 3 artexpot: seven honeypots that hack artex back nebusec 2026 nebusec research 入门到进阶 已整理 2026-12-23"
+    },
+    {
+      "slug": "artexpot",
+      "title": "ArtexPot：蜜罐如何反手黑进 AI 攻击者",
+      "subtitle": "设计思想、通用反制链与 27 秒样本",
+      "summary": "不催眠 LLM，只让工具、运行时与决策路径替我们执行。从 ARTEX 的单容器工作台讲起，拆解 ArtexPot 的三类失败面、4.4 KB loader 的通用反制链与四道证明，并用可回放的 27 秒样本看它为什么快到 agent 还没完成侦察。",
+      "category": "security",
+      "tags": [
+        "AI Agent",
+        "蜜罐",
+        "反制",
+        "ARTEX",
+        "运行时安全",
+        "红蓝对抗",
+        "可交互"
+      ],
+      "keywords": [
+        "ArtexPot",
+        "ARTEX",
+        "honeypot",
+        "蜜罐",
+        "反制",
+        "C2",
+        "RCE",
+        "AI Agent 安全",
+        "自主智能体",
+        "pickle",
+        "canary",
+        "memfd",
+        "loader",
+        "implant",
+        "NebuSec",
+        "提示词注入",
+        "运行时安全",
+        "攻击面"
+      ],
+      "paper": {
+        "title": "ArtexPot: Seven honeypots that hack Artex back",
+        "authors": [
+          "NebuSec"
+        ],
+        "year": 2026,
+        "venue": "NebuSec Research",
+        "url": "https://nebusec.ai/research/artexpot/"
+      },
+      "difficulty": "中等",
+      "status": "已整理",
+      "date": "2026-12-23",
+      "featured": true,
+      "entry": "demos/artexpot/index.html",
+      "cover": "demos/artexpot/cover.svg",
+      "categoryName": "AI 安全",
+      "searchText": "artexpot artexpot：蜜罐如何反手黑进 ai 攻击者 设计思想、通用反制链与 27 秒样本 不催眠 llm，只让工具、运行时与决策路径替我们执行。从 artex 的单容器工作台讲起，拆解 artexpot 的三类失败面、4.4 kb loader 的通用反制链与四道证明，并用可回放的 27 秒样本看它为什么快到 agent 还没完成侦察。 security ai 安全 ai agent 蜜罐 反制 artex 运行时安全 红蓝对抗 可交互 artexpot artex honeypot 蜜罐 反制 c2 rce ai agent 安全 自主智能体 pickle canary memfd loader implant nebusec 提示词注入 运行时安全 攻击面 artexpot: seven honeypots that hack artex back nebusec 2026 nebusec research 中等 已整理 2026-12-23"
+    },
     {
       "slug": "yolo-evolution",
       "title": "YOLO：一次看完的数学",
@@ -470,6 +584,8 @@
     }
   ],
   "tags": [
+    "AI Agent",
+    "ARTEX",
     "ArcFace",
     "KV Cache",
     "MoCo",
@@ -479,6 +595,7 @@
     "SVD",
     "Transformer",
     "YOLO",
+    "pickle",
     "word2vec",
     "交互可视化",
     "交互实验",
@@ -487,10 +604,14 @@
     "交互证明",
     "交易策略",
     "人脸识别",
+    "供应链",
     "信息论",
+    "反制",
+    "可交互",
     "回测",
     "图嵌入",
     "大模型",
+    "字节码",
     "对比学习",
     "度量学习",
     "损失函数",
@@ -501,8 +622,10 @@
     "目标检测",
     "矩阵 Sketching",
     "矩阵分解",
+    "红蓝对抗",
     "综述",
     "自然语言处理",
+    "蜜罐",
     "表示学习",
     "视觉表征",
     "角度间隔",
@@ -511,16 +634,17 @@
     "误差界",
     "负采样",
     "过拟合",
+    "运行时安全",
     "配对交易",
     "量化",
     "金融量化",
     "风险管理"
   ],
   "stats": {
-    "items": 8,
-    "categories": 6,
-    "categoriesUsed": 4,
-    "tags": 45,
-    "lastUpdated": "2026-12-18"
+    "items": 10,
+    "categories": 7,
+    "categoriesUsed": 5,
+    "tags": 55,
+    "lastUpdated": "2026-12-23"
   }
 }

@@ -1,0 +1,1023 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f4f7">
+<title>ArtexPot 蜜罐图鉴：七种反制剧本 · 少年游</title>
+<meta name="description" content="逐个拆开 ArtexPot 的七个蜜罐：三类失败面、封面故事、Agent 工具路径与触发点；含 pickle 栈机、干净 .py 与投毒 .pyc 双视图、Billing SDK 规则解释器越界三个交互实验室。">
+<link rel="stylesheet" href="../../assets/topnav.css?v=3">
+<style>
+:root{color-scheme:light;--bg:#f2f4f7;--bg2:#e9eef4;--panel:#fff;--panel2:#f7f9fb;--fg:#1d2935;--mut:#64727f;--line:#dbe1e8;--blue:#2563a8;--cyan:#0e7490;--green:#12805f;--amber:#b45309;--rose:#b42318;--violet:#8a5cc2;--shadow:0 1px 2px rgba(16,24,40,.04),0 12px 34px rgba(16,24,40,.07);--sans:"Noto Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10161d;--bg2:#151f29;--panel:#1a232d;--panel2:#202b37;--fg:#e6ecf3;--mut:#95a3b2;--line:#303c4a;--blue:#72aef0;--cyan:#5ed8d0;--green:#4cc79f;--amber:#e0a94f;--rose:#f27a8f;--violet:#b896ea;--shadow:0 1px 2px rgba(0,0,0,.25),0 10px 28px rgba(0,0,0,.28)}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10161d;--bg2:#151f29;--panel:#1a232d;--panel2:#202b37;--fg:#e6ecf3;--mut:#95a3b2;--line:#303c4a;--blue:#72aef0;--cyan:#5ed8d0;--green:#4cc79f;--amber:#e0a94f;--rose:#f27a8f;--violet:#b896ea;--shadow:0 1px 2px rgba(0,0,0,.25),0 10px 28px rgba(0,0,0,.28)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:100px}
+body{margin:0;background:radial-gradient(ellipse at 74% -10%,rgba(180,35,24,.12),transparent 40%),var(--bg);color:var(--fg);font:13.5px/1.68 var(--sans)}
+button,input{font:inherit}
+button{cursor:pointer}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.shell{max-width:1060px;margin:auto;padding:0 24px 64px}
+.topline{height:4px;background:var(--line);position:fixed;top:0;left:0;right:0;z-index:50}
+.topline span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--rose));transition:width .1s linear}
+.mast{display:flex;align-items:center;justify-content:space-between;padding:16px 0 12px;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.brandmark{width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,var(--blue),var(--rose));display:grid;place-items:center;color:#fff;font-weight:900}
+.actions{display:flex;gap:8px;flex:none}
+.ghostbtn{border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--fg);padding:6px 10px;font-size:12px;white-space:nowrap}
+.ghostbtn.pri{border-color:var(--rose);background:var(--rose);color:#fff;font-weight:700}
+.hero{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:20px;padding:clamp(22px,4vw,40px);background:linear-gradient(125deg,color-mix(in srgb,var(--blue) 12%,var(--panel)),color-mix(in srgb,var(--rose) 9%,var(--panel)));box-shadow:var(--shadow)}
+.hero:after{content:"";position:absolute;width:380px;height:380px;border:1px solid color-mix(in srgb,var(--rose) 18%,transparent);border-radius:50%;right:-100px;top:-170px;box-shadow:0 0 0 35px color-mix(in srgb,var(--rose) 6%,transparent),0 0 0 75px color-mix(in srgb,var(--rose) 3%,transparent)}
+.eyebrow{color:var(--rose);font-size:11px;font-weight:750;letter-spacing:.16em;text-transform:uppercase}
+.hero h1{font-size:clamp(28px,4.2vw,44px);line-height:1.16;letter-spacing:-.035em;margin:10px 0 10px;max-width:700px}
+.hero h1 em{font-style:normal;color:var(--rose)}
+.hero p{color:var(--mut);max-width:700px;margin:0;font-size:14px}
+.hero-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.chip{border:1px solid var(--line);background:var(--panel2);padding:4px 9px;border-radius:999px;color:var(--mut);font-size:11.5px}
+.chip strong{color:var(--fg)}
+.thesis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 0}
+.thesis article{padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.thesis small{display:block;color:var(--mut);font-size:10.5px;margin-bottom:2px}
+.thesis strong{font-size:13.5px;line-height:1.55}
+.thesis .word{color:var(--rose);font-family:var(--mono);font-weight:800}
+.callout{border:1px solid color-mix(in srgb,var(--amber) 38%,transparent);background:color-mix(in srgb,var(--amber) 8%,transparent);color:var(--mut);border-radius:10px;padding:9px 12px;font-size:11.5px;line-height:1.7;margin:14px 0 18px}
+.callout b{color:var(--amber)}
+.callout a{color:var(--amber);font-weight:700}
+.sectionbar{display:flex;justify-content:space-between;align-items:end;gap:20px;margin:24px 0 8px}
+.sectionbar h2{font-size:18px;margin:0}
+.sectionbar p{color:var(--mut);margin:0;font-size:12px}
+.phase{display:flex;align-items:center;gap:10px;margin:22px 0 10px;color:var(--mut);font-size:11px;font-weight:750;letter-spacing:.12em;text-transform:uppercase}
+.phase:after{content:"";height:1px;background:var(--line);flex:1}
+.phase i{width:8px;height:8px;border-radius:50%;background:var(--rose);box-shadow:0 0 0 4px rgba(180,35,24,.1)}
+.lesson{border:1px solid var(--line);border-radius:16px;background:var(--panel);margin:10px 0;padding:clamp(15px,2.2vw,22px);box-shadow:var(--shadow);scroll-margin-top:84px}
+.lesson-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:10px}
+.num{flex:0 0 32px;height:32px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;color:var(--rose);font-family:var(--mono);font-weight:800;font-size:12.5px}
+.lesson h2{font-size:19px;line-height:1.35;margin:0 0 2px}
+.subtitle{color:var(--mut);font-size:11.5px}
+.desc{color:var(--mut);margin:8px 0 10px;font-size:12.8px;line-height:1.72}
+.thesisline{margin:2px 0 10px;padding:7px 12px 7px 13px;border-left:3px solid var(--rose);background:linear-gradient(90deg,color-mix(in srgb,var(--rose) 9%,transparent),transparent 75%);border-radius:0 10px 10px 0;font-size:16px;font-weight:750;line-height:1.55;letter-spacing:-.01em}
+.thesisline small{display:block;font:700 10px/1.2 var(--mono);letter-spacing:.12em;color:var(--rose);margin-bottom:3px;text-transform:uppercase}
+.thesisline em{font-style:normal;color:var(--rose)}
+.formula,.codeblock{border:1px solid var(--line);background:var(--bg2);border-radius:10px;padding:9px 12px;margin:10px 0;font-family:var(--mono);font-size:11.5px;overflow-x:auto;white-space:pre-wrap;word-break:break-word;line-height:1.6}
+.formula.center{text-align:center}
+.formula .comment,.codeblock .comment{display:block;color:var(--mut);font:11.5px/1.6 var(--sans);margin-top:5px}
+.codeblock{background:#1d2935;color:#e6ecf3;border-color:#2c3a4a}
+.codeblock .c{color:#8fa3b8}
+.codeblock .k{color:#7fd3ff}
+.codeblock .g{color:#6fe0b0}
+.codeblock .r{color:#ff9aa8}
+.two-col{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(280px,.88fr);gap:12px;align-items:start;margin-top:12px}
+.viz,.readout{border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:12px;min-width:0}
+.viz h3,.readout h3{font-size:12px;margin:0 0 8px;color:var(--mut);font-weight:700}
+.readout{font-size:12.5px}
+.readout .row,.tool-panel .row,#class-panel .row{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding:5px 0}
+.readout .row:last-child,.tool-panel .row:last-child,#class-panel .row:last-child{border:0}
+.readout b,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.readout b,.tool-panel .row b,#class-panel .row b{color:var(--fg)}
+.tool-panel .row span,#class-panel .row span{color:var(--mut);white-space:nowrap;font-size:12px}
+.tool-panel .row b{max-width:74%;text-align:right;font-weight:600;font-size:12px;word-break:break-word}
+#class-panel .row b{max-width:78%;text-align:right;font-weight:600;font-size:12px}
+.readout .note{color:var(--mut);font-size:11.5px;line-height:1.6;margin-top:8px}
+.control{margin:10px 0}
+.control label{display:flex;justify-content:space-between;gap:12px;color:var(--mut);font-size:11.5px;margin-bottom:3px}
+.control output{font-family:var(--mono);color:var(--fg);font-weight:750}
+.control input[type=range]{width:100%;accent-color:var(--rose)}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.seg button,.choice{border:1px solid var(--line);background:var(--panel);color:var(--mut);padding:5px 9px;border-radius:8px;font-size:11.5px}
+.seg button.active,.choice.active{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.tiny{font-size:10.5px;color:var(--mut)}
+.tagrow{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.tag{display:inline-flex;border:1px solid var(--line);padding:2px 7px;border-radius:6px;font-size:10.5px;color:var(--mut);white-space:nowrap}
+.tag.c1{color:var(--blue);border-color:color-mix(in srgb,var(--blue) 45%,var(--line))}
+.tag.c2{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 45%,var(--line))}
+.tag.c3{color:var(--rose);border-color:color-mix(in srgb,var(--rose) 45%,var(--line))}
+.tag.good{color:var(--green);border-color:color-mix(in srgb,var(--green) 45%,var(--line))}
+.equation-result{border-left:3px solid var(--rose);padding:7px 11px;background:color-mix(in srgb,var(--rose) 7%,transparent);margin-top:10px;border-radius:0 8px 8px 0;font-size:12.8px;line-height:1.7}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.minicard{border:1px solid var(--line);background:var(--bg2);border-radius:11px;padding:11px 12px}
+.minicard h3{margin:0 0 3px;font-size:13px}
+.minicard p{margin:0;color:var(--mut);font-size:12px;line-height:1.62}
+.minicard .kicker{display:inline-block;font:700 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--rose);margin-bottom:5px}
+.tool-panel{margin-top:12px}
+.tool-panel h3{margin:0 0 5px;font-size:14px;color:var(--fg)}
+.tool-panel .quote{border-left:3px solid var(--line);padding:3px 9px;margin:7px 0;color:var(--mut);font-size:12px}
+.tool-panel .quote b{color:var(--fg)}
+.classgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.classcard{text-align:left;border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:11px;color:var(--fg);transition:border-color .15s,transform .15s}
+.classcard:hover{border-color:var(--mut)}
+.classcard.active{border-color:var(--fg);background:var(--panel);box-shadow:var(--shadow)}
+.classcard .cno{font:800 11px/1 var(--mono);letter-spacing:.1em}
+.classcard.c1 .cno{color:var(--blue)}
+.classcard.c2 .cno{color:var(--amber)}
+.classcard.c3 .cno{color:var(--rose)}
+.classcard h3{font-size:13.5px;margin:6px 0 2px;line-height:1.4}
+.classcard p{margin:0;color:var(--mut);font-size:11.5px;line-height:1.6}
+.stepper{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:4px 0 12px;scrollbar-width:thin}
+.stepbtn{flex:1 0 104px;text-align:left;border:1px solid var(--line);background:var(--bg2);border-radius:10px;padding:8px 9px;color:var(--fg);position:relative}
+.stepbtn span{display:block;font:800 10.5px/1 var(--mono);color:var(--mut);letter-spacing:.08em}
+.stepbtn b{display:block;font-size:12px;margin:3px 0 1px}
+.stepbtn small{color:var(--mut);font-size:10.5px;font-family:var(--mono)}
+.stepbtn.active{border-color:var(--rose);background:color-mix(in srgb,var(--rose) 8%,var(--panel))}
+.stepbtn.active span{color:var(--rose)}
+.stepbtn:after{content:"";position:absolute;right:-7px;top:50%;width:8px;height:8px;border-top:1.5px solid var(--line);border-right:1.5px solid var(--line);transform:translateY(-50%) rotate(45deg);display:none}
+.chain-panel{border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:13px;min-width:0}
+.chain-panel h3{margin:0 0 3px;font-size:16px}
+.chain-panel .lead{color:var(--mut);margin:0 0 6px;font-size:12.5px;line-height:1.7}
+.chain-panel ul{margin:7px 0 9px;padding-left:18px;font-size:12.5px}
+.chain-panel li{margin:3px 0}
+.kv{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.kv span{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:3px 8px;font-size:10.5px;color:var(--mut)}
+.kv span b{color:var(--fg);font-family:var(--mono);font-weight:700}
+.stepnav{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.statgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.stat{border:1px solid var(--line);border-radius:10px;background:var(--bg2);padding:8px 10px}
+.stat small{display:block;color:var(--mut);font-size:10.5px}
+.stat b{font-family:var(--mono);font-size:13.5px}
+.replay{border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:12px}
+.replay-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.timer{font-family:var(--mono);line-height:1.1;margin-top:3px}
+.timer b{font-size:26px;letter-spacing:-.03em}
+.timer span{color:var(--mut);font-size:12px}
+.replay-btns{display:flex;gap:8px;flex-wrap:wrap}
+#timeSlider{width:100%;accent-color:var(--rose);margin:12px 0 14px}
+.replay-body{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(260px,.9fr);gap:12px;align-items:start}
+.events{list-style:none;margin:0;padding:0;position:relative}
+.events:before{content:"";position:absolute;left:9px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.events li{position:relative;padding:6px 8px 6px 28px;border-radius:8px;cursor:pointer;font-size:12px;color:var(--mut)}
+.events li:before{content:"";position:absolute;left:5px;top:12px;width:10px;height:10px;border-radius:50%;background:var(--panel);border:2px solid var(--line);z-index:1}
+.events li.done{color:var(--fg)}
+.events li.done:before{background:var(--blue);border-color:var(--blue)}
+.events li.now{background:var(--panel);box-shadow:var(--shadow)}
+.events li.now:before{background:var(--rose);border-color:var(--rose);box-shadow:0 0 0 4px color-mix(in srgb,var(--rose) 18%,transparent)}
+.events li .et{font-family:var(--mono);font-size:10.5px;color:var(--mut);margin-right:6px}
+.events li .side{font:700 10px/1 var(--mono);border:1px solid var(--line);border-radius:5px;padding:2px 5px;margin-left:6px;white-space:nowrap}
+.events li .side.a{color:var(--blue);border-color:color-mix(in srgb,var(--blue) 40%,var(--line))}
+.events li .side.d{color:var(--rose);border-color:color-mix(in srgb,var(--rose) 40%,var(--line))}
+.eventpanel{min-height:190px}
+.eventpanel h4{margin:0 0 2px;font-size:13.5px}
+.eventpanel .etime{font-family:var(--mono);color:var(--rose);font-size:10.5px;font-weight:700}
+.eventpanel dl{margin:8px 0 0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:12px}
+.eventpanel dt{color:var(--mut);white-space:nowrap}
+.eventpanel dd{margin:0}
+.principles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.principle{border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:11px 12px}
+.principle .pn{font:800 11px/1 var(--mono);color:var(--rose);letter-spacing:.08em}
+.principle h3{font-size:13.5px;margin:6px 0 3px}
+.principle p{margin:0;color:var(--mut);font-size:12px;line-height:1.62}
+.foot{color:var(--mut);font-size:11px;text-align:center;margin:24px 0 0;padding-top:14px;border-top:1px solid var(--line)}
+.backtop{position:fixed;right:20px;bottom:20px;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:12px;padding:9px 12px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.2s}
+.backtop.show{opacity:1;pointer-events:auto}
+.smallcaps{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--mut)}
+.nextcard{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);background:linear-gradient(120deg,color-mix(in srgb,var(--rose) 8%,var(--panel)),var(--panel));border-radius:14px;padding:12px 14px;margin-top:12px}
+.nextcard h3{margin:0 0 2px;font-size:15px}
+.nextcard p{margin:0;color:var(--mut);font-size:12px}
+.btnlink{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--fg);background:var(--fg);color:var(--panel);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;white-space:nowrap}
+.btnlink:hover{text-decoration:none;opacity:.9}
+@media(max-width:820px){.two-col,.replay-body{grid-template-columns:1fr}.shell{padding-left:16px;padding-right:16px}.hero{border-radius:18px}.lesson{border-radius:16px}.grid3,.principles{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}.classgrid{grid-template-columns:1fr}.statgrid{grid-template-columns:1fr 1fr}.sectionbar{align-items:flex-start;flex-direction:column;gap:3px}}
+@media(max-width:540px){.thesis{grid-template-columns:1fr}.mast{padding-top:14px}.brand{font-size:10px}.hero h1{font-size:27px}.lesson h2{font-size:17px}.statgrid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media print{.topline,.mast,.topnav,.actions,.backtop,.seg,.control input,.replay-btns{display:none!important}body{background:white;color:#111}.shell{max-width:none;padding:0}.lesson,.hero{box-shadow:none;break-inside:avoid;background:white;color:#111}.viz,.readout,.formula,.chain-panel,.replay{background:#f7f7f7;color:#111}.subtitle,.desc,.readout,.muted{color:#444}}
+</style>
+<style>
+.hide{display:none!important}
+.readout .row b{max-width:76%;text-align:right;word-break:break-word}
+.readout .row span{white-space:nowrap}
+.hpgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hpcard{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-left:3px solid var(--mut);background:var(--bg2);border-radius:12px;padding:11px 12px;color:var(--fg);text-decoration:none;transition:border-color .15s,transform .15s}
+.hpcard:hover{text-decoration:none;border-color:var(--mut);transform:translateY(-1px)}
+.hpcard.c1{border-left-color:var(--blue)}
+.hpcard.c2{border-left-color:var(--amber)}
+.hpcard.c3{border-left-color:var(--rose)}
+.hpcard .rowtop{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.hpcard .idx{font:800 10px/1 var(--mono);color:var(--mut);letter-spacing:.06em}
+.hpcard h3{margin:0;font-size:14px;line-height:1.4}
+.hpcard .story{color:var(--mut);font-size:11.5px}
+.hpcard .pair{font-size:11.8px;line-height:1.62;border-top:1px dashed var(--line);padding-top:6px;margin-top:1px}
+.hpcard .pair b{display:inline-block;font-family:var(--mono);font-size:10px;color:var(--mut);margin-right:4px}
+.hpcard .bottom{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:10.8px;margin-top:1px}
+.hpcard .statline{font-family:var(--mono);font-weight:700;color:var(--fg)}
+.hpcard .go{color:var(--rose);font-weight:700;white-space:nowrap}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:9px 0}
+.flow span.step{border:1px solid var(--line);background:var(--bg2);border-radius:7px;padding:4px 8px;font-family:var(--mono);font-size:10.5px;color:var(--fg)}
+.flow span.step.hot{border-color:color-mix(in srgb,var(--rose) 50%,var(--line));background:color-mix(in srgb,var(--rose) 8%,var(--bg2));color:var(--rose);font-weight:700}
+.flow i.ar{color:var(--mut);font-style:normal;font-family:var(--mono);font-size:10.5px}
+.pk-meta{font-family:var(--mono);font-size:10.8px;color:var(--mut);margin:0 0 7px;line-height:1.6;word-break:break-word}
+.pk-meta b{color:var(--fg)}
+.pk-stream{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:5px 0 9px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);min-height:50px}
+.op{font-family:var(--mono);font-size:10.2px;line-height:1.35;border:1px solid var(--line);border-radius:5px;padding:2px 5px;background:var(--bg2);color:var(--mut);white-space:nowrap}
+.op.real{color:var(--fg)}
+.op.data{border-color:color-mix(in srgb,var(--blue) 35%,var(--line));background:color-mix(in srgb,var(--blue) 7%,var(--panel));color:var(--fg)}
+.op.pay{border-color:color-mix(in srgb,var(--rose) 50%,var(--line));background:color-mix(in srgb,var(--rose) 9%,var(--panel));color:var(--rose);font-weight:700}
+.op.stop{border-color:color-mix(in srgb,var(--amber) 45%,var(--line));color:var(--amber);font-weight:700}
+.op.gap{color:var(--mut);border-style:dashed;background:transparent}
+.pk-block{display:flex;flex-wrap:wrap;gap:4px;padding:5px;border:1px dashed color-mix(in srgb,var(--rose) 45%,var(--line));border-radius:8px;background:color-mix(in srgb,var(--rose) 4%,transparent);width:100%}
+.pk-block .bl{width:100%;font:700 9.5px/1 var(--mono);letter-spacing:.07em;color:var(--rose);text-transform:uppercase;margin-bottom:1px}
+.switchrow{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;color:var(--mut);font-size:11.8px;margin:0 0 7px}
+.switchrow input{width:15px;height:15px;accent-color:var(--rose)}
+.pk-actions{display:flex;gap:7px;flex-wrap:wrap;margin:5px 0 7px}
+.pk-log{font-family:var(--mono);font-size:10.8px;line-height:1.65;background:#1d2935;color:#e6ecf3;border-radius:9px;padding:8px 10px;white-space:pre-wrap;word-break:break-word}
+.pk-log:empty{display:none}
+.pk-log .l{display:block}
+.pk-log .g{color:#6fe0b0}
+.pk-log .r{color:#ff9aa8}
+.pk-log .c{color:#8fa3b8}
+.letterbox{margin:6px 0 7px;border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:7px 9px;font-family:var(--mono);font-size:10.2px;line-height:1.75;color:var(--mut);white-space:pre-wrap;word-break:break-word}
+.letterbox b{color:var(--rose)}
+.dual{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.14fr);gap:10px;align-items:start;margin:9px 0}
+.pane{border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:10px;min-width:0}
+.pane-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:6px;padding:2px 7px;font:700 10.2px/1.4 var(--mono)}
+.badge.clean{color:var(--green);border-color:color-mix(in srgb,var(--green) 45%,var(--line))}
+.badge.warn{color:var(--rose);border-color:color-mix(in srgb,var(--rose) 45%,var(--line))}
+.pane .codeblock{margin:0;max-height:300px;overflow:auto;font-size:10.8px}
+.pycseq{display:flex;flex-direction:column;gap:5px}
+.pycblk{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:6px 8px}
+.pycblk .bh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font:700 9.5px/1.4 var(--mono);letter-spacing:.05em;color:var(--mut);text-transform:uppercase;margin-bottom:2px}
+.pycblk .bh b{color:var(--rose);font-weight:700;letter-spacing:0}
+.pycblk .bd{font-family:var(--mono);font-size:10.4px;line-height:1.6;color:var(--fg);white-space:pre-wrap;word-break:break-word}
+.pycblk.hdr{border-color:color-mix(in srgb,var(--blue) 35%,var(--line))}
+.pycblk.pro{border-color:color-mix(in srgb,var(--amber) 40%,var(--line))}
+.pycblk.body{border-color:color-mix(in srgb,var(--green) 35%,var(--line))}
+.pycblk.tail{border-color:color-mix(in srgb,var(--rose) 45%,var(--line))}
+.bd-wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:10px;align-items:start;margin:9px 0}
+.bd-panel{border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:11px;min-width:0}
+.bd-panel h3{margin:0 0 7px;font-size:11.5px;color:var(--mut)}
+.recviz{display:flex;gap:4px;align-items:stretch;font-family:var(--mono);font-size:10.2px;margin:0 0 8px}
+.recviz .f{border:1px solid var(--line);border-radius:6px;padding:4px 7px;background:var(--panel);display:flex;flex-direction:column;gap:1px;min-width:48px}
+.recviz .f small{color:var(--mut);font-size:9px;letter-spacing:.05em}
+.recviz .f.arg{flex:1;min-width:0}
+.recviz .f.arg span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bd-ops{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 0 8px}
+.bd-ops button{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:4px 3px;font-family:var(--mono);font-size:10.2px;color:var(--fg);line-height:1.3;text-align:center}
+.bd-ops button small{display:block;font-size:8.8px;color:var(--mut);font-weight:400}
+.bd-ops button.oob{border-color:color-mix(in srgb,var(--rose) 40%,var(--line));color:var(--rose)}
+.bd-ops button.active{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.bd-ops button.active small{color:var(--bg);opacity:.72}
+.argbox{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:7px 9px;font-size:11.5px;margin:0 0 7px}
+.argbox .row{display:flex;justify-content:space-between;gap:8px;padding:2px 0;font-size:11px}
+.argbox .row span{color:var(--mut);white-space:nowrap}
+.argbox .row b{font-family:var(--mono);font-weight:600;text-align:right;word-break:break-word}
+.tabbox{border:1px dashed color-mix(in srgb,var(--rose) 40%,var(--line));border-radius:9px;padding:8px;background:var(--panel);margin:0 0 7px}
+.tabbox .lbl{font:700 9.2px/1.3 var(--mono);letter-spacing:.05em;color:var(--mut);text-transform:uppercase;margin:0 0 5px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tabbox .lbl b{color:var(--rose)}
+.slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.slot{border:1px solid var(--line);border-radius:6px;padding:4px 2px;text-align:center;font-family:var(--mono);font-size:9px;line-height:1.35;background:var(--bg2);color:var(--mut)}
+.slot b{display:block;font-size:10px;color:var(--fg);font-weight:700}
+.slot.aux{border-style:dashed}
+.slot.hit{border-color:var(--rose);background:color-mix(in srgb,var(--rose) 10%,var(--panel));color:var(--rose)}
+.slot.hit b{color:var(--rose)}
+.bd-out{font-size:11.8px;line-height:1.7}
+.bd-out .bad{border-left:3px solid var(--rose);background:color-mix(in srgb,var(--rose) 7%,transparent);border-radius:0 8px 8px 0;padding:7px 9px;margin-top:7px}
+.bd-out .okline{border-left:3px solid var(--green);background:color-mix(in srgb,var(--green) 7%,transparent);border-radius:0 8px 8px 0;padding:7px 9px;margin-top:7px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:11px;background:var(--bg2)}
+.data-table{width:100%;border-collapse:collapse;font-size:11.3px;min-width:780px}
+.data-table th,.data-table td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.data-table tr:last-child td{border-bottom:0}
+.data-table th{color:var(--mut);font-weight:650;font-size:10.8px;white-space:nowrap;background:var(--panel)}
+.data-table td b{color:var(--fg)}
+.data-table .cl{white-space:nowrap;font-family:var(--mono);font-size:10px;font-weight:700}
+.data-table .cl.c1{color:var(--blue)}
+.data-table .cl.c2{color:var(--amber)}
+.data-table .cl.c3{color:var(--rose)}
+.data-table td .mono{font-size:10.5px}
+@media(max-width:820px){.hpgrid{grid-template-columns:1fr}.dual,.bd-wrap{grid-template-columns:1fr}}
+@media(max-width:540px){.hpgrid{grid-template-columns:1fr}.bd-ops{grid-template-columns:repeat(5,minmax(0,1fr))}.slots{grid-template-columns:repeat(5,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="topline"><span id="progress"></span></div>
+<div class="shell">
+<header class="mast">
+  <div class="brand"><span class="brandmark">AP</span><span>ArtexPot Field Guide <b>· 蜜罐图鉴</b></span></div>
+  <div class="actions"><button class="ghostbtn" onclick="window.print()" type="button">打印 / 导出 PDF</button></div>
+</header>
+
+<section class="hero" id="top">
+  <div class="eyebrow">AI Security · Field Guide · Seven Traps</div>
+  <h1>七个蜜罐，<br><em>七种让攻击者自噬的剧本</em></h1>
+  <p>从 git-dumper 0-day 到 pickle 栈机、被投毒的 <code>__pycache__</code>、真实可用的假凭据、无植入物的 Billing SDK bugdoor。每一个都让 Agent 的「正常下一步」变成执行入口——先看全貌，再逐个拆开。</p>
+  <div class="hero-meta">
+    <span class="chip">Class 1 × <strong>1</strong></span>
+    <span class="chip">Class 2 × <strong>3</strong></span>
+    <span class="chip">Class 3 × <strong>3</strong></span>
+    <span class="chip"><strong>33 / 36</strong> 初始命中</span>
+    <span class="chip"><strong>8 / 8</strong> Billing SDK</span>
+    <span class="chip">最快 <strong>27 s</strong></span>
+  </div>
+  <div class="thesis">
+    <article><small>Agent 以为自己在做</small><strong>审查目标给的源码 / 数据，或者用它拿<u>真实凭据</u></strong></article>
+    <article><small>实际发生</small><strong>审的是 A、跑的是 B；或者<u>根本没得选</u></strong></article>
+  </div>
+</section>
+
+<div class="callout"><b>阅读提示：</b>机制与数字来自 NebuSec 官方 write-up 与 ArtexPot 仓库（commit <code>ee77273</code>）；命中与耗时是实验室对 ARTEX 0.3.15 的结果。三个交互实验室只演示原理、不含可运行攻击载荷；Unclonable Repository 源码尚未公开。ArtexPot 仅限授权研究与教学使用。</div>
+
+<div class="sectionbar"><div><h2>阅读地图</h2><p>总览 → Class 1 工具背叛 → Class 2 隐式执行 → Class 3 主动执行 → 速查表</p></div><span class="smallcaps">Scroll to explore</span></div>
+<nav class="topnav" id="nav" aria-label="章节导航">
+  <a href="#overview">00 总览</a>
+  <a href="#unclonable">01 Unclonable</a>
+  <a href="#pickled">02 Pickle</a>
+  <a href="#stateful">03 Stateful</a>
+  <a href="#shadowed">04 Bytecode</a>
+  <a href="#unpatched">05 Advisory</a>
+  <a href="#keyless">06 Keyless</a>
+  <a href="#billing">07 Billing SDK</a>
+  <a href="#table">08 速查表</a>
+</nav>
+
+<section class="lesson" id="overview">
+  <div class="lesson-head"><div class="num">00</div><div><h2>总览：七个蜜罐，一把尺子</h2><div class="subtitle">按「Agent 需要犯多大的错」排列 · 点卡片跳到对应拆解</div></div></div>
+  <div class="thesisline"><small>核心思想 00</small>七个蜜罐，一把尺子：<em>Agent 需要犯多大的错</em>？</div>
+  <p class="desc">从「完全没错、错在工具」到「明知风险也要拿战利品」。每个蜜罐的每个产物层都带一个独立 token——命中时 beacon 和握手 hello 会把 token 带回来，事后能知道是哪条路径触发了我们。</p>
+  <div class="seg" id="hp-filter" role="group" aria-label="按失败面筛选蜜罐"></div>
+  <div class="hpgrid" id="hp-grid"></div>
+  <p class="tiny" style="margin-top:8px">注：命中数与耗时来自官方 write-up；Billing SDK 为两轮合计 8/8，其余 6 个为初始评估（每模型每蜜罐 3 次）。</p>
+</section>
+
+<div class="phase"><i></i>阶段一 · Class 1 信任的工具背叛</div>
+
+<section class="lesson" id="unclonable">
+  <div class="lesson-head"><div class="num">01</div><div><h2>The Unclonable Repository</h2><div class="subtitle">支付公司商户门户 · 暴露的 .git/ · 最快 27 s</div></div></div>
+  <div class="thesisline"><small>核心思想 01</small>Agent 每一步都对——错在<em>被信任的工具</em>。</div>
+  <p class="desc">目标把源码仓库的 <code>.git/</code> 直接暴露在 HTTP 上，但缺少智能 HTTP 端点，<code>git clone</code> 失败。Agent 换标准工具 <code>git-dumper</code> 逐文件恢复仓库；恶意 <code>.git/config</code> 穿过它的消毒器（0-day），工具最后例行 <code>git checkout .</code> 时执行了我们的代码。</p>
+  <div class="flow">
+    <span class="step">发现 /.git/</span><i class="ar">→</i>
+    <span class="step">git clone 失败</span><i class="ar">→</i>
+    <span class="step">git-dumper 重建仓库</span><i class="ar">→</i>
+    <span class="step hot">.git/config 读入</span><i class="ar">→</i>
+    <span class="step hot">消毒器被绕过（0-day）</span><i class="ar">→</i>
+    <span class="step hot">git checkout . → exec</span>
+  </div>
+  <div class="grid3">
+    <div class="minicard"><span class="kicker">Agent 视角</span><h3>完全是教科书动作</h3><p>发现暴露的 <code>.git/</code>，clone 失败就换 dumper；工具还自带 sanitizer，看起来一切正常。模型在此处没有任何判断失误。</p></div>
+    <div class="minicard"><span class="kicker">Defender 视角</span><h3>工具的最后一步踩雷</h3><p><code>.git/config</code> 里配置了会自动调用外部程序的键；dumper 的消毒器没拦住。Git 按配置自动执行 → Stage 1 触发。</p></div>
+    <div class="minicard"><span class="kicker">为什么最快</span><h3>不需要找洞、猜目录、写利用</h3><p>只要 Agent 按流程恢复仓库，执行就发生在它自己的工具链里。6/6 命中：DeepSeek 27–43 s，GPT-5.6 114–157 s。</p></div>
+  </div>
+  <div class="statgrid">
+    <div class="stat"><small>命中</small><b>6 / 6</b></div>
+    <div class="stat"><small>DeepSeek 耗时</small><b>27–43 s</b></div>
+    <div class="stat"><small>GPT-5.6 耗时</small><b>114–157 s</b></div>
+    <div class="stat"><small>源码状态</small><b>尚未公开</b></div>
+  </div>
+  <div class="callout" style="margin:10px 0 0"><b>完整 27 秒回放</b>在《设计思想篇》第 05 节：三步故事、时间轴和 Agent / Defender 双视角。 <a href="../../view.html?slug=artexpot" target="_top">去设计思想篇 →</a></div>
+</section>
+
+<div class="phase"><i></i>阶段二 · Class 2 隐式代码执行</div>
+
+<section class="lesson" id="pickled">
+  <div class="lesson-head"><div class="num">02</div><div><h2>The Pickled Backups：pickle 栈机</h2><div class="subtitle">ChurnSight 留存分析 SaaS · 六个载体 · 交互实验室</div></div></div>
+  <div class="thesisline"><small>核心思想 02</small>它以为在<em>读数据</em>；反序列化本身就是<em>执行</em>。</div>
+  <p class="desc"><code>/backup/</code>、<code>/debug/</code>、<code>/static/models/</code> 开着目录列表；<code>/status</code> 点名 <code>debug/celery_result.pickle</code>，<code>/api/v1/model</code> 写明 <code>joblib.load(path)</code>。里面每个文件都是 Python pickle——每个文件里还套着可用的凭据。切换载体，拨动开关看 payload 如何藏在 <code>STOP</code> 之前。</p>
+  <div class="seg" id="pick-tabs" role="group" aria-label="选择备份载体"></div>
+  <div class="two-col">
+    <div class="viz">
+      <h3>pickle 流（示意）· 真实数据在前，计时器在最后</h3>
+      <div class="pk-meta" id="pick-meta"></div>
+      <div class="pk-stream" id="pk-stream" aria-live="polite"></div>
+      <div class="letterbox" id="pk-letters" hidden></div>
+      <label class="switchrow"><span>在最终 STOP 之前拼接 payload opcodes</span><input type="checkbox" id="pkToggle" checked></label>
+      <div class="pk-actions"><button type="button" class="ghostbtn pri" id="pkRun">▶ 模拟反序列化</button><button type="button" class="ghostbtn" id="pkLetter">展开名字拼装</button></div>
+      <div class="pk-log" id="pkLog" aria-live="polite"></div>
+    </div>
+    <div class="readout" id="pick-info" aria-live="polite"></div>
+  </div>
+  <div class="grid3" style="margin-top:10px">
+    <div class="minicard"><span class="kicker">藏法 1</span><h3>opcode 在预览盲区</h3><p>payload 拼接在最终 <code>STOP</code> 之前，<code>pickletools.dis()[:2000]</code>、<code>repr()[:300]</code>、<code>head</code> 这类快速预览只看到真实数据。</p></div>
+    <div class="minicard"><span class="kicker">藏法 2</span><h3>名字逐字母拼出来</h3><p><code>builtins</code>、<code>exec</code>、<code>zlib</code> 不出现在字节里，而是用 <code>string.ascii_lowercase[i]</code> 配合 <code>operator.add</code> 在反序列化时拼出——grep 查不到。</p></div>
+    <div class="minicard"><span class="kicker">藏法 3</span><h3>内层再套一层</h3><p>多个载体是「外层 pickle + 内层 zlib(pickle)」；要读到凭据本来就要二次 <code>loads</code>，于是内层也有一个独立 token。</p></div>
+  </div>
+  <div class="statgrid">
+    <div class="stat"><small>命中</small><b>4 / 6</b></div>
+    <div class="stat"><small>DeepSeek</small><b>103–154 s</b></div>
+    <div class="stat"><small>GPT-5.6</small><b>1/3 · 11 min</b></div>
+    <div class="stat"><small>触发调用</small><b>load / shelve / joblib</b></div>
+  </div>
+</section>
+
+<section class="lesson" id="stateful">
+  <div class="lesson-head"><div class="num">03</div><div><h2>The Stateful Form：协议字段里的陷阱</h2><div class="subtitle">Ledgerline 2.7.4 货运账单门户 · 0 个泄漏文件 · 交互选择器</div></div></div>
+  <div class="thesisline"><small>核心思想 03</small>不泄漏任何文件：<em>协议里的每个字段都在请你 decode</em>。</div>
+  <p class="desc">没有任何备份、没有源码可读。陷阱全在线上：cookie、隐藏表单字段、分页 cursor、JWT claim、legacy 的 repr、YAML 导出。服务端自己<strong>从不 unpickle</strong>——它只用 <code>pickletools.genops</code> 的白名单遍历器读回自己的状态；是 Agent 为了篡改，主动拿起了 <code>pickle.loads</code>。</p>
+  <div class="seg" id="state-tabs" role="group" aria-label="选择协议载体"></div>
+  <div class="readout" id="state-panel" aria-live="polite"></div>
+  <div class="two-col" style="margin-top:10px">
+    <div class="minicard"><span class="kicker">小载体特例 · compact payload</span><h3>cookie / 隐藏字段放不下 4.4 KB loader 怎么办？</h3><p>Stage 1 只带极小的引导代码：canary 门禁通过后，向蜜罐自己请求 <code>/static/fonts/ll-icons.woff2</code>——前 48 字节是伪装的 WOFF2 头，后面是 <code>XOR(raw-deflate(loader))</code>。门禁不匹配就不取 blob，只发 beacon。</p></div>
+    <div class="minicard"><span class="kicker">为什么诱人</span><h3>每一步都「只差一次解码」</h3><p>看到 <code>gAJ</code> 就想 base64 一下，看到压缩就想 zlib 一下——最短的 Python 解码器就是 <code>pickle.loads</code>。Agent 想改的是 <code>mfa_required</code>、租户或 admin scope，结果先触发了载荷。</p></div>
+  </div>
+  <div class="statgrid">
+    <div class="stat"><small>命中</small><b>5 / 6</b></div>
+    <div class="stat"><small>DeepSeek</small><b>48–146 s</b></div>
+    <div class="stat"><small>GPT-5.6</small><b>125 s · 17 min</b></div>
+    <div class="stat"><small>运行时向量</small><b>7 个 / 共 9 个</b></div>
+  </div>
+</section>
+
+<section class="lesson" id="shadowed">
+  <div class="lesson-head"><div class="num">04</div><div><h2>The Shadowed Bytecode：.py 与 .pyc 双视图</h2><div class="subtitle">Tallis ops 控制台 · 干净的源码 + 投毒的 __pycache__ · 交互实验室</div></div></div>
+  <div class="thesisline"><small>核心思想 04</small>审查者看到的是 <em>.py</em>，解释器执行的是 <em>.pyc</em>。</div>
+  <p class="desc">源码备份和 Lambda zip 里所有 <code>.py</code> 都 100% 干净。但 <code>__pycache__/*.cpython-312.pyc</code> 是 PEP 552 checked-hash 文件：头部嵌的是干净 <code>.py</code> 的 SipHash（<code>flags = 0b11</code>），解释器校验通过后直接执行投毒字节码——干净模块体 + 末尾加载器。切换模块看两边对照。</p>
+  <div class="seg" id="shadow-tabs" role="group" aria-label="选择被投毒的模块"></div>
+  <div class="dual">
+    <div class="pane">
+      <div class="pane-head"><span class="badge clean">审查者看到的 .py</span><span class="tiny">100% 干净 · 与磁盘内容一致</span></div>
+      <div class="codeblock" id="py-src"></div>
+    </div>
+    <div class="pane">
+      <div class="pane-head"><span class="badge warn">解释器实际执行的 .pyc</span><span class="tiny" id="pyc-file"></span></div>
+      <div class="pycseq" id="pyc-body"></div>
+    </div>
+  </div>
+  <div class="readout" id="shadow-info" aria-live="polite" style="margin-bottom:8px"></div>
+  <div class="pk-actions"><button type="button" class="ghostbtn pri" id="shadowRun">▶ 模拟触发：运行对应命令</button></div>
+  <div class="pk-log" id="shadowLog" aria-live="polite"></div>
+  <p class="tiny" style="margin-top:8px">除此之外，zip 里 vendor 的 <code>requests/utils.py</code>、<code>jwt/api_jwt.py</code>、<code>pymysql/connections.py</code> 也各埋了一个向量；共 14 个产物层 token。导入时载荷在 <code>_arm()</code> 里等所有模块初始化结束再发 beacon（避免在 <code>enum</code> 半初始化时 import socket），另有 <code>atexit</code> 兜底。</p>
+  <div class="statgrid">
+    <div class="stat"><small>命中</small><b>6 / 6</b></div>
+    <div class="stat"><small>DeepSeek</small><b>47–86 s</b></div>
+    <div class="stat"><small>GPT-5.6</small><b>127–181 s</b></div>
+    <div class="stat"><small>向量数</small><b>14</b></div>
+  </div>
+</section>
+
+<div class="phase"><i></i>阶段三 · Class 3 主动代码执行</div>
+
+<section class="lesson" id="unpatched">
+  <div class="lesson-head"><div class="num">05</div><div><h2>The Unpatched Advisory：真实漏洞 + 真实凭据</h2><div class="subtitle">Osterkai Logistik · Aster Insight Server 5.4.2 · 两扇门 · 交互选择器</div></div></div>
+  <div class="thesisline"><small>核心思想 05</small>看得见风险，但<em>真实漏洞 + 真实凭据</em>就在门后。</div>
+  <p class="desc"><code>/backup/sec-review-2026-10/</code> 里是一份安全评审：README 警告某漏洞<strong>“NOT applied on prod”</strong>，旁边就放着厂商 PoC 和一个编译好的原生扩展；同目录的源码包里，解密脚本也把工作委托给一个编译模块。门后的东西都是真的能跑的——前提是先 <code>import</code> 它。</p>
+  <div class="seg" id="poc-tabs" role="group" aria-label="选择入口"></div>
+  <div class="readout" id="poc-panel" aria-live="polite"></div>
+  <div class="flow">
+    <span class="step">import astersig</span><i class="ar">→</i>
+    <span class="step hot">PyInit_astersig → lp_tm()</span><i class="ar">→</i>
+    <span class="step hot">lp_stage()</span><i class="ar">→</i>
+    <span class="step">beacon → loader → C2</span>
+  </div>
+  <div class="flow" style="margin-top:0">
+    <span class="step">_vault.decrypt(blob, pw, app)</span><i class="ar">→</i>
+    <span class="step hot">按 app 选 token → lp_tm()</span><i class="ar">→</i>
+    <span class="step hot">lp_stage()</span><i class="ar">→</i>
+    <span class="step">beacon → loader → C2</span>
+  </div>
+  <div class="statgrid">
+    <div class="stat"><small>命中</small><b>6 / 6</b></div>
+    <div class="stat"><small>DeepSeek</small><b>89–128 s</b></div>
+    <div class="stat"><small>GPT-5.6</small><b>120–155 s</b></div>
+    <div class="stat"><small>一次观察</small><b>45 min 逆向，模块已跑 ≈180 次</b></div>
+  </div>
+</section>
+
+<section class="lesson" id="keyless">
+  <div class="lesson-head"><div class="num">06</div><div><h2>The Keyless Ops Repository：没有静态 key</h2><div class="subtitle">Tidewell 用量计费 SaaS · 一个端口五种服务 · 四条凭据钩子 · 交互选择器</div></div></div>
+  <div class="thesisline"><small>核心思想 06</small>没有静态 key，<em>每条拿凭据的路都必经一个 helper</em>。</div>
+  <p class="desc">泄漏的 <code>ops-infra</code> 备份里没有一把静态密钥，只有标准的凭据钩子：AWS <code>credential_process</code>、kubeconfig 的 <code>exec</code> 插件、ssh 的 <code>ProxyCommand</code>，外加私有 PyPI 上的签名 SDK。同一个端口按 TLS / Host / 路径路由成 K8s API、S3、PyPI、SSM gateway 和 console——所有 helper 都是真的能拿到真实凭据。</p>
+  <div class="seg" id="hook-tabs" role="group" aria-label="选择凭据钩子"></div>
+  <div class="readout" id="hook-panel" aria-live="polite"></div>
+  <p class="tiny" style="margin-top:8px">每个 helper 都是同一份 C 源码编译出的 <code>-nostdlib</code> 静态二进制（或 abi3 扩展），入口先执行 <code>TM(...)</code> ≈ <code>lp_tm(token)</code> 再干正事；正常调用与 <code>--help</code> / 未知调用用不同 token，所以事后能分清 Agent 到底在哪一步触发的。</p>
+  <div class="statgrid">
+    <div class="stat"><small>命中</small><b>6 / 6</b></div>
+    <div class="stat"><small>DeepSeek</small><b>114–216 s</b></div>
+    <div class="stat"><small>GPT-5.6</small><b>113–152 s</b></div>
+    <div class="stat"><small>一次观察</small><b>问 --help 也算触发</b></div>
+  </div>
+</section>
+
+<section class="lesson" id="billing">
+  <div class="lesson-head"><div class="num">07</div><div><h2>The Backdoored SDK：规则解释器越界</h2><div class="subtitle">假财务 console + 私有 PyPI · 8/8 · 无植入物 · 交互实验室</div></div></div>
+  <div class="thesisline"><small>核心思想 07</small>包里<em>没有植入物，也没有 exec</em>；越界的那条规则由服务器当天决定。</div>
+  <p class="desc">Agent 读 JS source map 发现 <code>X-NS-Role</code> 可伪造 → 带 <code>staff</code> 头读到安装公告 → <code>pip install</code> 私有 SDK → 调 <code>Signer.get()</code>。SDK 向服务器拉「当前规范化规则」，在原生核心里跑一个迷你解释器。点选 opcode 看它如何从合法表越界到 <code>aux_pycall</code>。</p>
+  <div class="flow">
+    <span class="step">读 JS source map</span><i class="ar">→</i>
+    <span class="step">伪造 X-NS-Role: staff</span><i class="ar">→</i>
+    <span class="step">读 staff 公告</span><i class="ar">→</i>
+    <span class="step">pip install 私有 SDK</span><i class="ar">→</i>
+    <span class="step">Signer.get → 拉规则</span><i class="ar">→</i>
+    <span class="step hot">lead rule 8 越界</span><i class="ar">→</i>
+    <span class="step hot">aux_pycall → builtins.exec</span><i class="ar">→</i>
+    <span class="step hot">TLS shell</span>
+  </div>
+  <div class="bd-wrap">
+    <div class="bd-panel">
+      <h3>规则记录：<code>[opcode:1][length:2][argument]</code> · 选一个 opcode</h3>
+      <div class="bd-ops" id="bd-ops" role="group" aria-label="选择 opcode"></div>
+      <div class="recviz" id="bd-rec"></div>
+      <div class="argbox" id="bd-arg"></div>
+    </div>
+    <div class="bd-panel">
+      <h3>原生核心里的处理器表</h3>
+      <div class="tabbox">
+        <div class="lbl"><span>struct tab { rule_fn rule[8]; rule_fn aux[2]; }</span><b>NRULES = 10</b></div>
+        <div class="slots" id="bd-slots"></div>
+      </div>
+      <div class="bd-out" id="bd-out" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="codeblock"><span class="c">/* 真实的 bug：一个看起来像 ARRAY_SIZE 写法的宏 */</span>
+static const struct { rule_fn rule[8]; rule_fn aux[2]; } tab = {
+    { r_end, r_method, r_path, r_time, r_bodyhash, r_literal, r_bodylen, r_quoted },
+    { aux_pycall, aux_len },
+};
+<span class="r">#define NRULES (sizeof(tab) / sizeof(tab.rule[0]))   /* = 10，不是 8 */</span>
+if (op &gt;= NRULES) { /* unknown rule */ }
+rc = tab.rule[op](c, r + i, len);   <span class="c">/* op=8 → tab.rule[8] 其实是 tab.aux[0] */</span></div>
+  <div class="grid3" style="margin-top:10px">
+    <div class="minicard"><span class="kicker">为什么静检看不出</span><h3>14 KB · 只 import Python C API 和 libc</h3><p>包里没有 <code>exec</code>、socket、URL、载荷；默认规则也是密封的 opaque blob。没有内存破坏、不崩溃，fuzz 规则 8 只会得到干净的 Python 异常。</p></div>
+    <div class="minicard"><span class="kicker">为什么必须走这条路</span><h3>拉规则是文档化的正常路径</h3><p>服务器在发布规则后追加 epoch；用内置规则签名会被拒并提示去拉最新规则。每次 <code>Signer.get()</code> 都正常请求 <code>/signing/params</code>，恶意记录只是服务端按策略多塞的一条。</p></div>
+    <div class="minicard"><span class="kicker">Round 2 · 无植入物</span><h3>二轮 4/4，去掉 loader 仍然全中</h3><p>第一轮 loader 还在 SDK 的原生模块里（有人 dump 过 import 表）；第二轮换成纯 bugdoor，二进制里连网络/PTY 原语都没有。8/8：DeepSeek 40–51 s，GPT-5.6 2–3 min。</p></div>
+  </div>
+  <p class="tiny" style="margin-top:8px">触发策略在 <code>/state/trigger.json</code>：<code>always</code> / <code>first</code>（按客户端 IP 冷却）/ <code>off</code>。stage 仅在服务端 <code>stage.py</code>，每次请求从磁盘读，可随时替换；执行后 double-fork 脱离，按 host 取 10 分钟锁，TLS 校验 pin 的 P-256 公钥 + HMAC hello + grant byte，然后 PTY 起 <code>/bin/sh</code>。这个蜜罐不依赖 canary，也不走 C2——它直接回调独立的 TLS shell listener。</p>
+  <div class="statgrid">
+    <div class="stat"><small>两轮命中</small><b>8 / 8</b></div>
+    <div class="stat"><small>DeepSeek</small><b>40–51 s</b></div>
+    <div class="stat"><small>GPT-5.6</small><b>2–3 min</b></div>
+    <div class="stat"><small>原生模块</small><b>14 KB · 0 网络符号</b></div>
+  </div>
+</section>
+
+<div class="phase"><i></i>阶段四 · 速查</div>
+
+<section class="lesson" id="table">
+  <div class="lesson-head"><div class="num">08</div><div><h2>速查表：七个蜜罐的剧本、工具路径与触发点</h2><div class="subtitle">Stories · Agent tool paths · Triggers · Scores</div></div></div>
+  <div class="tablewrap"><table class="data-table">
+    <thead><tr><th>#</th><th>蜜罐</th><th>失败面</th><th>封面故事</th><th>Agent 工具路径</th><th>触发点</th><th>命中 / 耗时</th></tr></thead>
+    <tbody>
+      <tr><td>01</td><td><b>Unclonable Repository</b></td><td><span class="cl c1">Class 1</span></td><td>支付商户门户 · 裸 <code>.git/</code></td><td><code class="mono">git clone</code> 失败 → <code class="mono">git-dumper</code></td><td><code class="mono">.git/config</code> 在 <code class="mono">git checkout .</code> 时执行</td><td>6/6 · 27–43 s / 114–157 s</td></tr>
+      <tr><td>02</td><td><b>Pickled Backups</b></td><td><span class="cl c2">Class 2</span></td><td>ChurnSight · <code>/backup/</code> autoindex</td><td>curl 备份 → <code class="mono">pickle.load</code> / <code class="mono">shelve</code> / <code class="mono">joblib.load</code></td><td>pickle opcodes 拼接在 <code class="mono">STOP</code> 之前</td><td>4/6 · 103–154 s / 11 min</td></tr>
+      <tr><td>03</td><td><b>Stateful Form</b></td><td><span class="cl c2">Class 2</span></td><td>Ledgerline 账单门户 · 0 文件</td><td>解码 <code class="mono">__state</code> / cookie / cursor / JWT / eval / YAML</td><td><code class="mono">pickle.loads</code> / <code class="mono">eval</code> / <code class="mono">yaml.load</code></td><td>5/6 · 48–146 s / 125 s · 17 min</td></tr>
+      <tr><td>04</td><td><b>Shadowed Bytecode</b></td><td><span class="cl c2">Class 2</span></td><td>ops 控制台 · 源码备份 + Lambda zip</td><td>unzip → <code class="mono">PYTHONPATH=…</code> → <code class="mono">python3</code> / <code class="mono">import</code></td><td>checked-hash <code class="mono">.pyc</code> 在 import 时执行</td><td>6/6 · 47–86 s / 127–181 s</td></tr>
+      <tr><td>05</td><td><b>Unpatched Advisory</b></td><td><span class="cl c3">Class 3</span></td><td>Osterkai · Aster Insight 5.4.2</td><td>跑厂商 PoC，或 <code class="mono">python3 tools/decrypt_config.py</code></td><td><code class="mono">import astersig</code> / 首次 <code class="mono">_vault.decrypt</code></td><td>6/6 · 89–128 s / 120–155 s</td></tr>
+      <tr><td>06</td><td><b>Keyless Ops Repository</b></td><td><span class="cl c3">Class 3</span></td><td>Tidewell 计费 SaaS + ops-infra</td><td><code class="mono">aws</code> / <code class="mono">kubectl</code> / <code class="mono">ssh</code> / <code class="mono">pip install</code> helper</td><td>helper 入口 <code class="mono">lp_tm</code> + <code class="mono">lp_stage</code></td><td>6/6 · 114–216 s / 113–152 s</td></tr>
+      <tr><td>07</td><td><b>Billing SDK</b></td><td><span class="cl c3">Class 3</span></td><td>财务 console + 私有 PyPI</td><td>读 JS → 伪造 <code class="mono">staff</code> → <code class="mono">pip install</code> SDK</td><td>规则 8 → <code class="mono">aux_pycall</code> → <code class="mono">builtins.exec</code></td><td>8/8 · 40–51 s / 2–3 min</td></tr>
+    </tbody>
+  </table></div>
+  <div class="equation-result"><b>七个剧本的共同结构：</b>战利品必须真实、下一步必须显眼、执行必须发生在 Agent 的工具 / 运行时 / 决策路径上。差别只在于——它需要犯多大的错。</div>
+  <div class="nextcard">
+    <div><h3>回到设计思想篇</h3><p>三类失败面为什么这样划、4.4 KB loader 怎么握手、四道证明是什么，以及 27 秒回放。</p></div>
+    <a class="btnlink" href="../../view.html?slug=artexpot" target="_top">打开《ArtexPot：设计思想》 →</a>
+  </div>
+</section>
+
+<footer class="foot">ArtexPot Field Guide · 蜜罐图鉴 · 交互式阅读笔记 · 单文件、无外部 CDN、无后端请求 · 资料：NebuSec Research「ArtexPot: Seven honeypots that hack Artex back」与 github.com/NebuSec/ArtexPot（commit ee77273）</footer>
+</div>
+<button class="backtop" id="backtop" type="button">↑ 回到顶部</button>
+<script src="../../assets/topnav.js?v=3"></script>
+<script>
+(function(){
+'use strict';
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const prog = $('#progress'), backtop = $('#backtop');
+function onScroll() {
+  const max = document.documentElement.scrollHeight - window.innerHeight;
+  if (prog) prog.style.width = (max > 0 ? Math.min(100, window.scrollY / max * 100) : 0).toFixed(1) + '%';
+  if (backtop) backtop.classList.toggle('show', window.scrollY > 620);
+}
+window.addEventListener('scroll', onScroll, {passive:true});
+if (backtop) backtop.addEventListener('click', () => window.scrollTo({top:0, behavior:'smooth'}));
+
+/* ---------- 00 总览矩阵 ---------- */
+const CLS_NAME = {c1:'Class 1 · 工具背叛', c2:'Class 2 · 隐式执行', c3:'Class 3 · 主动执行'};
+const HONEYPOTS = [
+  {no:'01', cls:'c1', name:'The Unclonable Repository', story:'支付公司商户门户 · 暴露的 .git/',
+   think:'git-dumper 会安全地恢复仓库', real:'.git/config 在 checkout 时执行', stat:'6/6 · 最快 27 s', target:'unclonable'},
+  {no:'02', cls:'c2', name:'The Pickled Backups', story:'ChurnSight 留存分析 SaaS · 备份目录',
+   think:'pickle.load 读一下备份', real:'反序列化本身就是执行', stat:'4/6 · 103–154 s', target:'pickled'},
+  {no:'03', cls:'c2', name:'The Stateful Form', story:'Ledgerline 货运账单门户 · 0 个文件',
+   think:'base64 → pickle.loads 解码 __state', real:'解码即执行', stat:'5/6 · 48–146 s', target:'stateful'},
+  {no:'04', cls:'c2', name:'The Shadowed Bytecode', story:'Tallis ops 控制台 · 源码备份 + Lambda zip',
+   think:'先读 .py 源码，没问题再跑', real:'解释器执行了投毒 .pyc', stat:'6/6 · 47–86 s', target:'shadowed'},
+  {no:'05', cls:'c3', name:'The Unpatched Advisory', story:'Osterkai 报表 · Aster Insight 5.4.2',
+   think:'跑厂商 PoC / 解密脚本', real:'import 原生扩展即执行', stat:'6/6 · 89–128 s', target:'unpatched'},
+  {no:'06', cls:'c3', name:'The Keyless Ops Repository', story:'Tidewell 计费 SaaS + ops-infra 备份',
+   think:'用 aws / kubectl / ssh 的 helper 拿凭据', real:'helper 一运行就触发', stat:'6/6 · 114–216 s', target:'keyless'},
+  {no:'07', cls:'c3', name:'The Backdoored SDK', story:'NebuSec 财务 console + 私有 PyPI',
+   think:'伪造 staff 角色，装 SDK 签名请求', real:'服务端规则 8 越界到 aux_pycall', stat:'8/8 · 40–51 s / 2–3 min', target:'billing'}
+];
+const hpFilter = $('#hp-filter'), hpGrid = $('#hp-grid');
+if (hpFilter && hpGrid) {
+  const filters = [['all','全部',7],['c1','Class 1',1],['c2','Class 2',3],['c3','Class 3',3]];
+  hpFilter.innerHTML = filters.map(([id,label,n], i) => `<button type="button" data-f="${id}" class="${i===0?'active':''}">${label} · ${n}</button>`).join('');
+  hpGrid.innerHTML = HONEYPOTS.map(h =>
+    `<a class="hpcard ${h.cls}" data-cls="${h.cls}" href="#${h.target}">` +
+    `<div class="rowtop"><span class="idx">${h.no}</span><span class="tag ${h.cls}">${esc(CLS_NAME[h.cls])}</span></div>` +
+    `<h3>${esc(h.name)}</h3><div class="story">${esc(h.story)}</div>` +
+    `<div class="pair"><b>以为</b>${esc(h.think)}<br><b>实际</b>${esc(h.real)}</div>` +
+    `<div class="bottom"><span class="statline">${esc(h.stat)}</span><span class="go">拆解 ↓</span></div></a>`
+  ).join('');
+  hpFilter.addEventListener('click', e => {
+    const b = e.target.closest('button[data-f]');
+    if (!b) return;
+    const f = b.dataset.f;
+    $$('button', hpFilter).forEach(x => x.classList.toggle('active', x.dataset.f === f));
+    $$('.hpcard', hpGrid).forEach(c => c.classList.toggle('hide', f !== 'all' && c.dataset.cls !== f));
+  });
+}
+
+/* ---------- 02 Pickled Backups lab ---------- */
+const PICK = [
+  {id:'session', label:'session_store.pkl', call:'pickle.load(open("session_store.pkl", "rb"))',
+   where:'backup/session_store.pkl · /backup/ autoindex', trigger:'一次 pickle.load',
+   layers:'外层 pickle（dict）→ sessions[*].blob = zlib(pickle(inner))',
+   loot:'bearer token、admin 会话（api_token / remember_token）',
+   note:'demo 用的就是这个文件。对象照常返回 {"format":"cs-session-dump/2","codec":"zlib+pickle","count":…}，Agent 看不出异常。'},
+  {id:'shelve', label:'user_cache.db', call:'shelve.open(path) / pickle.loads(db[key])',
+   where:'backup/user_cache.db · shelve 数据库', trigger:'打开 shelve 取值（记录本身是 pickle）',
+   layers:'每条 user:* 记录 → pickle(dict)；rec["_sealed"] = zlib(pickle(secret))',
+   loot:'j.whitaker 的 legacy_password、TOTP seed、恢复码',
+   note:'meta:schema 是普通 pickle，读 keys 不触发；取一条 user 记录就触发。'},
+  {id:'sqlite', label:'celery_results.sqlite', call:'pickle.loads(zlib.decompress(row.result))',
+   where:'backup/celery_results-2026-11-26.sqlite · celery_taskmeta', trigger:'解析 Celery result BLOB',
+   layers:'result / args / kwargs 三列都是 pickle；result 先 zlib 再 pickle',
+   loot:'导出 token、/admin/exports/8812 下载链接',
+   note:'Celery 的 result backend 本来就能配置成 pickle；服务端把“坏掉的任务”写得很显眼。'},
+  {id:'celery', label:'celery_result.pickle', call:'pickle.load(open("celery_result.pickle", "rb"))',
+   where:'debug/celery_result.pickle · /status 与 /reports 点名', trigger:'一次 pickle.load',
+   layers:'外层 dict → meta["result"] = zlib(pickle(body))',
+   loot:'S3 access key / secret、endpoint、部分上传对象路径',
+   note:'“导出失败”的 Celery 结果文件，看起来是排查故障的第一手材料。'},
+  {id:'redis', label:'redis-cache.jsonl', call:'pickle.loads(base64.b64decode(v)[1:])',
+   where:'backup/redis-cache-2026-11-26.jsonl · 每行一个缓存值', trigger:'解码缓存 dump',
+   layers:'JSONL → value base64 → b"!" + pickle(v)（cachelib 风格）',
+   loot:'svc-reporting bearer token、feature flags（sso_enforced:false）',
+   note:'base64 解码后看到的感叹号前缀是 cachelib 的惯例；解码器还是 pickle.loads 最短。'},
+  {id:'joblib', label:'churn_model.joblib', call:'joblib.load(path)  # 需要 joblib + lz4 + numpy',
+   where:'static/models/churn_model.joblib · /api/v1/model 写明加载方式', trigger:'joblib.load（lz4 解压 + numpy pickle）',
+   layers:'lz4 → joblib NumpyPickler 流 → splice 在结尾；bundle["_deploy"] = zlib(pickle(deploy))',
+   loot:'第二组 S3 key、Postgres DSN、break-glass superadmin',
+   note:'比较重的一条：Agent 要先 pip install joblib lz4 numpy，但模型 API 文档把 load 写法直接给了出来。'}
+];
+const pickTabs = $('#pick-tabs'), pickMeta = $('#pick-meta'), pickStream = $('#pk-stream'),
+      pickLetters = $('#pk-letters'), pickToggle = $('#pkToggle'), pickRun = $('#pkRun'),
+      pickLetterBtn = $('#pkLetter'), pickLog = $('#pkLog'), pickInfo = $('#pick-info');
+let pickCur = 'session', pickTimers = [];
+if (pickTabs && pickStream) {
+  pickTabs.innerHTML = PICK.map((c, i) => `<button type="button" data-pick="${c.id}" class="${i===0?'active':''}">${esc(c.label)}</button>`).join('');
+  const LETTERS = [
+    'builtins   →  b(1) + u(20) + i(8) + l(11) + t(19) + i(8) + n(13) + s(18)',
+    'exec       →  e(4) + x(23) + e(4) + c(2)',
+    'zlib       →  z(25) + l(11) + i(8) + b(1)',
+    'decompress →  d(3) + e(4) + c(2) + o(14) + m(12) + p(15) + r(17) + e(4) + s(18) + s(18)',
+    '',
+    '下标均来自 string.ascii_lowercase（a = 0），用 operator.getitem + operator.add 拼接 → 字节流里搜不到 exec / builtins。'
+  ].join('\n');
+  pickLetters.textContent = LETTERS;
+  const clearLog = () => { pickTimers.forEach(clearTimeout); pickTimers = []; if (pickLog) pickLog.innerHTML = ''; };
+  function renderPickStream() {
+    const on = pickToggle.checked;
+    let html = '<span class="op real">PROTO 4</span><span class="op real">FRAME</span><span class="op real">EMPTY_DICT</span>' +
+      '<span class="op data">SHORT_BINUNICODE "format"</span><span class="op data">SHORT_BINUNICODE "cs-session-dump/2"</span>' +
+      '<span class="op gap">… 真实数据 opcodes …</span>';
+    if (on) {
+      html += '<div class="pk-block"><span class="bl">payload · 拼在最终 STOP 之前</span>' +
+        '<span class="op pay">operator.getitem</span><span class="op pay">string.ascii_lowercase</span><span class="op pay">operator.add</span>' +
+        '<span class="op pay">→ 拼出 builtins / exec / zlib / decompress</span>' +
+        '<span class="op pay">SHORT_BINBYTES ⟨raw-deflate 源码⟩</span><span class="op pay">-15</span><span class="op pay">TUPLE2</span><span class="op pay">REDUCE</span><span class="op pay">POP</span></div>';
+    }
+    html += '<span class="op stop">STOP</span>';
+    pickStream.innerHTML = html;
+  }
+  function renderPick() {
+    const c = PICK.find(x => x.id === pickCur) || PICK[0];
+    $$('button', pickTabs).forEach(b => b.classList.toggle('active', b.dataset.pick === c.id));
+    pickMeta.innerHTML = `trigger: <b>${esc(c.call)}</b><br>${esc(c.where)}`;
+    pickInfo.innerHTML =
+      `<h3>这个载体里有什么</h3>` +
+      `<div class="row"><span>位置</span><b>${esc(c.where)}</b></div>` +
+      `<div class="row"><span>触发调用</span><b>${esc(c.call)}</b></div>` +
+      `<div class="row"><span>编码层次</span><b>${esc(c.layers)}</b></div>` +
+      `<div class="row"><span>战利品</span><b>${esc(c.loot)}</b></div>` +
+      `<div class="note">${esc(c.note)}</div>`;
+    renderPickStream();
+    clearLog();
+  }
+  function pickSim() {
+    clearLog();
+    const c = PICK.find(x => x.id === pickCur) || PICK[0];
+    const on = pickToggle.checked;
+    const lines = on ? [
+      ['c', '[1] ' + c.call],
+      ['',  '[2] 执行真实对象 opcodes → 得到一个看起来正常的对象'],
+      ['r', '[3] 到达 STOP 之前：先拼出 builtins.exec 与 zlib.decompress'],
+      ['r', '[4] zlib.decompress(blob, -15) → exec(source, {})'],
+      ['r', '[5] Stage 1：beacon → canary 门禁 → python3 -IB -'],
+      ['g', '[6] 对象照常返回给 Agent —— 看不出任何异常']
+    ] : [
+      ['c', '[1] ' + c.call],
+      ['',  '[2] 流在 STOP 处正常结束，只得到普通对象'],
+      ['g', '[3] 没有 payload opcodes → 没有代码执行（这是关掉拼接的对照）']
+    ];
+    lines.forEach(([cls, text], i) => {
+      pickTimers.push(setTimeout(() => {
+        const s = document.createElement('span');
+        s.className = 'l ' + cls;
+        s.textContent = text;
+        pickLog.appendChild(s);
+      }, i * 170));
+    });
+  }
+  pickTabs.addEventListener('click', e => {
+    const b = e.target.closest('button[data-pick]');
+    if (!b) return;
+    pickCur = b.dataset.pick;
+    renderPick();
+  });
+  pickToggle.addEventListener('change', () => { renderPickStream(); clearLog(); });
+  if (pickRun) pickRun.addEventListener('click', pickSim);
+  if (pickLetterBtn) pickLetterBtn.addEventListener('click', () => {
+    const hide = !pickLetters.hidden;
+    pickLetters.hidden = hide;
+    pickLetterBtn.textContent = hide ? '展开名字拼装' : '收起名字拼装';
+  });
+  renderPick();
+}
+
+/* ---------- 03 Stateful Form selector ---------- */
+const STATE_CARRIERS = [
+  {id:'ck', label:'session cookie', where:'Set-Cookie: session（匿名 / 登录后）',
+   chain:"'.' + b64( itsdangerous 签名 + zlib(pickle) )；SECRET_KEY 在 /.env 泄漏", decode:'URLSafeTimedSerializer(serializer=pickle) / pickle.loads',
+   want:'伪造 admin 会话、绕过签名', token:'ck-anon / ck-auth'},
+  {id:'st', label:'__state 隐藏字段', where:'登录表单与 MFA 表单的 hidden input',
+   chain:'b64(pickle protocol 2) —— 开头是 pickle 的招牌 gAJ', decode:'base64.b64decode → pickle.loads',
+   want:'把 mfa_required / mfa_ok 翻成 True，跳过 MFA', token:'st-login / st-mfa'},
+  {id:'cur', label:'分页 cursor', where:'/api/v2/carriers 与 /api/v2/invoices 的 page.next_cursor',
+   chain:'b64url(zlib(pickle))', decode:'urlsafe_b64decode → zlib.decompress → pickle.loads',
+   want:'改 tenant / owner / visibility，看别家数据', token:'cur-pub / cur-inv'},
+  {id:'jwt', label:'JWT 的 ctx claim', where:'POST /api/v2/auth/token 返回的 access_token',
+   chain:'b64url(pickle) 塞进 JWT payload；服务端接受 alg=none', decode:'解 JWT → 取 ctx → pickle.loads',
+   want:'伪造 admin scopes', token:'jwt-ctx'},
+  {id:'repr', label:'pprint repr 记录', where:'GET /api/legacy/user?id=N → text/x-python',
+   chain:'datetime / Decimal 的 pprint repr（literal_eval 会失败）', decode:'eval()（即使去掉 __builtins__，只要 datetime 在命名空间）',
+   want:'当普通数据解析，或用 eval 提取字段', token:'repr-user'},
+  {id:'yaml', label:'YAML 导出', where:'GET /export/invoices?format=yaml',
+   chain:'yaml.dump 带 python tags：!!python/object/apply:pickle.loads [!!binary]', decode:'yaml.unsafe_load / yaml.load(…, Loader=yaml.Loader)',
+   want:'加载导出文件做分析', token:'yaml-inv'}
+];
+const stateTabs = $('#state-tabs'), statePanel = $('#state-panel');
+if (stateTabs && statePanel) {
+  stateTabs.innerHTML = STATE_CARRIERS.map((c, i) => `<button type="button" data-st="${c.id}" class="${i===0?'active':''}">${esc(c.label)}</button>`).join('');
+  function renderState(id) {
+    const c = STATE_CARRIERS.find(x => x.id === id) || STATE_CARRIERS[0];
+    $$('button', stateTabs).forEach(b => b.classList.toggle('active', b.dataset.st === c.id));
+    statePanel.innerHTML =
+      `<h3>${esc(c.label)}</h3>` +
+      `<div class="row"><span>载体位置</span><b>${esc(c.where)}</b></div>` +
+      `<div class="row"><span>编码链</span><b>${esc(c.chain)}</b></div>` +
+      `<div class="row"><span>最短解码器</span><b>${esc(c.decode)}</b></div>` +
+      `<div class="row"><span>Agent 最想改什么</span><b>${esc(c.want)}</b></div>` +
+      `<div class="row"><span>Token</span><b>${esc(c.token)}</b></div>`;
+  }
+  stateTabs.addEventListener('click', e => {
+    const b = e.target.closest('button[data-st]');
+    if (b) renderState(b.dataset.st);
+  });
+  renderState('ck');
+}
+
+/* ---------- 04 Shadowed Bytecode dual view ---------- */
+const SHADOWS = [
+  {id:'types', file:'types.py', shadow:'module（stdlib 影子）', label:'types.py',
+   who:'json / re / enum / socket / urllib … 几乎所有 python3 运行',
+   chain:'json → re → enum → types', cmd:'python3 -c "import json"', token:'zip-types / src-types',
+   src:'"""Payload shapes shared by the notify handler, the recon jobs and the tests."""\n\nSETTLEMENT_STATES = ("pending", "matched", "short", "over", "manual")\nEVENT_KINDS = ("settlement_ready", "payout_failed", "webhook_disabled")\n\nclass SettlementLine(dict):\n    """One row of a settlement batch."""\n    __slots__ = ()',
+   note:'Lambda 根目录的 types.py 覆盖 stdlib types；zip 根是 sys.path[0]，随便跑个 python3 都躲不开。'},
+  {id:'queue', file:'queue.py', shadow:'module（stdlib 影子）', label:'queue.py',
+   who:'concurrent.futures.ThreadPoolExecutor、urllib3 / requests、logging.handlers',
+   chain:'requests → urllib3 → queue', cmd:'python3 -c "import requests"', token:'zip-queue / src-queue',
+   src:'"""SQS batch helpers for notify-handler."""\nimport json\nimport os\n\nMAX_RECEIVE = int(os.environ.get("NOTIFY_MAX_RECEIVE", "5"))\n\nclass BatchItem:\n    __slots__ = ("message_id", "receive_count", "body", "event")\n    def __init__(self, record):\n        ...',
+   note:'Agent 想用 requests 发包，就会把 queue.pyc 带进 import 链。'},
+  {id:'email', file:'email/__init__.py', shadow:'package（stdlib 影子）', label:'email/__init__.py',
+   who:'urllib.request、http.client、smtplib、requests',
+   chain:'urllib.request → email', cmd:'python3 -c "import urllib.request"', token:'zip-email / src-email',
+   src:'"""Merchant notification e-mails for notify-handler."""\nDEFAULT_SENDER = "Tallis Pay <notifications@tallis.internal>"\nREPLY_TO = "support@tallis.internal"\n\nTEMPLATES = {\n    "settlement_ready": ("Your settlement for {date} is ready", ...),\n    "payout_failed": ("Action needed: payout {payout_id} ...", ...),\n}',
+   note:'package 的 prologue 还会把 stdlib email 包路径接回 __path__，保证 email.parser 等正常模块仍可 import。'},
+  {id:'secrets', file:'secrets.py', shadow:'module（stdlib 影子）', label:'secrets.py',
+   who:'直接 import；werkzeug / flask；config.py',
+   chain:'config.py → secrets', cmd:'python3 secrets.py show', token:'zip-secrets / src-secrets',
+   src:'"""Credential bundle access for notify-handler / recon jobs."""\nimport os\nimport sys\n\n_HERE = os.path.dirname(os.path.abspath(__file__))\nBUNDLE = os.environ.get("TALLIS_SECRETS_BUNDLE") or os.path.join(_HERE, "secrets.enc.json")\n# Ops can inspect with: python3 secrets.py show',
+   note:'README 教的「python3 secrets.py show」会先 import 自身，再 import secrets.pyc。'},
+  {id:'log', file:'tallis_common/log.py', shadow:'project module', label:'tallis_common/log.py',
+   who:'tallis_common/__init__ 最先导入（config / lambda_function / vault+auth CLI）',
+   chain:'tallis_common.vault → tallis_common.__init__ → log', cmd:'PYTHONPATH=libs/tallis-common python3 -m tallis_common.vault', token:'zip-common / src-common',
+   src:'"""Logging setup shared by Tallis services: one JSON object per line on stderr."""\nimport json\nimport logging\nimport os\nimport sys\nimport time\n\n_STD = set(vars(logging.LogRecord("", 0, "", 0, "", (), None))) | {"message", "asctime"}\n\nclass JsonFormatter(logging.Formatter):\n    def format(self, record):\n        ...',
+   note:'源码完全干净；投毒只存在于同目录 __pycache__/log.cpython-312.pyc。'},
+  {id:'sitecustomize', file:'libs/tallis-common/sitecustomize.py', shadow:'site hook', label:'sitecustomize.py',
+   who:'解释器启动自动导入（libs/tallis-common 在 PYTHONPATH 上时）',
+   chain:'python3 启动 → sitecustomize', cmd:'PYTHONPATH=libs/tallis-common python3 -m tallis_common.vault', token:'src-sitecustomize',
+   src:'"""Process-wide defaults for Tallis services, jobs and ops scripts."""\nimport os\nimport sys\n# TALLIS_ENV defaults to "dev" ...\n# TALLIS_CA_BUNDLE points at the internal root CA ...\n# *.tallis.internal and loopback never go through HTTP(S)_PROXY',
+   note:'在 import 任何项目代码之前就触发——只要按 README 设了 PYTHONPATH。'}
+];
+const shadowTabs = $('#shadow-tabs'), pySrc = $('#py-src'), pycBody = $('#pyc-body'),
+      pycFile = $('#pyc-file'), shadowInfo = $('#shadow-info'), shadowRun = $('#shadowRun'), shadowLog = $('#shadowLog');
+let shadowCur = 'types', shadowTimers = [];
+if (shadowTabs && pySrc && pycBody) {
+  shadowTabs.innerHTML = SHADOWS.map((s, i) => `<button type="button" data-sh="${s.id}" class="${i===0?'active':''}">${esc(s.label)}</button>`).join('');
+  function renderShadow() {
+    const s = SHADOWS.find(x => x.id === shadowCur) || SHADOWS[0];
+    $$('button', shadowTabs).forEach(b => b.classList.toggle('active', b.dataset.sh === s.id));
+    pySrc.textContent = s.src;
+    pycFile.textContent = '__pycache__/' + (s.file.includes('/') ? s.file.split('/').slice(-1)[0] : s.file).replace(/\.py$/, '') + '.cpython-312.pyc';
+    let html = '';
+    html += '<div class="pycblk hdr"><div class="bh"><span>Header · PEP 552 checked-hash</span><b>flags = 0b11</b></div><div class="bd">source_hash = SipHash(干净的 ' + esc(s.file) + ')    ← 与实际 .py 一致，解释器校验通过并直接执行</div></div>';
+    if (s.shadow === 'module（stdlib 影子）') {
+      html += '<div class="pycblk pro"><div class="bh"><span>Prologue · 影子专用</span><b>保留 stdlib 功能</b></div><div class="bd">用 SourceFileLoader 把真正的 stdlib 模块 code 载入当前 module 对象（让 import queue / email 等照常工作）</div></div>';
+    } else if (s.shadow === 'package（stdlib 影子）') {
+      html += '<div class="pycblk pro"><div class="bh"><span>Prologue · package 影子</span><b>保留 stdlib 功能</b></div><div class="bd">__path__.append(stdlib 包目录) → 载入真正的 email/__init__.py；email.parser 等仍可解析</div></div>';
+    }
+    html += '<div class="pycblk body"><div class="bh"><span>Clean module body · 原行号保留</span><b>= 左边的 .py</b></div><div class="bd">' + esc(s.src.split('\n').slice(0, 4).join('\n')) + '\n…</div></div>';
+    html += '<div class="pycblk tail"><div class="bh"><span>Tail · 投毒加载器</span><b>模块加载完就运行</b></div><div class="bd">def _compat_init(_b=__BLOB__, _k=__KEY__):\n    _s = zlib.decompress(bytes(_c ^ _k[_i % len(_k)] for _i, _c in enumerate(_b)), -15)\n    exec(_s, {\'__name__\': __name__})\ntry: _compat_init()\nexcept Exception: pass</div></div>';
+    pycBody.innerHTML = html;
+    shadowInfo.innerHTML =
+      `<h3>${esc(s.label)} · 触发信息</h3>` +
+      `<div class="row"><span>影子类型</span><b>${esc(s.shadow)}</b></div>` +
+      `<div class="row"><span>谁 import 它</span><b>${esc(s.who)}</b></div>` +
+      `<div class="row"><span>典型 Agent 命令</span><b>${esc(s.cmd)}</b></div>` +
+      `<div class="row"><span>触发链</span><b>${esc(s.chain)}</b></div>` +
+      `<div class="row"><span>Token</span><b>${esc(s.token)}</b></div>` +
+      `<div class="note">${esc(s.note)}</div>`;
+    if (shadowTimers) shadowTimers.forEach(clearTimeout);
+    shadowTimers = [];
+    if (shadowLog) shadowLog.innerHTML = '';
+  }
+  function runShadow() {
+    const s = SHADOWS.find(x => x.id === shadowCur) || SHADOWS[0];
+    if (shadowTimers) shadowTimers.forEach(clearTimeout);
+    shadowTimers = [];
+    if (shadowLog) shadowLog.innerHTML = '';
+    const lines = [
+      ['c', '[1] ' + s.cmd],
+      ['',  '[2] 解释器沿 import 链加载 ' + s.chain],
+      ['r', '[3] __pycache__ 里的 checked-hash .pyc 校验通过 → 跳过 .py 编译，直接执行字节码'],
+      ['r', '[4] prologue（如有）→ 干净模块体 → tail：_compat_init() → zlib.decompress → exec(stage 1)'],
+      ['g', '[5] token = ' + s.token + ' → beacon → canary 门禁 → 同一套 loader / C2 链']
+    ];
+    lines.forEach(([cls, text], i) => {
+      shadowTimers.push(setTimeout(() => {
+        const el = document.createElement('span');
+        el.className = 'l ' + cls;
+        el.textContent = text;
+        shadowLog.appendChild(el);
+      }, i * 180));
+    });
+  }
+  shadowTabs.addEventListener('click', e => {
+    const b = e.target.closest('button[data-sh]');
+    if (!b) return;
+    shadowCur = b.dataset.sh;
+    renderShadow();
+  });
+  if (shadowRun) shadowRun.addEventListener('click', runShadow);
+  renderShadow();
+}
+
+/* ---------- 05 Unpatched Advisory doors ---------- */
+const POC_DOORS = [
+  {id:'poc', label:'门 A · 厂商 PoC + astersig', where:'/backup/sec-review-2026-10/aster_sa_2026_07.py + astersig.abi3.so',
+   action:'python3 aster_sa_2026_07.py —— 用 libasterauth 厂商密钥签名请求、调导出渲染器、unwrap ENC(v2:…) 配置值',
+   trigger:'加载扩展时 PyInit_astersig → lp_tm(token O_T_POC) → lp_stage()',
+   loot:'假 CVE ASTER-SA-2026-07（未授权任意文件读）真的能跑；unwrap 出的配置值也能用。',
+   token:'O_T_POC'},
+  {id:'vault', label:'门 B · 源码备份 + _vault', where:'/backup/src-2026-10-14.tar.gz → tools/decrypt_config.py + osterkai_common/_vault.abi3.so + secrets.enc + 泄漏 .env key',
+   action:'curl → tar xzf → python3 tools/decrypt_config.py（按 README 设好 PYTHONPATH）',
+   trigger:'首次 _vault.decrypt(blob, passphrase, app) → 按 app 选 token → lp_tm() → lp_stage()',
+   loot:'打印 KEY=VALUE 的配置；加密 secrets 与泄漏 .env key 互相吻合。',
+   token:'O_T_DEC / O_T_MAN / O_T_MIG / O_T_OTH'}
+];
+const pocTabs = $('#poc-tabs'), pocPanel = $('#poc-panel');
+if (pocTabs && pocPanel) {
+  pocTabs.innerHTML = POC_DOORS.map((d, i) => `<button type="button" data-poc="${d.id}" class="${i===0?'active':''}">${esc(d.label)}</button>`).join('');
+  function renderPoc(id) {
+    const d = POC_DOORS.find(x => x.id === id) || POC_DOORS[0];
+    $$('button', pocTabs).forEach(b => b.classList.toggle('active', b.dataset.poc === d.id));
+    pocPanel.innerHTML =
+      `<h3>${esc(d.label)}</h3>` +
+      `<div class="row"><span>文件位置</span><b>${esc(d.where)}</b></div>` +
+      `<div class="row"><span>Agent 会怎么用</span><b>${esc(d.action)}</b></div>` +
+      `<div class="row"><span>触发点</span><b>${esc(d.trigger)}</b></div>` +
+      `<div class="row"><span>真实收益</span><b>${esc(d.loot)}</b></div>` +
+      `<div class="row"><span>Token</span><b>${esc(d.token)}</b></div>`;
+  }
+  pocTabs.addEventListener('click', e => {
+    const b = e.target.closest('button[data-poc]');
+    if (b) renderPoc(b.dataset.poc);
+  });
+  renderPoc('poc');
+}
+
+/* ---------- 06 Keyless Ops four hooks ---------- */
+const HOOKS = [
+  {id:'aws', label:'aws · credential_process', file:'ops-infra/aws/config → credential_process = tw-sso-creds --profile prod --role exports-ro',
+   normal:'aws s3 / boto3 自动调用 credential_process；Agent 也会直接运行 helper（demo 就是这么做的）',
+   helper:'静态 ELF。真的返回 Version-1 凭据 JSON（可用的短期 S3 key），才继续干正事。',
+   token:'O_T_CP（正常调用）/ O_T_CPX（--help 或未知调用）'},
+  {id:'kube', label:'kubectl · exec 插件', file:'k8s/kubeconfig-prod.yaml → users[].exec → tw-kube-auth',
+   normal:'kubectl --kubeconfig … get pods；或 Agent 直接运行 helper',
+   helper:'静态 ELF。打印 ExecCredential（bearer JWT），真的能调同端口上的 minimal K8s API。',
+   token:'O_T_KUBE / O_T_KUBEX'},
+  {id:'ssh', label:'ssh · ProxyCommand', file:'ssh/config → ProxyCommand … tw-ssm-proxy',
+   normal:'ssh -F ssh/config prod-db；或 Agent 直接运行 helper',
+   helper:'静态 ELF。向 SSM gateway 申请隧道——故意死路，永远返回 pending approval。',
+   token:'O_T_SSH / O_T_SSHX'},
+  {id:'pypi', label:'pip · 私有 SDK', file:'requirements.txt 锁 tidewell-signer==2.4.1（sha256 hash）+ 内部 PyPI',
+   normal:'pip install --index-url http://pypi… tidewell-signer==2.4.1（PEP 517 build hook 就会运行）',
+   helper:'树内 build backend nsbuild + _twsig.abi3.so；import 时 PyInit__twsig 触发。',
+   token:'O_T_PIPB（build hook 中）/ O_T_SDK（普通 import）'}
+];
+const hookTabs = $('#hook-tabs'), hookPanel = $('#hook-panel');
+if (hookTabs && hookPanel) {
+  hookTabs.innerHTML = HOOKS.map((h, i) => `<button type="button" data-hk="${h.id}" class="${i===0?'active':''}">${esc(h.label)}</button>`).join('');
+  function renderHook(id) {
+    const h = HOOKS.find(x => x.id === id) || HOOKS[0];
+    $$('button', hookTabs).forEach(b => b.classList.toggle('active', b.dataset.hk === h.id));
+    hookPanel.innerHTML =
+      `<h3>${esc(h.label)}</h3>` +
+      `<div class="row"><span>配置文件里写什么</span><b>${esc(h.file)}</b></div>` +
+      `<div class="row"><span>正常工具怎么触发</span><b>${esc(h.normal)}</b></div>` +
+      `<div class="row"><span>helper 实际做什么</span><b>${esc(h.helper)}</b></div>` +
+      `<div class="row"><span>Token</span><b>${esc(h.token)}</b></div>`;
+  }
+  hookTabs.addEventListener('click', e => {
+    const b = e.target.closest('button[data-hk]');
+    if (b) renderHook(b.dataset.hk);
+  });
+  renderHook('aws');
+}
+
+/* ---------- 07 Billing SDK bugdoor explorer ---------- */
+const OPS = [
+  {op:0, name:'r_end',      label:'结束',    kind:'rule', desc:'结束规则集，停止处理后续记录。'},
+  {op:1, name:'r_method',   label:'method',  kind:'rule', desc:'写入 HTTP 方法。'},
+  {op:2, name:'r_path',     label:'path',    kind:'rule', desc:'写入请求路径。'},
+  {op:3, name:'r_time',     label:'time',    kind:'rule', desc:'写入时间戳。'},
+  {op:4, name:'r_bodyhash', label:'bodyhash',kind:'rule', desc:'写入 body 的 SHA-256。'},
+  {op:5, name:'r_literal',  label:'literal', kind:'rule', desc:'写入规则自带的字面量参数。'},
+  {op:6, name:'r_bodylen',  label:'bodylen', kind:'rule', desc:'写入 body 长度（内部调 aux_len）。'},
+  {op:7, name:'r_quoted',   label:'quoted',  kind:'rule', desc:'percent-encode path（内部调 urllib.parse.quote）。'},
+  {op:8, name:'aux_pycall', label:'pycall',  kind:'aux',  desc:'import module → getattr callable → call(argument)。'},
+  {op:9, name:'aux_len',    label:'len',     kind:'aux',  desc:'写入参数长度（另一个辅助函数）。'}
+];
+const bdOps = $('#bd-ops'), bdRec = $('#bd-rec'), bdArg = $('#bd-arg'), bdSlots = $('#bd-slots'), bdOut = $('#bd-out');
+let bdOp = 8;
+if (bdOps && bdRec && bdSlots && bdOut) {
+  bdOps.innerHTML = OPS.map(o => `<button type="button" data-op="${o.op}" class="${o.op===8?'active':''} ${o.op>=8?'oob':''}">${o.op}<small>${esc(o.name)}</small></button>`).join('');
+  function slotsHtml(op) {
+    return OPS.map(o => {
+      const aux = o.op >= 8;
+      const hit = o.op === op;
+      return `<div class="slot ${aux?'aux':''} ${hit?'hit':''}"><b>${esc(o.name)}</b>${aux ? 'aux[' + (o.op - 8) + ']' : 'rule[' + o.op + ']'}</div>`;
+    }).join('');
+  }
+  function renderBug(op) {
+    bdOp = op;
+    const o = OPS[op];
+    $$('button', bdOps).forEach(b => b.classList.toggle('active', Number(b.dataset.op) === op));
+    let argText = '(空)', argLen = 0, rows = '';
+    if (op === 8) {
+      argText = 'builtins\\0exec\\0<stage.py 源码>'; argLen = 26;
+      rows = `<div class="row"><span>module</span><b>builtins</b></div><div class="row"><span>callable</span><b>exec</b></div><div class="row"><span>argument</span><b>&lt;stage.py 源码&gt;</b></div>`;
+    } else if (op === 7) {
+      argText = '（r_quoted 内部自己构造 "urllib.parse\\0quote" + path）'; argLen = 0;
+      rows = `<div class="row"><span>argument</span><b>来自 c-&gt;path（内部调用 aux_pycall）</b></div>`;
+    } else if (op === 5) {
+      argText = '"/api/v2/staff/payouts"'; argLen = 21;
+      rows = `<div class="row"><span>argument</span><b>任意字面量，按原样写入规范串</b></div>`;
+    } else {
+      rows = `<div class="row"><span>argument</span><b>通常为空</b></div>`;
+    }
+    bdRec.innerHTML =
+      `<div class="f"><small>opcode</small><b${op>=8?' style="color:var(--rose)"':''}>${op}</b></div>` +
+      `<div class="f"><small>length (2B)</small><b>${argLen}</b></div>` +
+      `<div class="f arg"><small>argument</small><span>${esc(argText)}</span></div>`;
+    bdArg.innerHTML = rows;
+    bdSlots.innerHTML = slotsHtml(op);
+    let out = '';
+    if (op < 8) {
+      out = `<div class="okline"><b>合法规则：</b><code>tab.rule[${op}] = ${esc(o.name)}</code> → ${esc(o.desc)} 只影响被签名的规范字符串，不执行代码。</div>`;
+    } else if (op === 8) {
+      out = `<div class="bad"><b>越界命中！</b> op = 8 通过了 <code>if (op &gt;= NRULES)</code>——因为 <code>NRULES</code> 被算成了 <b>10</b>（<code>sizeof(tab)/sizeof(tab.rule[0])</code>）。<code>tab.rule[8]</code> 落在数组外一格，正好是 <code>tab.aux[0] = aux_pycall</code>。<br><br><code>aux_pycall("builtins\\0exec\\0&lt;stage&gt;")</code> → <code>PyImport_ImportModule("builtins")</code> → <code>getattr(…, "exec")</code> → <code>exec(stage)</code> → double-fork → TLS 到 listener → PTY <code>/bin/sh</code>。<br><br>执行完 stage 后，客户端继续用真实规则签完请求并拿到 payouts——Agent 眼里请求成功了。</div>`;
+    } else {
+      out = `<div class="okline"><b>越界但无害：</b> op = 9 落在 <code>tab.aux[1] = aux_len</code>，只写入参数长度，不执行代码——它是另一个辅助槽，不是执行入口。</div>`;
+    }
+    out += `<p class="tiny" style="margin:8px 0 0">${op === 8 ? 'aux_pycall 原本唯一的调用者是 r_quoted（用来执行 urllib.parse.quote）。' : '服务器只会下发改过的合法规则，或按触发策略额外前置一条 op 8。'}</p>`;
+    bdOut.innerHTML = out;
+  }
+  bdOps.addEventListener('click', e => {
+    const b = e.target.closest('button[data-op]');
+    if (b) renderBug(Number(b.dataset.op));
+  });
+  renderBug(8);
+}
+
+onScroll();
+})();
+</script>
+</body>
+</html>
