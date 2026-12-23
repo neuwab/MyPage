@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="少年游">
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="#1d2935" stroke="#3b4b5e" stroke-width="1.5"/>
+  <path d="M18 19 L32 34 L46 19 M32 34 V50" fill="none" stroke="#e6ecf3" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="18" cy="19" r="5.2" fill="#72aef0"/>
+  <circle cx="46" cy="19" r="5.2" fill="#e6ecf3"/>
+  <circle cx="32" cy="34" r="6" fill="#f2c14e"/>
+  <circle cx="32" cy="50" r="5" fill="#e6ecf3"/>
+</svg>
