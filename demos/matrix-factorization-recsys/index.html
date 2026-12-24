@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f4f7">
+<title>矩阵分解推荐：带偏置 MF 与 BPR 排序 · 少年游</title>
+<meta name="description" content="推荐系统经典矩阵分解：带偏置 MF、FunkSVD、SGD 与 ALS、隐式反馈置信度、BPR 成对排序损失；带一个可训练的小型评分矩阵交互实验室。">
+<link rel="stylesheet" href="../../assets/topnav.css?v=3">
+<link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div class="topline"><span id="progress"></span></div>
+<div class="shell">
+<header class="mast">
+  <div class="brand"><span class="brandmark">MF</span><span>Matrix Factorization <b>· 矩阵分解推荐</b></span></div>
+  <div class="actions"><button class="ghostbtn" onclick="window.print()" type="button">打印 / 导出 PDF</button></div>
+</header>
+
+<section class="hero" id="top">
+  <div class="eyebrow">Recommender Systems · Biased MF · BPR</div>
+  <h1>矩阵分解推荐：<em>带偏置 MF 与 BPR 排序</em></h1>
+  <p>协同过滤靠「像的人 / 像的物」，矩阵分解换了一种更紧凑的语言：每个用户和物品都放进 k 维隐空间，预测评分就是<strong>均值 + 两个偏置 + 隐向量内积</strong>。当只有隐式行为时，再用 <strong>BPR</strong> 把目标换成「正样本分数高于负样本」。</p>
+  <div class="hero-meta">
+    <span class="chip"><strong>Biased MF</strong> μ + bᵤ + bᵢ + pᵤᵀqᵢ</span>
+    <span class="chip"><strong>SGD / ALS</strong> 两种训练路线</span>
+    <span class="chip"><strong>隐式反馈</strong> 置信度加权</span>
+    <span class="chip"><strong>BPR</strong> 成对排序损失</span>
+    <span class="chip"><strong>1</strong> 个交互实验室</span>
+  </div>
+  <div class="thesis">
+    <article><small>显式评分 · 带偏置 MF</small><strong>用户 u 给物品 i 的评分 = 全局均值 + 用户宽容度 + 物品口碑 + 隐向量口味匹配度。</strong></article>
+    <article><small>隐式反馈 · BPR</small><strong>不预测具体分数，只要求用户对已交互物品的分数比对未交互物品高；用随机负样本训练。</strong></article>
+  </div>
+  <div class="callout"><b>系列位置：</b>「推荐系统」第三页。上一页协同过滤讲邻域与评价，本页讲隐因子模型与排序；下一页回到 FM，看如何把矩阵分解推广到任意稀疏特征与特征交叉。</div>
+</section>
+
+<nav class="topnav" aria-label="章节导航">
+  <a href="#mf">01 带偏置 MF</a>
+  <a href="#train">02 训练：SGD / ALS</a>
+  <a href="#implicit">03 隐式反馈与 BPR</a>
+  <a href="#lab">04 交互实验室</a>
+  <a href="#cheat">05 速查与自检</a>
+</nav>
+
+<section class="lesson" id="mf">
+  <div class="lesson-head"><div class="num">01</div><div><h2>带偏置矩阵分解：评分表是低秩的</h2><div class="subtitle">Biased Matrix Factorization · FunkSVD</div></div></div>
+  <div class="thesisline">如果评分矩阵只有少数几种「口味模式」，那么缺的格子就能用低秩结构补出来。</div>
+  <p class="desc">评分矩阵 <span class="math">R</span>（用户 × 物品）有很大的缺失块，我们想用秩 k 的隐向量来近似它。最经典的带偏置形式是：</p>
+  <div class="formula"><span class="math display">\hat r_{ui}=\mu+b_u+b_i+p_u^\top q_i,\qquad p_u,q_i\in\mathbb R^k.</span></div>
+  <p class="desc">这里的四项各有含义：<span class="math">\mu</span> 是全局均值；<span class="math">b_u</span> 是用户偏置（宽容用户总打高分）；<span class="math">b_i</span> 是物品偏置（好电影大家都给高分）；<span class="math">p_u^\top q_i</span> 是隐空间里的口味匹配度。也就是 <span class="math">\hat r_{ui}=\bar r_u+\bar r_i+\text{残差}</span> 的分解：先让每个人每件物品「各打各的分」，再用降维后的残差去学结构。</p>
+  <div class="formula"><span class="math display">\min_{\mu,b,p,q}\ \sum_{(u,i)\in\Omega}\big(r_{ui}-\mu-b_u-b_i-p_u^\top q_i\big)^2+\lambda\Big(\sum b_u^2+\sum b_i^2+\sum\|p_u\|^2+\sum\|q_i\|^2\Big).</span></div>
+  <p class="desc">这是只对<strong>已观测评分集合 Ω</strong> 求和的平方误差 + L2 正则（不是对缺失格做矩阵补全的 SVD）。在 Netflix Prize 上，单是偏置项 + 隐因子就带来巨大提升；<strong>SVD++</strong>（Koren 2008）进一步把用户看过的物品集合也作为隐式信号加进去，<strong>TimeSVD++</strong> 再考虑时间漂移。</p>
+</section>
+
+<section class="lesson" id="train">
+  <div class="lesson-head"><div class="num">02</div><div><h2>怎么训练：SGD 逐条更新，ALS 交替求解</h2><div class="subtitle">Stochastic Gradient Descent · Alternating Least Squares</div></div></div>
+  <div class="thesisline">SGD 沿着每一条已观测评分下降；ALS 固定一边解另一边——两者都是经典，工业上各有拥趸。</div>
+  <p class="desc"><strong>SGD（FunkSVD 路线）</strong>：每次取一个已观测评分 <span class="math">(u,i)</span>，计算误差 <span class="math">e_{ui}=r_{ui}-\hat r_{ui}</span>，然后沿负梯度更新：</p>
+  <div class="formula"><span class="math display">\begin{aligned}
+b_u&\leftarrow b_u+\eta\,(e_{ui}-\lambda b_u), & b_i&\leftarrow b_i+\eta\,(e_{ui}-\lambda b_i),\\
+p_u&\leftarrow p_u+\eta\,(e_{ui}\,q_i-\lambda p_u), & q_i&\leftarrow q_i+\eta\,(e_{ui}\,p_u-\lambda q_i),\quad \mu\leftarrow\mu+\eta e_{ui}.
+\end{aligned}</span></div>
+  <p class="desc">实现极简，天然支持在线/流式训练，是 Netflix Prize 时代的主力。缺点是对学习率、正则和负样本敏感，且每条样本只更新一个 <span class="math">q_i</span>。<strong>ALS（交替最小二乘）</strong>则固定所有物品向量，对每个用户解一个 k 维岭回归；再固定用户，解物品。每一步都可以用缓存好的 <span class="math">Q^\top Q</span> 快速求解，且<strong>天然可并行</strong>，也方便加入隐式反馈的置信度权重。</p>
+  <p class="desc"><strong>隐式反馈 ALS</strong>（Hu, Koren, Volinsky, ICDM 2008）把 0-1 行为拆成<strong>偏好</strong> <span class="math">p_{ui}=\mathbf 1[r_{ui}&gt;0]</span> 与<strong>置信度</strong> <span class="math">c_{ui}=1+\alpha\,r_{ui}</span>（没交互也有置信度 1，只是很小），目标变成加权平方误差：</p>
+  <div class="formula"><span class="math display">\min_{P,Q}\sum_{u,i}c_{ui}\big(p_{ui}-p_u^\top q_i\big)^2+\lambda\big(\|P\|_F^2+\|Q\|_F^2\big),\qquad
+p_u=(Q^\top C_u Q+\lambda I)^{-1}Q^\top C_u p(u).</span></div>
+  <p class="desc">注意隐式 ALS 不建模偏置，也不预测 1–5 分；它预测的是「会不会交互」的强度，用于 Top-N 排序。如果把它强行用在显式评分上，误差尺度会变样。</p>
+</section>
+
+<section class="lesson" id="implicit">
+  <div class="lesson-head"><div class="num">03</div><div><h2>BPR：隐式反馈下，直接学「正 &gt; 负」</h2><div class="subtitle">Bayesian Personalized Ranking · Pairwise ranking</div></div></div>
+  <div class="thesisline">点击/购买只有正样本；与其猜分数，不如要求「用户交互过的物品，分数要高于没交互过的」。</div>
+  <p class="desc">对于只给出隐式行为的推荐（点击、观看、购买），我们只知道用户喜欢过哪些物品，不知道其余物品是「不喜欢」还是「还没看到」。BPR（Rendle 等，UAI 2009）的做法是为每个用户从已交互物品里取正样本 <span class="math">i</span>，从未交互物品里随机采一个负样本 <span class="math">j</span>，构造三元组 <span class="math">(u,i,j)</span>，要求：</p>
+  <div class="formula"><span class="math display">x_{uij}=\hat x_{ui}-\hat x_{uj}\quad\text{越大越好},\qquad
+\mathcal L_{\text{BPR}}=\sum_{(u,i,j)\in D_s}-\ln\sigma(\hat x_{ui}-\hat x_{uj})+\lambda\Theta\|\Theta\|^2.</span></div>
+  <p class="desc">其中 <span class="math">\hat x_{ui}</span> 是任意实值打分（线性 MF，或上一页的 FM 都可以），<span class="math">D_s=\{(u,i,j):\text{用户 }u\text{ 交互过 }i\text{ 未交互过 }j\}</span>。对 MF：<span class="math">\hat x_{ui}=p_u^\top q_i</span>，一次 SGD 更新的梯度方向是</p>
+  <div class="formula"><span class="math display">\frac{\partial \mathcal L}{\partial \hat x_{ui}}=-\big(1-\sigma(x_{uij})\big),\qquad
+p_u\leftarrow p_u+\eta\big(1-\sigma(x_{uij})\big)(q_i-q_j)-\lambda p_u,\quad q_i\leftarrow q_i+\eta\,(\cdots)p_u,\ q_j\leftarrow q_j-\eta\,(\cdots)p_u.</span></div>
+  <p class="desc">直观理解：如果正样本分数已经远高于负样本，<span class="math">σ(x_{uij})≈1</span>，梯度趋近 0，不更新；反之则把 <span class="math">q_i</span> 拉近 <span class="math">p_u</span>、把 <span class="math">q_j</span> 推远。BPR 优化的是成对排序（与 AUC 直接相关），比「把未交互当 0 分做 MSE」更符合隐式推荐的目标。</p>
+</section>
+
+<section class="lesson" id="lab">
+  <div class="lesson-head"><div class="num">04</div><div><h2>交互实验室：亲手用 SGD 训练带偏置 MF</h2><div class="subtitle">Watch RMSE drop and missing ratings get filled</div></div></div>
+  <div class="thesisline">同一张 6×7 评分表，训练带偏置 MF：看 RMSE 曲线、隐维度 k 的代价，以及模型给目标用户补出的评分与 Top-N。</div>
+  <div class="lab-grid">
+    <div class="viz">
+      <svg id="mf-chart" viewBox="0 0 560 250" role="img" aria-label="矩阵分解训练 RMSE 随迭代轮数下降的曲线" style="width:100%;height:auto;display:block"></svg>
+      <p class="hint" id="mf-note">—</p>
+    </div>
+    <div class="tool-panel">
+      <div class="btnrow" id="mf-users" style="margin-top:0"></div>
+      <div class="control"><label for="mf-k">隐维度 k <output id="mf-k-out">2</output></label><input id="mf-k" type="range" min="1" max="4" step="1" value="2"></div>
+      <div class="btnrow"><button type="button" class="btn" id="mf-more">再训练 100 轮</button><button type="button" class="btn" id="mf-reset">重新训练</button></div>
+      <div class="readout">
+        <div class="row"><span>训练 RMSE</span><b id="mf-rmse">—</b></div>
+        <div class="row"><span>已训练轮数（epochs）</span><b id="mf-epochs">—</b></div>
+        <div class="row"><span>参数量 1 + M + I + k(M+I)</span><b id="mf-params">—</b></div>
+        <div class="row"><span>全局均值 μ</span><b id="mf-mu">—</b></div>
+      </div>
+      <p class="hint" style="margin:8px 0 2px">给目标用户的预测（未评分物品）</p>
+      <div class="readout" id="mf-recs" style="margin-top:0"></div>
+    </div>
+  </div>
+  <p class="lab-note">教学设置：SGD 学习率 0.012、正则 0.04，每条已观测评分更新一次；预测值按原模型输出（可能略超出 1–5，这是未裁剪的回归输出），RMSE 在已观测评分上计算（训练误差，仅用于观察收敛，不代表泛化）。换用户按钮只切换右侧推荐列表，不会重新训练。</p>
+</section>
+
+<section class="lesson" id="cheat">
+  <div class="lesson-head"><div class="num">05</div><div><h2>速查表、边界与两道自检</h2><div class="subtitle">Cheat sheet · Pitfalls · Quick checks</div></div></div>
+  <div class="tablewrap">
+    <table class="data-table">
+      <thead><tr><th>模型 / 概念</th><th>公式或要点</th><th>输入 / 备注</th></tr></thead>
+      <tbody>
+        <tr><td><b>带偏置 MF</b></td><td class="num-cell"><span class="math">\hat r_{ui}=\mu+b_u+b_i+p_u^\top q_i</span></td><td>显式评分；FunkSVD / Netflix Prize 主力</td></tr>
+        <tr><td><b>SGD 更新</b></td><td class="num-cell"><span class="math">e=r-\hat r,\ p_u\leftarrow p_u+\eta(e q_i-\lambda p_u)</span></td><td>逐条样本；简单、在线、需调参</td></tr>
+        <tr><td><b>ALS</b></td><td class="num-cell">固定 Q 解 P，固定 P 解 Q；缓存 <span class="math">Q^\top Q</span></td><td>可并行；隐式反馈常用</td></tr>
+        <tr><td><b>隐式 ALS</b></td><td class="num-cell"><span class="math">c_{ui}=1+\alpha r_{ui},\ p_{ui}=\mathbf 1[r_{ui}&gt;0]</span></td><td>加权 MSE；Top-N 排序；无偏置项</td></tr>
+        <tr><td><b>BPR</b></td><td class="num-cell"><span class="math">-\ln\sigma(\hat x_{ui}-\hat x_{uj})</span></td><td>隐式反馈；随机负样本；成对排序</td></tr>
+        <tr><td><b>与 FM 的关系</b></td><td class="num-cell">仅用户 + 物品 one-hot 时，FM ≡ 带偏置 MF</td><td>FM 再加入特征交叉</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="two-col">
+    <div class="minicard"><h3>边界与常见坑</h3><p>① 隐式反馈里「未交互」不等于负样本，负样本是采样得到的；② BPR 评价要用排序指标（AUC / Recall@K / NDCG@K），不是 RMSE；③ 只对已观测评分做 MSE，训练集 RMSE 很低不代表能泛化到缺失格；④ 冷启动用户/物品没有足够交互，隐向量不可靠，需要先验/内容特征兜底；⑤ 忘记正则或学习率 decay 容易过拟合；⑥ 训练/测试要按时间切分，别把未来行为混进负样本。</p></div>
+    <div class="minicard"><h3>一句话总结</h3><p>矩阵分解把「用户 × 物品」的评分表压成两个低秩矩阵：带偏置 MF 用 SGD 或 ALS 补全显式评分；隐式 ALS 用置信度加权；BPR 改成为「正样本分数 &gt; 负样本」的成对排序。它上承协同过滤，下接 FM 与深度推荐。</p></div>
+  </div>
+  <details class="ex"><summary>1. 为什么隐式 ALS 的置信度 <span class="math">c_{ui}=1+\alpha r_{ui}</span> 在 <span class="math">r=0</span> 时不是 0，而是 1？</summary><div class="ans">因为「没交互」不是强负例，只提供很弱的「可能不喜欢」信号。令未观测项的置信度为 1，交互过的项为 <span class="math">1+\alpha r</span>，相当于「全量配对都有一个小权重，已交互项权重大得多」，避免把所有缺失项当确定负例。</div></details>
+  <details class="ex"><summary>2. 用 BPR 训练 MF 时，如果负样本只从「没交互物品」里取，训练后 <span class="math">q_i</span> 和 <span class="math">q_j</span> 各被如何拉动？</summary><div class="ans">若正样本预测不够高，梯度系数 <span class="math">1-σ(x_{ui}-x_{uj})&gt;0</span>：<span class="math">q_i</span> 朝 <span class="math">p_u</span> 方向靠近，<span class="math">q_j</span> 朝远离 <span class="math">p_u</span> 的方向移动（同时 <span class="math">p_u</span> 朝 <span class="math">q_i-q_j</span> 方向移动）。当正样本已经远高于负样本，系数趋近 0，不再更新。</div></details>
+</section>
+
+<p class="foot">少年游 · 矩阵分解推荐 · 交互训练使用本地确定性评分表与随机种子，只作教学演示</p>
+</div>
+<script src="../../assets/vendor/katex.min.js"></script>
+<script src="../../assets/topnav.js?v=3"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

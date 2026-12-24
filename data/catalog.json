@@ -55,7 +55,7 @@
       "name": "推荐系统",
       "description": "协同过滤、隐因子矩阵分解、排序学习与因子分解机 FM，从经典模型到特征交叉。",
       "color": "#c2410c",
-      "count": 1
+      "count": 3
     },
     {
       "id": "other",
@@ -122,6 +122,65 @@
       "cover": "demos/low-rank-approximation/cover.svg",
       "categoryName": "算法与理论",
       "searchText": "low-rank-approximation 低秩近似：用秩 r 抓住矩阵的主干 svd · eckart–young · 能量谱 · 随机 svd 的直觉 矩阵的秩到底是什么？为什么截断 svd 是 frobenius 范数下最优的秩 r 近似？从秩一外积、svd 的旋转-缩放-旋转几何、能量谱与误差公式，到拖动秩 r 看矩阵重构，再用三步讲清随机 svd。 algorithms 算法与理论 低秩近似 svd 矩阵分解 pca 随机算法 线性代数 可交互 low-rank approximation svd singular value decomposition eckart-young eckart-young-mirsky truncated svd rank energy spectrum frobenius norm spectral norm pca randomized svd halko martinsson tropp golub-kahan jacobi svd 矩阵分解 低秩 奇异值 降维 压缩 finding structure with randomness: probabilistic algorithms for constructing approximate matrix decompositions nathan halko per-gunnar martinsson joel a. tropp 2011 siam review 入门 已整理 2026-12-24"
+    },
+    {
+      "slug": "collaborative-filtering",
+      "title": "协同过滤与评价：从相似邻居到 Top-N",
+      "subtitle": "UserCF · ItemCF · 相似度 · 评分预测与排序指标",
+      "summary": "推荐系统最经典的一类算法：用相似用户或相似物品的评分来预测未知评分。从基线、UserCF、ItemCF、Slope One 到相似度公式与评价指标，配一个可切换 UserCF / ItemCF / 基线的交互实验室。",
+      "category": "recommender-systems",
+      "tags": [
+        "协同过滤",
+        "UserCF",
+        "ItemCF",
+        "推荐系统",
+        "相似度",
+        "评价指标",
+        "可交互"
+      ],
+      "keywords": [
+        "Collaborative Filtering",
+        "UserCF",
+        "ItemCF",
+        "Item-to-Item",
+        "Slope One",
+        "Cosine Similarity",
+        "Adjusted Cosine",
+        "Pearson",
+        "k-Nearest Neighbors",
+        "Recommender Systems",
+        "Recall@K",
+        "NDCG@K",
+        "RMSE",
+        "MAE",
+        "Amazon",
+        "协同过滤",
+        "相似用户",
+        "相似物品",
+        "推荐系统",
+        "评分预测",
+        "Top-N"
+      ],
+      "paper": {
+        "title": "Item-based collaborative filtering recommendation algorithms",
+        "authors": [
+          "Badrul Sarwar",
+          "George Karypis",
+          "Joseph Konstan",
+          "John Riedl"
+        ],
+        "year": 2001,
+        "venue": "WWW 2001",
+        "url": "https://doi.org/10.1145/371920.372071"
+      },
+      "difficulty": "入门",
+      "status": "已整理",
+      "date": "2026-12-24",
+      "featured": true,
+      "entry": "demos/collaborative-filtering/index.html",
+      "cover": "demos/collaborative-filtering/cover.svg",
+      "categoryName": "推荐系统",
+      "searchText": "collaborative-filtering 协同过滤与评价：从相似邻居到 top-n usercf · itemcf · 相似度 · 评分预测与排序指标 推荐系统最经典的一类算法：用相似用户或相似物品的评分来预测未知评分。从基线、usercf、itemcf、slope one 到相似度公式与评价指标，配一个可切换 usercf / itemcf / 基线的交互实验室。 recommender-systems 推荐系统 协同过滤 usercf itemcf 推荐系统 相似度 评价指标 可交互 collaborative filtering usercf itemcf item-to-item slope one cosine similarity adjusted cosine pearson k-nearest neighbors recommender systems recall@k ndcg@k rmse mae amazon 协同过滤 相似用户 相似物品 推荐系统 评分预测 top-n item-based collaborative filtering recommendation algorithms badrul sarwar george karypis joseph konstan john riedl 2001 www 2001 入门 已整理 2026-12-24"
     },
     {
       "slug": "factorization-machines",
@@ -242,6 +301,63 @@
       "cover": "demos/influence-maximization/cover.svg",
       "categoryName": "算法与理论",
       "searchText": "influence-maximization 影响力最大化：从贪心到反向可达集 次模贪心 · celf / celf++ · rr-set 采样谱系 给定社交网络与 k 个种子，如何让期望被影响的人最多？从 ic / lt 传播模型与次模性出发，讲清 kmp 贪心的 1−1/e 保证、celf / celf++ 的惰性加速，以及反向可达集如何把传播模拟改写成最大覆盖，并串起 ris、tim / tim+、imm 与 stop-and-stare 的采样算法谱系。 algorithms 算法与理论 影响力最大化 社交网络 次模优化 贪心算法 反向可达集 采样算法 可交互 influence maximization im ic lt independent cascade linear threshold submodular kempe leskovec celf celf++ ris tim tim+ imm stop-and-stare ssa d-ssa rr-set reverse reachable maximum coverage borgs tang nguyen 传播模型 种子节点 反向可达覆盖 maximizing the spread of influence through a social network david kempe jon kleinberg éva tardos 2003 kdd 中等 已整理 2026-12-24"
+    },
+    {
+      "slug": "matrix-factorization-recsys",
+      "title": "矩阵分解推荐：带偏置 MF 与 BPR 排序",
+      "subtitle": "FunkSVD · Biased MF · SGD / ALS · 隐式反馈 · BPR",
+      "summary": "从 Netflix Prize 时代的带偏置矩阵分解、SGD 与 ALS，到隐式反馈 ALS 和 BPR 成对排序损失；用一个可训练的小型评分矩阵实验室看 RMSE 收敛、评分补全与推荐结果。",
+      "category": "recommender-systems",
+      "tags": [
+        "矩阵分解",
+        "推荐系统",
+        "BPR",
+        "ALS",
+        "SGD",
+        "隐式反馈",
+        "可交互"
+      ],
+      "keywords": [
+        "Matrix Factorization",
+        "Biased MF",
+        "FunkSVD",
+        "SVD++",
+        "ALS",
+        "SGD",
+        "BPR",
+        "Bayesian Personalized Ranking",
+        "Implicit Feedback",
+        "Netflix Prize",
+        "Koren",
+        "Rendle",
+        "Hu",
+        "collaborative filtering",
+        "矩阵分解",
+        "推荐系统",
+        "隐因子模型",
+        "成对排序",
+        "评分预测",
+        "Top-N"
+      ],
+      "paper": {
+        "title": "Matrix Factorization Techniques for Recommender Systems",
+        "authors": [
+          "Yehuda Koren",
+          "Robert Bell",
+          "Chris Volinsky"
+        ],
+        "year": 2009,
+        "venue": "IEEE Computer",
+        "url": "https://doi.org/10.1109/MC.2009.263"
+      },
+      "difficulty": "中等",
+      "status": "已整理",
+      "date": "2026-12-24",
+      "featured": true,
+      "entry": "demos/matrix-factorization-recsys/index.html",
+      "cover": "demos/matrix-factorization-recsys/cover.svg",
+      "categoryName": "推荐系统",
+      "searchText": "matrix-factorization-recsys 矩阵分解推荐：带偏置 mf 与 bpr 排序 funksvd · biased mf · sgd / als · 隐式反馈 · bpr 从 netflix prize 时代的带偏置矩阵分解、sgd 与 als，到隐式反馈 als 和 bpr 成对排序损失；用一个可训练的小型评分矩阵实验室看 rmse 收敛、评分补全与推荐结果。 recommender-systems 推荐系统 矩阵分解 推荐系统 bpr als sgd 隐式反馈 可交互 matrix factorization biased mf funksvd svd++ als sgd bpr bayesian personalized ranking implicit feedback netflix prize koren rendle hu collaborative filtering 矩阵分解 推荐系统 隐因子模型 成对排序 评分预测 top-n matrix factorization techniques for recommender systems yehuda koren robert bell chris volinsky 2009 ieee computer 中等 已整理 2026-12-24"
     },
     {
       "slug": "matrix-backprop",
@@ -823,10 +939,13 @@
   ],
   "tags": [
     "AI Agent",
+    "ALS",
     "ARTEX",
     "ArcFace",
+    "BPR",
     "CTR 预估",
     "FM",
+    "ItemCF",
     "KV Cache",
     "MoCo",
     "NCE",
@@ -835,6 +954,7 @@
     "SGD",
     "SVD",
     "Transformer",
+    "UserCF",
     "VJP",
     "YOLO",
     "pickle",
@@ -849,6 +969,7 @@
     "低秩近似",
     "供应链",
     "信息论",
+    "协同过滤",
     "反制",
     "反向传播",
     "反向可达集",
@@ -870,6 +991,7 @@
     "深度学习",
     "特征交叉",
     "目标检测",
+    "相似度",
     "矩阵 Sketching",
     "矩阵分解",
     "矩阵求导",
@@ -884,6 +1006,7 @@
     "视觉表征",
     "角度间隔",
     "计算机视觉",
+    "评价指标",
     "词嵌入",
     "误差界",
     "负采样",
@@ -896,13 +1019,14 @@
     "金融量化",
     "链式法则",
     "随机算法",
+    "隐式反馈",
     "风险管理"
   ],
   "stats": {
-    "items": 14,
+    "items": 16,
     "categories": 8,
     "categoriesUsed": 6,
-    "tags": 75,
+    "tags": 83,
     "lastUpdated": "2026-12-24"
   }
 }

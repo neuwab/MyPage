@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f4f7">
+<title>协同过滤与评价：从相似邻居到 Top-N · 少年游</title>
+<meta name="description" content="推荐系统经典协同过滤：基线、UserCF、ItemCF、Slope One，相似度公式，评分预测与 Top-N 排序评价指标；带可切换 UserCF / ItemCF / 基线的交互实验室。">
+<link rel="stylesheet" href="../../assets/topnav.css?v=3">
+<link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div class="topline"><span id="progress"></span></div>
+<div class="shell">
+<header class="mast">
+  <div class="brand"><span class="brandmark">CF</span><span>Collaborative Filtering <b>· 协同过滤</b></span></div>
+  <div class="actions"><button class="ghostbtn" onclick="window.print()" type="button">打印 / 导出 PDF</button></div>
+</header>
+
+<section class="hero" id="top">
+  <div class="eyebrow">Recommender Systems · Neighborhood CF · Evaluation</div>
+  <h1>协同过滤与评价：<em>从相似邻居到 Top-N</em></h1>
+  <p>推荐系统最早成熟的一类算法，不建模用户画像，也不训练隐向量：<strong>「和你口味相似的人喜欢什么」「和你正在看的物品相似的物品还有什么」</strong>——用邻域相似度直接预测和排序。本页从基线与评价讲起，走通 UserCF、ItemCF 和实验。</p>
+  <div class="hero-meta">
+    <span class="chip"><strong>基线</strong> 先证明复杂模型有用</span>
+    <span class="chip"><strong>UserCF / ItemCF</strong> 邻域协同过滤</span>
+    <span class="chip"><strong>RMSE / Recall@K</strong> 两类评价</span>
+    <span class="chip"><strong>1</strong> 个交互实验室</span>
+  </div>
+  <div class="thesis">
+    <article><small>UserCF · 人找物</small><strong>找到和目标用户评分最像的 K 个邻居，用他们的评分（减去各自均值）加权预测缺的那一格。</strong></article>
+    <article><small>ItemCF · 物找物</small><strong>找到和目标物品最相似的 K 个物品，用目标用户已经看过的相似物品来预测或排序。Amazon 的经典路线。</strong></article>
+  </div>
+  <div class="callout"><b>系列位置：</b>「推荐系统」第二页。上一页 FM 讲特征交叉，这一页补上最经典的邻域协同过滤与评价；下一页是隐因子矩阵分解与 BPR 排序。</div>
+</section>
+
+<nav class="topnav" aria-label="章节导航">
+  <a href="#eval">01 问题与评价</a>
+  <a href="#cf">02 邻域协同过滤</a>
+  <a href="#lab">03 交互实验室</a>
+  <a href="#pitfalls">04 常见坑</a>
+  <a href="#cheat">05 速查与自检</a>
+</nav>
+
+<section class="lesson" id="eval">
+  <div class="lesson-head"><div class="num">01</div><div><h2>先分清两类问题：评分预测 vs Top-N 排序</h2><div class="subtitle">Explicit vs Implicit · Baselines · Metrics</div></div></div>
+  <div class="thesisline">「用户会给这部电影打几分」和「该把哪部电影排在首页」是两个不同的问题，评价指标也不同。</div>
+  <div class="two-col">
+    <div class="minicard"><h3>显式反馈（评分）</h3><p>用户明确给出 1–5 星评分，目标是预测矩阵里缺失的格子。经典指标：<strong>RMSE</strong>、<strong>MAE</strong>。Netflix Prize 比的就是 RMSE。局限：只有极少数人会打分，数据有强烈选择偏差。</p></div>
+    <div class="minicard"><h3>隐式反馈（点击/观看/购买）</h3><p>只有「发生了/没发生」的 0-1 行为，目标是给用户排出 Top-N 列表。常用指标：<strong>Precision@K / Recall@K / HR@K / NDCG@K / MAP</strong>。没有真正负样本，未观测不等于不喜欢。</p></div>
+  </div>
+  <p class="desc">模型再复杂，也必须先过<strong>非个性化基线</strong>这一关：全局均值、物品平均分（加平滑避免冷门物品的优点）、流行度排行。很多「复杂模型提升」其实只是打败了没有平滑的均值。</p>
+  <div class="formula"><span class="math display">\text{RMSE}=\sqrt{\frac{1}{|\mathcal T|}\sum_{(u,i)\in\mathcal T}(\hat r_{ui}-r_{ui})^2},\qquad
+\text{Recall@K}=\frac{|\text{TopK}(u)\cap \text{Relevant}(u)|}{|\text{Relevant}(u)|}.</span></div>
+  <p class="desc"><strong>NDCG@K</strong> 在 Recall 的基础上加了位置折扣：相关物品排得越靠前得分越高。评测切分也很关键：评分预测常用留一/随机切分，但真实推荐常用<strong>按时间切分</strong>（用过去推未来），否则未来信息泄漏会让离线指标虚高。</p>
+</section>
+
+<section class="lesson" id="cf">
+  <div class="lesson-head"><div class="num">02</div><div><h2>邻域协同过滤：UserCF、ItemCF 与相似度</h2><div class="subtitle">Memory-based collaborative filtering</div></div></div>
+  <div class="thesisline">不做矩阵分解，只维护一张「谁和谁像 / 什么和什么像」的相似度表，就能预测和推荐。</div>
+  <p class="desc"><strong>UserCF</strong>（基于用户的协同过滤）：找到与目标用户 <span class="math">u</span> 最相似的 K 个用户 <span class="math">N_k(u)</span>，用他们的评分做加权平均。实际里一般先减去每个用户的平均分，避免「宽容的用户」污染预测：</p>
+  <div class="formula"><span class="math display">\hat r_{ui}=\bar r_u+\frac{\sum_{v\in N_k(u),\,r_{vi}\ne\emptyset}\mathrm{sim}(u,v)\,(r_{vi}-\bar r_v)}{\sum_{v\in N_k(u),\,r_{vi}\ne\emptyset}|\mathrm{sim}(u,v)|}.</span></div>
+  <p class="desc"><strong>ItemCF</strong>（基于物品的协同过滤）：对目标用户看过的每个物品 <span class="math">j</span>，找与候选物品 <span class="math">i</span> 最相似的 K 个物品（或只取与 i 最相似的已看物品），用用户对它们的评分加权：</p>
+  <div class="formula"><span class="math display">\hat r_{ui}=\frac{\sum_{j\in N_k(i)\cap I(u)}\mathrm{sim}(i,j)\,r_{uj}}{\sum_{j\in N_k(i)\cap I(u)}|\mathrm{sim}(i,j)|}.</span></div>
+  <p class="desc">相似度是灵魂。最常用的是<strong>余弦相似度</strong>与<strong>调整余弦</strong>（先减用户均值，抵消评分尺度差异）：</p>
+  <div class="formula"><span class="math display">\mathrm{sim}_{\cos}(u,v)=\frac{\sum_{i\in I(u)\cap I(v)}r_{ui}r_{vi}}{\sqrt{\sum_i r_{ui}^2}\sqrt{\sum_i r_{vi}^2}},\qquad
+\mathrm{sim}_{\text{adj}}(u,v)=\frac{\sum_{i\in I(u)\cap I(v)}(r_{ui}-\bar r_u)(r_{vi}-\bar r_v)}{\sqrt{\sum (r_{ui}-\bar r_u)^2}\sqrt{\sum (r_{vi}-\bar r_v)^2}}.</span></div>
+  <p class="desc">还有 Pearson 相关系数、Jaccard（隐式 0-1 数据）、以及 <strong>Slope One</strong>（用物品两两的平均评分差做线性预测）。工业上 <strong>ItemCF</strong> 往往比 UserCF 更受欢迎：物品数量级通常比用户小、物品相似度可离线预计算缓存，且「看了这个也看了」的解释更自然（Amazon 2003）。</p>
+</section>
+
+<section class="lesson" id="lab">
+  <div class="lesson-head"><div class="num">03</div><div><h2>交互实验室：选一个用户，看他没看过的电影</h2><div class="subtitle">UserCF vs ItemCF vs 基线</div></div></div>
+  <div class="thesisline">同一张 6×7 评分表，只因为换了「像的人」或「像的物」，推荐顺序就可能不同。</div>
+  <div class="lab-grid">
+    <div class="viz">
+      <div class="tablewrap" style="margin-top:0"><table class="data-table" id="cf-matrix" style="min-width:0"></table></div>
+      <p class="hint" id="cf-similar">—</p>
+    </div>
+    <div class="tool-panel">
+      <div class="btnrow" id="cf-users" style="margin-top:0"></div>
+      <div class="btnrow" id="cf-methods"></div>
+      <div class="control"><label for="cf-k">邻居 / 相似物品数 K <output id="cf-k-out">2</output></label><input id="cf-k" type="range" min="1" max="5" step="1" value="2"></div>
+      <p class="hint" style="margin:4px 0 2px">未看过的电影：预测评分与排序</p>
+      <div class="readout" id="cf-recs" style="margin-top:0"></div>
+      <p class="hint" id="cf-note">—</p>
+    </div>
+  </div>
+  <p class="lab-note">评分表里「·」表示没看过。相似度用调整余弦；UserCF 用与目标用户共同评分过的物品算相似度，ItemCF 用同时评过两个物品的用户算调整余弦。预测分数只作教学示意，没有做冷启动和置信度处理。</p>
+</section>
+
+<section class="lesson" id="pitfalls">
+  <div class="lesson-head"><div class="num">04</div><div><h2>协同过滤的边界与常见坑</h2><div class="subtitle">Cold start · Popularity bias · Evaluation pitfalls</div></div></div>
+  <div class="thesisline">邻域方法简单、可解释、无需训练，但它对稀疏和冷启动非常敏感。</div>
+  <div class="two-col">
+    <div class="minicard"><h3>冷启动与稀疏</h3><p>新用户没有评分，新物品没人评过，相似度无从算起。常用缓解：热门兜底、内容/属性相似度、人口统计特征、主动探索（探索-利用 / bandit）。</p></div>
+    <div class="minicard"><h3>流行度偏差</h3><p>热门物品被评得多、相似度更高，推荐会进一步集中到头部。基线也应该带平滑，否则 1 个人打 5 分的新物品会排第一。</p></div>
+    <div class="minicard"><h3>评分预测好 ≠ 排序好</h3><p>RMSE 低不代表 Top-N 好：模型可能把「大家都给 3 分的平庸热门」排前面。要用对应指标评估，别用 RMSE 替代 NDCG。</p></div>
+    <div class="minicard"><h3>数据泄漏</h3><p>随机切分会让未来评分进入训练集；真实系统应按时间切分，并只使用预测时刻之前的数据。评测集里的「未交互」也不自动等于负样本。</p></div>
+  </div>
+</section>
+
+<section class="lesson" id="cheat">
+  <div class="lesson-head"><div class="num">05</div><div><h2>速查表与两道自检</h2><div class="subtitle">Cheat sheet · Quick checks</div></div></div>
+  <div class="tablewrap">
+    <table class="data-table">
+      <thead><tr><th>方法</th><th>核心公式 / 思想</th><th>适合 / 备注</th></tr></thead>
+      <tbody>
+        <tr><td><b>基线</b></td><td class="num-cell">全局均值 / 平滑物品均值 / 流行度</td><td>所有模型的对照底线</td></tr>
+        <tr><td><b>UserCF</b></td><td class="num-cell"><span class="math">\hat r_{ui}=\bar r_u+\frac{\sum \mathrm{sim}(u,v)(r_{vi}-\bar r_v)}{\sum|\mathrm{sim}|}</span></td><td>社交/用户口味相似；用户多时相似度计算贵</td></tr>
+        <tr><td><b>ItemCF</b></td><td class="num-cell"><span class="math">\hat r_{ui}=\frac{\sum \mathrm{sim}(i,j)r_{uj}}{\sum|\mathrm{sim}|}</span></td><td>物品相似度可离线缓存；工业经典</td></tr>
+        <tr><td><b>相似度</b></td><td class="num-cell">余弦 / 调整余弦 / Pearson / Jaccard</td><td>显式评分先中心化更稳；隐式用 Jaccard/余弦</td></tr>
+        <tr><td><b>Slope One</b></td><td class="num-cell"><span class="math">\hat r_{ui}=\bar r_u+\frac{\sum_j (r_{uj}-r_{\cdot j})}{n}</span></td><td>极简的线性模型；对稀疏和异常评分敏感</td></tr>
+        <tr><td><b>评价</b></td><td class="num-cell">RMSE / MAE / Recall@K / NDCG@K</td><td>评分任务与排序任务分开看</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <details class="ex"><summary>1. 物品 A 被评过 2 次，均分 5.0；全局均分 3.0。如果用不加平滑的物品均值做基线，会出现什么问题？</summary><div class="ans">A 会仅凭 2 个 5 分排到最前，把「少量高分」误当成高质量。可以改用贝叶斯平滑：<span class="math">\tilde r_A=\frac{2\cdot5+\lambda\cdot3}{2+\lambda}</span>，λ 越大越向全局均值收缩；或者直接用带平滑的物品均值作为基线。</div></details>
+  <details class="ex"><summary>2. 为什么说 ItemCF 在工业推荐里通常比 UserCF 更常用？</summary><div class="ans">物品集合和相似度矩阵通常比用户稳定、规模小或可离线预计算缓存；新用户只要有少量行为就能用「看了这个也看了」解释；而用户兴趣漂移快、相似用户计算量随用户数增长。注意这不绝对：社交关系或用户兴趣较稳定的场景 UserCF 也常见。</div></details>
+</section>
+
+<p class="foot">少年游 · 协同过滤与评价 · 6×7 评分表与预测结果均为本地教学数据</p>
+</div>
+<script src="../../assets/vendor/katex.min.js"></script>
+<script src="../../assets/topnav.js?v=3"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

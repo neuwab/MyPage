@@ -1,0 +1,55 @@
+{
+  "slug": "collaborative-filtering",
+  "title": "协同过滤与评价：从相似邻居到 Top-N",
+  "subtitle": "UserCF · ItemCF · 相似度 · 评分预测与排序指标",
+  "summary": "推荐系统最经典的一类算法：用相似用户或相似物品的评分来预测未知评分。从基线、UserCF、ItemCF、Slope One 到相似度公式与评价指标，配一个可切换 UserCF / ItemCF / 基线的交互实验室。",
+  "category": "recommender-systems",
+  "tags": [
+    "协同过滤",
+    "UserCF",
+    "ItemCF",
+    "推荐系统",
+    "相似度",
+    "评价指标",
+    "可交互"
+  ],
+  "keywords": [
+    "Collaborative Filtering",
+    "UserCF",
+    "ItemCF",
+    "Item-to-Item",
+    "Slope One",
+    "Cosine Similarity",
+    "Adjusted Cosine",
+    "Pearson",
+    "k-Nearest Neighbors",
+    "Recommender Systems",
+    "Recall@K",
+    "NDCG@K",
+    "RMSE",
+    "MAE",
+    "Amazon",
+    "协同过滤",
+    "相似用户",
+    "相似物品",
+    "推荐系统",
+    "评分预测",
+    "Top-N"
+  ],
+  "paper": {
+    "title": "Item-based collaborative filtering recommendation algorithms",
+    "authors": [
+      "Badrul Sarwar",
+      "George Karypis",
+      "Joseph Konstan",
+      "John Riedl"
+    ],
+    "year": 2001,
+    "venue": "WWW 2001",
+    "url": "https://doi.org/10.1145/371920.372071"
+  },
+  "difficulty": "入门",
+  "status": "已整理",
+  "date": "2026-12-24",
+  "featured": true
+}

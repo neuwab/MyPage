@@ -1,0 +1,53 @@
+{
+  "slug": "matrix-factorization-recsys",
+  "title": "矩阵分解推荐：带偏置 MF 与 BPR 排序",
+  "subtitle": "FunkSVD · Biased MF · SGD / ALS · 隐式反馈 · BPR",
+  "summary": "从 Netflix Prize 时代的带偏置矩阵分解、SGD 与 ALS，到隐式反馈 ALS 和 BPR 成对排序损失；用一个可训练的小型评分矩阵实验室看 RMSE 收敛、评分补全与推荐结果。",
+  "category": "recommender-systems",
+  "tags": [
+    "矩阵分解",
+    "推荐系统",
+    "BPR",
+    "ALS",
+    "SGD",
+    "隐式反馈",
+    "可交互"
+  ],
+  "keywords": [
+    "Matrix Factorization",
+    "Biased MF",
+    "FunkSVD",
+    "SVD++",
+    "ALS",
+    "SGD",
+    "BPR",
+    "Bayesian Personalized Ranking",
+    "Implicit Feedback",
+    "Netflix Prize",
+    "Koren",
+    "Rendle",
+    "Hu",
+    "collaborative filtering",
+    "矩阵分解",
+    "推荐系统",
+    "隐因子模型",
+    "成对排序",
+    "评分预测",
+    "Top-N"
+  ],
+  "paper": {
+    "title": "Matrix Factorization Techniques for Recommender Systems",
+    "authors": [
+      "Yehuda Koren",
+      "Robert Bell",
+      "Chris Volinsky"
+    ],
+    "year": 2009,
+    "venue": "IEEE Computer",
+    "url": "https://doi.org/10.1109/MC.2009.263"
+  },
+  "difficulty": "中等",
+  "status": "已整理",
+  "date": "2026-12-24",
+  "featured": true
+}
