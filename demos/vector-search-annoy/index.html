@@ -8,167 +8,237 @@
 <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f2f4f7">
-<title>向量检索 I：树、LSH 与 Annoy · 少年游</title>
-<meta name="description" content="向量检索与近似最近邻（ANN）第一页：维数灾难、k-d/VP 树、LSH、Annoy 随机投影树森林与 search_k 预算，以及 NN-Descent 与 kNN 图；含 2D 点云交互实验室。">
+<title>kNN 与 LSH：随机超平面、MinHash 与近邻图 · 少年游</title>
+<meta name="description" content="向量检索经典：SimHash（余弦）、MinHash（Jaccard）、p-stable LSH（L2）的碰撞概率证明，AND/OR 放大与 banding S 曲线，NN-Descent、kNN 图与 HNSW/NSG/Vamana 图索引谱系；带 SimHash 与 S 曲线交互实验室。">
 <link rel="stylesheet" href="../../assets/topnav.css?v=3">
 <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
 <link rel="stylesheet" href="style.css?v=1">
 <style>
-.cloud{display:block;width:100%;height:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;cursor:crosshair}
-.cloud text{font-family:var(--sans)}
-.legend .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
-.pt-dot{transition:none}
+.lab-svg{display:block;width:100%;height:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.lab-svg text{font-family:var(--sans)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:8px;font-size:var(--fs-xs);color:var(--mut);line-height:1.6}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.legend .ln{display:inline-block;width:14px;height:2px;margin-right:5px;vertical-align:3px}
 </style>
 </head>
 <body>
 <div class="topline"><span id="progress"></span></div>
 <div class="shell">
 <header class="mast">
-  <div class="brand"><span class="brandmark">ANN</span><span>Vector Search <b>· 向量检索</b></span></div>
+  <div class="brand"><span class="brandmark">LSH</span><span>Vector Search <b>· kNN 与 LSH</b></span></div>
   <div class="actions"><button class="ghostbtn" onclick="window.print()" type="button">打印 / 导出 PDF</button></div>
 </header>
 
 <section class="hero" id="top">
-  <div class="eyebrow">Search &amp; Retrieval · Approximate Nearest Neighbor · Annoy</div>
-  <h1>向量检索 I：<em>树、LSH 与 Annoy</em></h1>
-  <p>文本检索靠倒排表，向量检索靠<strong>几何</strong>：给定一个查询向量，找离它最近的 k 个点。精确 kNN 要扫描全部点，高维下连 k-d 树也会失效；于是有了<strong>近似最近邻（ANN）</strong>——用一点点召回率，换几个数量级的速度。这一页从维数灾难讲到 Annoy 的随机投影树森林。</p>
+  <div class="eyebrow">Search &amp; Retrieval · LSH Proofs · Neighborhood Graphs</div>
+  <h1>kNN 与 LSH：<em>随机超平面、MinHash 与近邻图</em></h1>
+  <p>上一版把太多篇幅给了 Annoy；这一版回到向量检索最经典、也最美的部分：<strong>局部敏感哈希（LSH）</strong>。三个家族各有一个干净的碰撞概率证明——SimHash 的 <span class="math">1-\theta/\pi</span>、MinHash 的 Jaccard、p-stable L2 的积分；再通过 AND/OR 放大得到那条漂亮的 banding S 曲线。最后把近邻图这条线展开到 NN-Descent、HNSW、NSG 与 Vamana。</p>
   <div class="hero-meta">
-    <span class="chip"><strong>ANN</strong> 近似最近邻</span>
-    <span class="chip"><strong>k-d / VP 树</strong> 低维精确剪枝</span>
-    <span class="chip"><strong>LSH</strong> 哈希碰撞近似相似</span>
-    <span class="chip"><strong>Annoy</strong> 随机投影森林 + search_k</span>
-    <span class="chip"><strong>1</strong> 个交互实验室</span>
+    <span class="chip"><strong>SimHash</strong> Pr = 1 − θ/π</span>
+    <span class="chip"><strong>MinHash</strong> Pr = J(A,B)</span>
+    <span class="chip"><strong>p-stable</strong> L2 碰撞积分</span>
+    <span class="chip"><strong>banding</strong> 1 − (1 − sʳ)ᵇ</span>
+    <span class="chip"><strong>2</strong> 个交互实验</span>
   </div>
   <div class="thesis">
-    <article><small>核心矛盾</small><strong>高维空间里「近邻」的几何直觉会失效：几乎所有点对都差不多远，树的剪枝条件几乎永远不成立。</strong></article>
-    <article><small>ANN 的取舍</small><strong>不再保证返回绝对精确的 top-k，而是用 recall@k、访问点数、内存、延迟这几个可调旋钮换速度。</strong></article>
+    <article><small>LSH 的核心定理</small><strong>只要哈希函数让「越相似的点越容易同桶」，就能用多行 AND + 多个 band OR 把误召和漏召同时压低。</strong></article>
+    <article><small>近邻图的核心问题</small><strong>kNN 图怎么便宜地建出来（NN-Descent、RNG）以及怎么在图上贪心导航（NSW→HNSW→NSG→Vamana）。</strong></article>
   </div>
-  <div class="callout"><b>系列位置：</b>「搜索与检索」第二页。第一页是倒排索引与 BM25；本页讲向量检索的树、LSH 与 Annoy；下一页是图索引 HNSW 与量化 IVF-PQ；最后是 Learning to Rank 与 PageRank。</div>
+  <div class="callout"><b>系列位置：</b>「搜索与检索」第二页（已按反馈重排）：LSH 为主体，Annoy 降为随机投影树一节；下一页是 graph-based kNN 专门实验，再下一页 IVF-PQ 量化检索，最后 Learning to Rank 与 PageRank。</div>
 </section>
 
 <nav class="topnav" aria-label="章节导航">
-  <a href="#problem">01 为什么需要 ANN</a>
-  <a href="#trees">02 树、LSH 与 kNN 图</a>
-  <a href="#annoy">03 Annoy 随机投影森林</a>
+  <a href="#trees">01 kNN与树</a>
+  <a href="#lsh">02 LSH 三大证明</a>
+  <a href="#banding">03 放大与 S 曲线</a>
   <a href="#lab">04 交互实验室</a>
-  <a href="#cheat">05 速查与自检</a>
+  <a href="#graphs">05 近邻图与 NN-Descent</a>
+  <a href="#cheat">06 速查与自检</a>
 </nav>
 
-<section class="lesson" id="problem">
-  <div class="lesson-head"><div class="num">01</div><div><h2>为什么需要 ANN：暴力 kNN 的墙</h2><div class="subtitle">Curse of dimensionality · Distance metrics · Exact vs Approximate</div></div></div>
-  <div class="thesisline">数据一多、维度一高，<em>「把所有距离都算一遍」</em>就是第一道墙；而树结构在高维会失去剪枝能力，这是第二道墙。</div>
-  <p class="desc">给定 n 个 d 维向量组成的库和一个查询 q，精确 kNN 就是算所有 <span class="math">\|q-x_i\|</span> 再取最小 k 个，复杂度 <span class="math">O(nd)</span>。当 n 到亿级、d 到几百维，这个线性扫描在延迟上不可接受。常用度量：</p>
-  <div class="formula"><span class="math display">\text{L2: }\|q-x\|_2=\sqrt{\sum_i(q_i-x_i)^2},\qquad \cos(q,x)=\frac{q^\top x}{\|q\|_2\|x\|_2},\qquad \text{内积: }q^\top x\ (\text{MIPS}).</span></div>
-  <p class="desc">高维的困难叫<strong>维数灾难</strong>：维度升高时体积集中在球壳上，点与点之间的距离趋于集中（相对差异很小），基于空间划分的树很难判断「这一支不可能有更近的点」。所以现代向量检索几乎都接受<strong>近似</strong>：只要求高概率找回真正的近邻（高 recall@k），同时把每次查询要访问的点数从 n 降到几百甚至几十。</p>
-  <div class="two-col">
-    <div class="minicard"><h3>评价 ANN 的四个旋钮</h3><p><strong>Recall@k</strong>（返回的 k 个里有多少在精确 top-k 中）、<strong>QPS / 延迟</strong>、<strong>内存</strong>、<strong>构建时间 / 更新能力</strong>。没有单独最强的算法，只有给定预算下的取舍。</p></div>
-    <div class="minicard"><h3>一个常见的直觉误区</h3><p>ANN 不是「可能返回一个很远的点」：好的索引通常保证高召回，比如 95%+。它是把确定性保证换成概率性保证，用少量漏召回换取十倍百倍的加速。</p></div>
-  </div>
-</section>
-
 <section class="lesson" id="trees">
-  <div class="lesson-head"><div class="num">02</div><div><h2>树、LSH 与 kNN 图：三条经典思路</h2><div class="subtitle">k-d tree · VP-tree · LSH · NN-Descent</div></div></div>
-  <div class="thesisline">在 ANN 之前，人们试图<em>精确剪枝</em>；之后学会了<em>用随机性换速度</em>，以及<em>用图结构导航</em>。</div>
+  <div class="lesson-head"><div class="num">01</div><div><h2>kNN 与精确树：维数灾难、k-d/VP 树，以及随机投影树</h2><div class="subtitle">Exact kNN · Curse of dimensionality · Annoy 的正确位置</div></div></div>
+  <div class="thesisline">暴力 kNN 是 <span class="math">O(nd)</span>；树试图剪枝，但高维会让剪枝失效——于是才需要 LSH 与图索引。</div>
+  <p class="desc">给定库中 <span class="math">n</span> 个 <span class="math">d</span> 维向量和查询 <span class="math">q</span>，精确 kNN 要算完所有 <span class="math">\|q-x_i\|</span>。常用度量有 L2、余弦、内积（MIPS）与 Jaccard。高维时距离趋于集中，空间划分的剪枝条件很难成立，这就是<strong>维数灾难</strong>。近似最近邻（ANN）接受少量漏召回，用 <strong>Recall@k</strong>、QPS/延迟、内存、构建时间四个旋钮换取数量级加速。</p>
   <div class="tablewrap">
     <table class="data-table">
-      <thead><tr><th>方法</th><th>核心机制</th><th>优点 / 局限</th></tr></thead>
+      <thead><tr><th>方法</th><th>机制</th><th>定位</th></tr></thead>
       <tbody>
-        <tr><td><b>k-d tree</b></td><td>交替沿坐标轴选维，用中位数切分；查询时按查询点到分割面的距离剪掉远侧分支</td><td>低维 (d ≲ 10–20) 很快、精确；高维剪枝失效，退化为线性扫描</td></tr>
-        <tr><td><b>Ball tree / VP-tree</b></td><td>按超球或度量空间的 vantage point 切分，利用三角不等式剪枝</td><td>适用于任意度量；同样受维数灾难影响</td></tr>
-        <tr><td><b>LSH</b></td><td>构造局部敏感哈希：相近点碰撞概率高。余弦用随机超平面符号（SimHash），Jaccard 用 MinHash</td><td>理论清晰、易并行；往往需要较多哈希表才能提高 recall，内存代价大</td></tr>
-        <tr><td><b>随机投影树 / Annoy</b></td><td>每棵树随机选两点，用其中垂面递归切分；多棵树组成森林，优先队列回溯 + 访问预算</td><td>构建快、内存省、可 mmap 与增量；中低维/读多写少场景的经典选择</td></tr>
-        <tr><td><b>图索引（HNSW 等）</b></td><td>连接近邻成图，从入口点贪心游走；多层结构兼顾长跳与精细搜索</td><td>当前高维召回/延迟 Pareto 前沿；内存与更新成本更高（下一页）</td></tr>
+        <tr><td><b>k-d tree</b></td><td>交替沿坐标轴取中位数切分，查询用查询点到分割面距离剪枝</td><td>低维精确很快；高维退化为线性扫描</td></tr>
+        <tr><td><b>Ball tree / VP-tree</b></td><td>超球或 vantage point 切分，利用三角不等式剪枝</td><td>任意度量可用；同样受高维影响</td></tr>
+        <tr><td><b>随机投影树 / Annoy</b></td><td>随机选两点用中垂面递归切分；多树并行、优先队列回溯、访问预算 <code>search_k</code></td><td>轻量工程实现：可 mmap、增量加树；不是 LSH 的全部</td></tr>
       </tbody>
     </table>
   </div>
-  <p class="desc"><strong>LSH 的直觉（SimHash / 余弦）：</strong>随机取一个超平面法向量 <span class="math">w</span>，把点 <span class="math">x</span> 哈希为 <span class="math">\operatorname{sign}(w^\top x)</span>。两个向量夹角为 <span class="math">\theta</span> 时，它们落在超平面同一侧的概率是 <span class="math">1-\theta/\pi</span>：越相似（夹角越小），越容易哈希到同一个桶。查询时只查同桶的点——为了不遗漏，通常用 <span class="math">L</span> 组独立哈希函数（L 张表）。</p>
-  <div class="formula"><span class="math display">\Pr\big[h_w(x)=h_w(y)\big]=1-\frac{\theta(x,y)}{\pi}\qquad(\theta\in[0,\pi]\text{ 为夹角}).</span></div>
-  <p class="desc"><strong>另一种「graph-based kNN」：构造 kNN 图本身。</strong>给每个点找 k 个最近邻并连边，是谱聚类、标签传播、UMAP 等图机器学习算法的输入。暴力构造要 <span class="math">O(n^2)</span> 次距离计算，经典近似算法 <strong>NN-Descent</strong>（Dong 等，2011）用局部传播：每个点维护当前 k 近邻列表，从「邻居的邻居」中采样候选并不断互相更新，几轮迭代就能逼近精确 kNN 图。它和 HNSW 这类「用图做 ANN 索引」是两件不同的事，但都建立在近邻关系上。</p>
+  <p class="desc"><strong>Annoy 只需要一小节：</strong>它属于「随机投影树 + 多树优先队列」家族（与 FLANN、随机 k-d 森林同源），查询时用优先队列按到分割超平面的距离回溯，访问预算 <code>search_k</code> 控制 recall/延迟；内存紧凑、支持 mmap 与增量加树。它本身不是 LSH，也没有 LSH 那种干净的碰撞概率证明——上一版让它抢了 LSH 和近邻图的戏，这里降为背景方法。</p>
+  <div class="pseudo">Annoy 风格随机投影树（简述）
+Build(S):  if |S| ≤ leaf_size: return Leaf(S)
+           随机取两点 a,b ∈ S；用中垂面 H = {x: (x−(a+b)/2)·(b−a)=0} 把 S 切成左右
+           return Node(H, Build(S_left), Build(S_right))
+Search(q, forest, k, search_k): 多棵树并行优先队列，近侧优先、远侧按到 H 距离回溯，
+           访问去重点数达到 search_k 后在候选里按真实距离取 top-k</div>
 </section>
 
-<section class="lesson" id="annoy">
-  <div class="lesson-head"><div class="num">03</div><div><h2>Annoy：一棵树不够，就种一片森林</h2><div class="subtitle">Random projection tree forest · Priority search · search_k budget</div></div></div>
-  <div class="thesisline">每棵树只切一刀一刀的随机超平面；单棵树会丢近邻，多棵树一起看，用一个优先队列按「离分割面多近」依次回溯。</div>
-  <div class="pseudo">BuildTree(S):                    // Annoy 风格的随机投影树（教学简化）
-  if |S| ≤ leaf_size: return Leaf(S)
-  随机取两点 a, b ∈ S
-  超平面 H = {x : (x − (a+b)/2) · (b−a) = 0}   // a、b 的中垂面
-  S_left  = {x ∈ S : x 在 a 一侧};  S_right = S \ S_left
-  return Node(H, BuildTree(S_left), BuildTree(S_right))
+<section class="lesson" id="lsh">
+  <div class="lesson-head"><div class="num">02</div><div><h2>LSH 三大经典与碰撞概率证明</h2><div class="subtitle">SimHash (cosine) · MinHash (Jaccard) · p-stable (L2)</div></div></div>
+  <div class="thesisline">LSH 的全部魔力在一句话：<em>「相似度」被直接翻译成「同桶概率」</em>。哈希函数选得对，碰撞概率本身就是一个可分分析的概率表达式。</div>
+  <p class="desc">形式化：若距离函数 <span class="math">d</span> 与哈希族 <span class="math">\mathcal H</span> 满足「<span class="math">d(x,y)\le r_1</span> 时同桶概率至少 <span class="math">p_1</span>，<span class="math">d(x,y)\ge r_2</span> 时至多 <span class="math">p_2</span>」，就称它是 <span class="math">(r_1,r_2,p_1,p_2)</span>-敏感；冲突指数 <span class="math">\rho=\ln p_1/\ln p_2</span> 越小，放大后查询越快。下面三个家族的碰撞概率都可以手推出来。</p>
 
-Search(q, forest, k, search_k):
-  visited ← ∅;  PQ ← 空优先队列
-  for each tree T in forest:
-      push(PQ, T.root, priority = 0)
-  while PQ 非空 且 |visited| &lt; search_k:
-      (node, _) ← popMin(PQ)
-      if node 是叶子: visited ← visited ∪ node.points
-      else: 对 node 的两个孩子 c:
-              近侧孩子 priority ← 0
-              远侧孩子 priority ← |q 到 node 分割超平面的距离|
-              push(PQ, c, priority(c))
-  在 visited 中按真实距离取 top-k 返回</div>
-  <p class="desc">Annoy（Spotify 开源，2012）把上面的思路工程化：每棵树用随机投影超平面切分，叶子最多放一小桶点；索引是树的森林，支持内存映射（mmap）和增量加树。查询时所有树并行下降，用一个优先队列记录「还没探索但将来可能更近」的分支，按到分割超平面的距离从小到大回溯，直到达到 <code>search_k</code> 的访问预算后停止，再把访问到的候选点按真实距离排序取 top-k。预算越大，召回越高、延迟越大——这就是 ANN 的标准旋钮。</p>
-  <div class="two-col">
-    <div class="minicard"><h3>参数与直觉</h3><p><code>n_trees</code>：森林里树的棵数，树越多单棵树漏掉的近邻越可能被其他树补回来；<code>search_k</code>：一次查询愿意检查多少个节点/点，越大越准越慢。叶子较大时建树快、但精度略低。</p></div>
-    <div class="minicard"><h3>工程特点</h3><p>内存紧凑、可 mmap 共享、支持在线增量加树；适合「读多写少、库很大、内存有限」的推荐相似检索（如音乐/文章相似）。动态删除和频繁更新不如 HNSW 方便；高维低秩结构不明显时，召回会下降或需要更多树。</p></div>
-    <div class="minicard"><h3>距离类型</h3><p>Annoy 支持 angular（余弦）/ Euclidean / Manhattan / Hamming / dot product 等距离。余弦检索通常先把向量归一化，或直接用 angular 距离；内积检索并不等价于欧氏距离，需要专门的 MIPS 处理。</p></div>
-    <div class="minicard"><h3>Annoy 在谱系里的位置</h3><p>它属于「随机投影树 + 多树并行」家族，与 FLANN、随机 k-d 森林同源；下一代的图索引（HNSW/NSG/DiskANN）与量化方法（IVF-PQ/ScaNN）分别把「导航」和「压缩」推到了极致。</p></div>
+  <h3 class="lab-title" style="margin-top:18px">(a) SimHash：余弦相似，<span class="math">\Pr[h(x)=h(y)]=1-\theta/\pi</span></h3>
+  <p class="desc"><strong>构造（Charikar，2002）：</strong>取随机高斯向量 <span class="math">w\sim\mathcal N(0,I_d)</span>，定义 <span class="math">h_w(x)=\operatorname{sign}(w^\top x)</span>（把向量用随机超平面切成两半）。</p>
+  <div class="subtle"><b>证明：</b>设 <span class="math">x,y</span> 是单位向量、夹角为 <span class="math">\theta</span>。因为高斯分布旋转不变，可把坐标转到 <span class="math">x=(1,0),\,y=(\cos\theta,\sin\theta)</span>，并令 <span class="math">w=(w_1,w_2)</span>。则 <span class="math">w^\top x=w_1</span>，<span class="math">w^\top y=w_1\cos\theta+w_2\sin\theta</span>。在二维平面里 <span class="math">w</span> 的方向角均匀分布；<span class="math">w^\top x</span> 与 <span class="math">w^\top y</span> 异号，当且仅当 <span class="math">w</span> 落在两条过原点、垂直于 <span class="math">x</span> 和 <span class="math">y</span> 的直线之间的两个对顶角区域里，总角度 <span class="math">2\theta</span>。所以异号概率 <span class="math">\theta/\pi</span>，同号（碰撞）概率 <span class="math">1-\theta/\pi</span>。</div>
+  <div class="formula"><span class="math display">\Pr[h_w(x)\ne h_w(y)]=\frac{\theta(x,y)}{\pi},\qquad
+\Pr[h_w(x)=h_w(y)]=1-\frac{\theta(x,y)}{\pi}.</span></div>
+  <p class="desc">取 <span class="math">k</span> 个独立超平面，得到 <span class="math">k</span> 位签名；签名之间的汉明距离是 <span class="math">k</span> 个近似独立伯努利变量之和，期望 <span class="math">k\theta/\pi</span>，用 Chernoff 界即可集中到真实角距离附近。这就是网页近重复检测里 SimHash 的理论基础。</p>
+
+  <h3 class="lab-title" style="margin-top:18px">(b) MinHash：Jaccard 相似，<span class="math">\Pr[h(A)=h(B)]=J(A,B)</span></h3>
+  <p class="desc"><strong>构造（Broder，1997）：</strong>取全集上的随机置换 <span class="math">\pi</span>，定义 <span class="math">h_\pi(S)=\arg\min_{x\in S}\pi(x)</span>（集合里优先级最高、被置换排最前的元素）。</p>
+  <div class="subtle"><b>证明：</b>在 <span class="math">A\cup B</span> 所有元素里，按随机置换 <span class="math">\pi</span> 排在最先的那个元素，等概率地是 <span class="math">A\cup B</span> 中的任意一个元素。若它落在 <span class="math">A\cap B</span>，那么它同时是 <span class="math">A</span> 和 <span class="math">B</span> 的最小元素，两个 MinHash 相等；若它只落在 <span class="math">A</span> 或只落在 <span class="math">B</span>，两个 MinHash 必不相等。因此碰撞概率 = <span class="math">|A\cap B|/|A\cup B| = J(A,B)</span>。</div>
+  <div class="formula"><span class="math display">\Pr[h_\pi(A)=h_\pi(B)]=\frac{|A\cap B|}{|A\cup B|}=J(A,B),\qquad
+J(A,B)=\frac{|A\cap B|}{|A|+|B|-|A\cap B|}.</span></div>
+  <p class="desc">取 <span class="math">k</span> 个独立置换就得到长度 <span class="math">k</span> 的 MinHash 签名，用于文档去重、集合相似连接、推荐里的近邻候选。它的美妙之处是：<strong>连任何距离几何都不需要，只靠一个「最先出现元素」的对称性论证</strong>。</p>
+
+  <h3 class="lab-title" style="margin-top:18px">(c) p-stable LSH：欧氏距离 L2 的解析碰撞概率</h3>
+  <p class="desc"><strong>构造（Datar, Immorlica, Indyk, Mirrokni，2004）：</strong>对 L2，取 <span class="math">a\sim\mathcal N(0,I)</span>（2-stable 向量：<span class="math">a\cdot(x-y)</span> 的分布与 <span class="math">\|x-y\|_2\cdot Z</span> 相同，<span class="math">Z\sim\mathcal N(0,1)</span>）；取 <span class="math">b\sim U(0,w)</span>，定义</p>
+  <div class="formula"><span class="math display">h_{a,b}(x)=\left\lfloor\frac{a\cdot x+b}{w}\right\rfloor.</span></div>
+  <div class="subtle"><b>证明：</b>令 <span class="math">c=\|x-y\|_2</span>，则 <span class="math">a\cdot(x-y)</span> 有密度 <span class="math">\frac{1}{c}f_p(t/c)</span>（<span class="math">p=2</span> 时 <span class="math">f_p</span> 为标准高斯密度；<span class="math">p=1</span> 时用 Cauchy 分布）。把 <span class="math">a\cdot x+b</span> 与 <span class="math">a\cdot y+b</span> 看成数轴上相距 <span class="math">t=a\cdot(x-y)</span> 的两点，再按落入长度为 <span class="math">w</span> 的同一格的概率对随机偏移 <span class="math">b</span> 积分：只有当 <span class="math">|t|&lt;w</span> 时才可能同格，且同格概率为 <span class="math">1-|t|/w</span>。于是</div>
+  <div class="formula"><span class="math display">p(c)=\int_{-w}^{w}\left(1-\frac{|t|}{w}\right)\frac{1}{c}f_p\!\left(\frac{t}{c}\right)dt
+\quad\big(p=2:\ f_p(t)=\tfrac{1}{\sqrt{2\pi}}e^{-t^2/2}\big).</span></div>
+  <p class="desc"><span class="math">p(c)</span> 只依赖距离 <span class="math">c</span> 且单调递减：距离为 0 时 <span class="math">p(0)=1</span>，距离越大碰撞概率越小。这就是 L2 上的 LSH family；<span class="math">w</span> 控制桶宽，从而控制碰撞概率随距离衰减的曲线。Indyk–Motwani 最初的 LSH 用汉明空间比特采样（<span class="math">\Pr[\text{同桶}]=1-d_H/d</span>）；p-stable LSH 把同一思想推进到欧氏空间。</p>
+  <div class="tablewrap">
+    <table class="data-table">
+      <thead><tr><th>家族</th><th>相似度 / 距离</th><th>哈希函数</th><th>碰撞概率</th><th>出处</th></tr></thead>
+      <tbody>
+        <tr><td><b>比特采样 LSH</b></td><td>汉明距离 <span class="math">d_H</span></td><td>随机取 k 位</td><td class="num-cell"><span class="math">1-d_H/d</span></td><td>Indyk–Motwani 1998</td></tr>
+        <tr><td><b>SimHash</b></td><td>余弦 / 夹角 <span class="math">\theta</span></td><td><span class="math">\operatorname{sign}(w^\top x)</span></td><td class="num-cell"><span class="math">1-\theta/\pi</span></td><td>Charikar 2002</td></tr>
+        <tr><td><b>MinHash</b></td><td>Jaccard <span class="math">J</span></td><td><span class="math">\arg\min_{x\in S}\pi(x)</span></td><td class="num-cell"><span class="math">J(A,B)</span></td><td>Broder 1997</td></tr>
+        <tr><td><b>p-stable LSH</b></td><td>L2 / L1 距离 <span class="math">c</span></td><td><span class="math">\lfloor(a\cdot x+b)/w\rfloor</span></td><td class="num-cell"><span class="math">p(c)</span>（积分式）</td><td>Datar 等 2004</td></tr>
+      </tbody>
+    </table>
   </div>
 </section>
+<section class="lesson" id="banding">
+  <div class="lesson-head"><div class="num">03</div><div><h2>把碰撞概率变成 S 曲线：AND/OR 放大与更优 LSH</h2><div class="subtitle">Amplification · Banding · S-curve · Multi-probe · Cross-polytope</div></div></div>
+  <div class="thesisline">一个哈希函数的碰撞概率曲线是平缓的；把 <span class="math">r</span> 个取 AND、<span class="math">b</span> 组取 OR，它会在阈值处陡然上升，误召和漏召同时被压低。</div>
+  <p class="desc">设单个哈希函数的同桶概率是 <span class="math">s</span>（对 SimHash 是 <span class="math">1-\theta/\pi</span>，对 MinHash 是 Jaccard，对 p-stable 是 <span class="math">p(c)</span>）。<strong>AND 构造</strong>：<span class="math">r</span> 个独立哈希都相等才算匹配，概率变成 <span class="math">s^r</span>（压低误召）。<strong>OR 构造</strong>：复制 <span class="math">b</span> 组，任意一组匹配就算候选，概率变成</p>
+  <div class="formula"><span class="math display">P_{\text{candidate}}(s)=1-(1-s^r)^b.</span></div>
+  <p class="desc">这就是 <strong>banding</strong>（MinHash 把它叫 b 个 band、每个 band r 行；SimHash / p-stable 用同样的 L 张表结构）。调节 <span class="math">r,b</span> 可以把陡升阈值放在你关心的相似度附近：</p>
+  <div class="two-col">
+    <div class="minicard"><h3>阈值与陡峭度</h3><p>阈值大约在 <span class="math">s^*\approx (1/b)^{1/r}</span>（使候选概率接近 0.5 的位置）。<span class="math">r</span> 越大曲线越陡、越贵；<span class="math">b</span> 越大整体越向左移、召回升高但候选和哈希表也更多。选择 <span class="math">(r,b)</span> 就是在漏召与误召/空间之间做权衡。</p></div>
+    <div class="minicard"><h3>为什么这是「美」的</h3><p>所有参数选择都能从一条闭式公式解析出来：给定相似度阈值 <span class="math">t</span>、可接受漏召 <span class="math">\delta</span> 和误召 <span class="math">\epsilon</span>，直接解不等式选 <span class="math">r</span> 与 <span class="math">b</span>；碰撞概率直接连到查询时间指数（<span class="math">\rho=\ln p_1/\ln p_2</span>）。这是 LSH 能成为「理论 + 工程」双赢典范的原因。</p></div>
+  </div>
+  <h3 class="lab-title">更现代的经典结果（只列名字与贡献）</h3>
+  <p class="desc"><strong>Multi-probe LSH</strong>（Lv 等，VLDB 2007）：不增加哈希表，而是在查询时探测同一签名附近的若干桶，以更少表达到同等 recall。<strong>E2LSH</strong>（Andoni–Indyk）与 <strong>Cross-polytope LSH</strong>（Andoni 等，ICML 2015）给出了更优的冲突指数 <span class="math">\rho</span>，在欧氏/角度空间上接近已知理论下界。<strong>LSH 下界</strong>（Motwani–Naor–Panigrahy 2007；O'Donnell–Wu–Zhou，FOCS 2014 对球面 LSH 的紧界）说明 <span class="math">\rho</span> 不能无限好——这是 LSH 理论里最漂亮也最硬核的部分。</p>
+</section>
+
 <section class="lesson" id="lab">
-  <div class="lesson-head"><div class="num">04</div><div><h2>交互实验室：在 2D 点云上搜 Annoy</h2><div class="subtitle">Trees · search_k · recall@3</div></div></div>
-  <div class="thesisline">可点击图中任意位置移动查询点；一条条浅色斜线是第 1 棵树的随机超平面切分，树越多、<span class="math">search_k</span> 越大，漏掉的近邻越少，但访问的点也越多。</div>
+  <div class="lesson-head"><div class="num">04</div><div><h2>交互实验室：亲手验证 LSH 的三个公式</h2><div class="subtitle">SimHash hyperplanes · Banding S-curve · MinHash sampling</div></div></div>
+
+  <h3 class="lab-title" style="margin-top:6px">实验 A · SimHash：夹角决定碰撞概率</h3>
+  <p class="lab-note">拖动夹角 <span class="math">\theta</span>：圆上两个单位向量被随机高斯超平面（过原点的随机直线）切开。浅绿线表示两个向量落在同一侧（碰撞），浅红线表示被分到异侧；右侧统计 4000 次随机抽样与理论值 <span class="math">1-\theta/\pi</span> 对比。</p>
   <div class="lab-grid">
     <div class="viz">
-      <svg id="ann-cloud" class="cloud" viewBox="0 0 560 380" role="img" aria-label="二维点云、第一棵随机投影树的分割线与查询点的近邻搜索结果"></svg>
-      <div class="legend"><span><i class="dot" style="background:#4338ca"></i>查询点（点击移动）</span><span><i class="dot" style="background:#9aa9c4"></i>未访问</span><span><i class="dot" style="background:#b45309"></i>被访问</span><span><i class="dot" style="background:#2563a8"></i>返回的近邻</span><span><i class="dot" style="background:#12805f"></i>精确近邻圆环</span></div>
+      <svg id="sim-svg" class="lab-svg" viewBox="0 0 560 360" role="img" aria-label="SimHash：两个单位向量与随机超平面"></svg>
+      <div class="legend"><span><i class="ln" style="background:#12805f"></i>超平面两侧同号（碰撞）</span><span><i class="ln" style="background:#b42318"></i>超平面两侧异号</span><span><i style="background:#4338ca"></i>x</span><span><i style="background:#0e7490"></i>y</span></div>
     </div>
     <div class="tool-panel">
-      <div class="control" style="margin-top:0"><label for="ann-trees">树的数量 n_trees <output id="ann-trees-out">3</output></label><input id="ann-trees" type="range" min="1" max="8" step="1" value="3"></div>
-      <div class="control"><label for="ann-budget">访问预算 search_k <output id="ann-budget-out">20</output></label><input id="ann-budget" type="range" min="5" max="100" step="1" value="20"></div>
-      <div class="btnrow"><button type="button" class="btn small" id="ann-randq">随机查询点</button><button type="button" class="btn small" id="ann-regen">重新生成点集</button><button type="button" class="btn small" id="ann-same">原查询点</button></div>
+      <div class="control" style="margin-top:0"><label for="sim-theta">两向量夹角 θ <output id="sim-theta-out">60°</output></label><input id="sim-theta" type="range" min="0" max="180" step="1" value="60"></div>
       <div class="readout">
-        <div class="row"><span>点云规模 N</span><b>140</b></div>
-        <div class="row"><span>实际访问（去重） / N</span><b id="ann-visited">—</b></div>
-        <div class="row"><span>访问预算 search_k</span><b id="ann-budget-read">—</b></div>
-        <div class="row"><span>Recall@3</span><b id="ann-recall" style="font-size:15px">—</b></div>
-        <div class="row"><span>精确 top-3</span><b id="ann-exact">—</b></div>
-        <div class="row"><span>返回 top-3</span><b id="ann-ret">—</b></div>
+        <div class="row"><span>理论碰撞概率 1 − θ/π</span><b id="sim-theo">—</b></div>
+        <div class="row"><span>经验碰撞率（4000 次随机超平面）</span><b id="sim-emp">—</b></div>
+        <div class="row"><span>两者之差</span><b id="sim-diff">—</b></div>
+        <div class="row"><span>k = 16 位签名的期望汉明距离</span><b id="sim-ham">—</b></div>
       </div>
-      <p class="hint" id="ann-note">—</p>
+      <p class="hint" id="sim-note">—</p>
     </div>
   </div>
-  <p class="lab-note">教学简化说明：每棵树叶子最多 5 个点；搜索时用优先队列，近侧孩子优先访问，远侧分支按「查询点到分割超平面的距离」从小到大回溯，直到访问到的去重点数达到 <span class="math">search_k</span> 或队列为空。真实 Annoy 的预算按节点访问计、超平面选择与叶子布局也更精细，但「多树 + 优先队列 + 固定预算」的核心机制与此一致。点云由 4 个簇组成。想看「漏召回」：把树调到 1、预算调到 5，再点击不同位置。</p>
+
+  <h3 class="lab-title" style="margin-top:22px">实验 B · Banding S 曲线与 MinHash 采样</h3>
+  <p class="lab-note">拖 <span class="math">r</span>（每个 band 的行数）、<span class="math">b</span>（band 数）和相似度 <span class="math">s</span>，看候选概率 <span class="math">1-(1-s^r)^b</span> 的 S 曲线与阈值；同时用 <span class="math">s</span> 作为 Jaccard 构造两个集合 A、B，采样验证 MinHash 碰撞概率 = J。</p>
+  <div class="lab-grid">
+    <div class="viz">
+      <svg id="sc-svg" class="lab-svg" viewBox="0 0 560 300" role="img" aria-label="banding S 曲线：候选概率随相似度变化"></svg>
+      <div class="legend"><span><i class="ln" style="background:#4338ca"></i>P(s)=1−(1−sʳ)ᵇ</span><span><i class="ln" style="background:#12805f"></i>当前相似度 s</span><span><i class="ln" style="background:#b45309"></i>P=0.5 参考线</span></div>
+    </div>
+    <div class="tool-panel">
+      <div class="control" style="margin-top:0"><label for="sc-r">每个 band 的行数 r <output id="sc-r-out">4</output></label><input id="sc-r" type="range" min="1" max="10" step="1" value="4"></div>
+      <div class="control"><label for="sc-b">band 数量 b <output id="sc-b-out">8</output></label><input id="sc-b" type="range" min="1" max="16" step="1" value="8"></div>
+      <div class="control"><label for="sc-s">相似度 s（Jaccard / 碰撞概率）<output id="sc-s-out">0.60</output></label><input id="sc-s" type="range" min="0.05" max="0.99" step="0.01" value="0.60"></div>
+      <div class="readout">
+        <div class="row"><span>候选概率 P(s)</span><b id="sc-p">—</b></div>
+        <div class="row"><span>阈值 s*（P≈0.5 的解）</span><b id="sc-thr">—</b></div>
+        <div class="row"><span>P(0.5) / P(0.8)</span><b id="sc-p05">—</b></div>
+        <div class="row"><span>MinHash 理论 J</span><b id="mh-j">—</b></div>
+        <div class="row"><span>MinHash 经验碰撞（3000 次）</span><b id="mh-hit">—</b></div>
+      </div>
+      <div class="btnrow"><button type="button" class="btn small" id="mh-run">重新采样 3000 次</button></div>
+      <p class="hint" id="sc-note">—</p>
+    </div>
+  </div>
+  <p class="lab-note">实验 B 的 MinHash 采样：令全集 120 个元素，<span class="math">|A|=|B|=60</span>，交集大小 <span class="math">k=\operatorname{round}(120s/(1+s))</span>，于是 Jaccard <span class="math">J=k/(120-k)\approx s</span>；随机置换最先出现的元素等概率落在 <span class="math">A\cup B</span> 中，检验它是否落在交集里，就是在模拟 <span class="math">h_\pi(A)=h_\pi(B)</span>。样本量增大后经验值会收敛到理论 J。</p>
+</section>
+<section class="lesson" id="graphs">
+  <div class="lesson-head"><div class="num">05</div><div><h2>近邻图：NN-Descent 与 graph-based kNN 经典算法谱系</h2><div class="subtitle">kNN graph construction · NSW → HNSW → FANNG → NSG → Vamana / DiskANN → SPANN</div></div></div>
+  <div class="thesisline">LSH 用哈希把空间切碎；图方法反过来把点连成一张<em>可导航的近邻图</em>——先从入口跳到大致区域，再沿近邻边走细。</div>
+  <p class="desc"><strong>先说清两种「graph-based kNN」：</strong>① 构造 <strong>kNN 图</strong>（每个点连向它的 k 个最近邻）是图机器学习（谱聚类、标签传播、UMAP、最近邻分类）的输入；② 把近邻图当作<strong>ANN 搜索索引</strong>，查询时在图上贪心走。两者都叫 graph-based kNN，但问题不同。</p>
+
+  <h3 class="lab-title" style="margin-top:6px">A. 构造 kNN 图：暴力 O(n²) → NN-Descent</h3>
+  <p class="desc">n 个点两两算距离是 <span class="math">O(n^2)</span>，不可扩展。经典近似算法 <strong>NN-Descent</strong>（Dong, Moses, Li，WWW 2011）利用「邻居的邻居大概率也是邻居」的局部性：每个点维护当前 k 近邻列表；每轮对每个点 v，从它的邻居的邻居（以及反向邻居）中采样候选，用局部 join 计算距离并更新列表；重复几轮直到几乎不变。它把复杂度在常见数据上拉到近线性，成为 pynndescent / UMAP / kGraph 等方法的基础。</p>
+  <div class="pseudo">NN-Descent（思想版）
+for each point v: B[v] ← 随机取 k 个初始邻居
+repeat:
+  for each point v:
+    S ← ∅
+    for u in B[v]:          S ← S ∪ B[u]          // 邻居的邻居
+    for u in reverseNbr(v): S ← S ∪ B[u]
+    for each candidate x in 随机采样(S):
+        计算 d(v,x)；如果比 B[v] 里最远的更近，就加入 B[v]
+until 更新数量足够少
+return 每个点的 k 近邻表 → 连边得到 kNN 图</div>
+  <div class="subtle"><b>RNG 剪枝与几何：</b>直接对每个点连 k 条边会产生很多冗余短边。相对邻域图（Relative Neighborhood Graph, RNG）的规则是：若存在另一点 r 使 <span class="math">d(e,r)&lt;d(e,q)</span>，就认为 e 被 r「覆盖」、不作为 q 的邻居。这一多样性规则保证了长程边不易被短边集群淹没，后来被 NSG、Vamana 等图索引直接借用。</div>
+
+  <h3 class="lab-title" style="margin-top:18px">B. 用近邻图做 ANN 搜索：经典图索引谱系</h3>
+  <div class="tablewrap">
+    <table class="data-table">
+      <thead><tr><th>算法</th><th>年份 / 会议</th><th>核心机制</th><th>关键点</th></tr></thead>
+      <tbody>
+        <tr><td><b>NSW</b></td><td class="num-cell">2014</td><td>可导航小世界图：同时保留长程边（导航）与短程边（精确）；贪心游走</td><td>提出「长程 + 短程」共存思想；查询易陷入局部极小</td></tr>
+        <tr><td><b>HNSW</b></td><td class="num-cell">2016 / TPAMI 2018</td><td>多层图：上层稀疏跳远、下层稠密；指数层高 + 贪心下降；插入时用启发式选邻居（候选 e 若与已选邻居 r 更近就丢弃），<code>efConstruction</code> / <code>efSearch</code></td><td>高维 recall–latency Pareto 前沿标杆；内存和动态删除是工程痛点</td></tr>
+        <tr><td><b>FANNG</b></td><td class="num-cell">2016</td><td>用近似 Delaunay 图与 RNG 剪枝构造导航图，查询贪心回溯</td><td>几何性质好；高维构建成本高</td></tr>
+        <tr><td><b>NSG</b></td><td class="num-cell">VLDB 2019</td><td>RNG 剪枝 + 近似 Delaunay 图 + 固定入口点，构造<strong>单调搜索网络</strong></td><td>减少局部极小；固定入口保证任何查询路径长度有界（hop 数）</td></tr>
+        <tr><td><b>Vamana / DiskANN</b></td><td class="num-cell">NeurIPS 2019</td><td>单层图 + <code>RobustPrune(α)</code> 保留长程边；图与向量存 SSD，内存放压缩表示</td><td>十亿级向量、高召回；α 控制长程边；disk-aware</td></tr>
+        <tr><td><b>SPANN</b></td><td class="num-cell">NeurIPS 2021</td><td>内存倒排索引（簇中心）+ SSD 上的近邻图/向量列表，按查询自适应分配预算</td><td>内存受限十亿级检索的新经典</td></tr>
+        <tr><td><b>NGT / ONNG</b></td><td class="num-cell">2018 起</td><td>树 + 图混合索引，用度数与边剪枝控制连通性</td><td>工程上在召回/内存间平衡好</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="desc">和 LSH 相比，图索引的理论证明没有那么干净：HNSW 的 <span class="math">O(\log n)</span> 是经验/启发式分析，NSG 的 hop 数界依赖于构造出的「单调搜索网络」性质，Delaunay/RNG 的几何保证在高维也退化。但它赢在实际 recall–latency Pareto 曲线上。下一页我们专门做 <strong>graph-based kNN 交互实验室</strong>：看 HNSW 分层与启发式选邻居如何影响访问点数，并把 IVF-PQ 量化检索一起补齐。</p>
 </section>
 
 <section class="lesson" id="cheat">
-  <div class="lesson-head"><div class="num">05</div><div><h2>速查表、边界与两道自检</h2><div class="subtitle">Cheat sheet · Trade-offs · Quick checks</div></div></div>
+  <div class="lesson-head"><div class="num">06</div><div><h2>速查表与两道自检</h2><div class="subtitle">Cheat sheet · Quick checks</div></div></div>
   <div class="tablewrap">
     <table class="data-table">
-      <thead><tr><th>内容</th><th>核心结论 / 公式</th><th>备注</th></tr></thead>
+      <thead><tr><th>方法 / 结论</th><th>公式 / 核心</th><th>备注</th></tr></thead>
       <tbody>
-        <tr><td><b>精确 kNN</b></td><td class="num-cell"><span class="math">O(nd)</span>，算全部距离</td><td>小数据、要求绝对精确或做离线评估的基准</td></tr>
-        <tr><td><b>维数灾难</b></td><td class="num-cell">距离集中、树剪枝失效</td><td>树方法通常只适合低维；高维要靠随机/图/量化</td></tr>
-        <tr><td><b>LSH</b></td><td class="num-cell"><span class="math">\Pr[h(x)=h(y)]=1-\theta/\pi</span></td><td>多表 L 提高 recall；MinHash 用于 Jaccard</td></tr>
-        <tr><td><b>随机投影树</b></td><td class="num-cell">随机超平面递归切分 + 优先队列回溯</td><td>Annoy / FLANN / 随机 k-d 森林</td></tr>
-        <tr><td><b>NN-Descent</b></td><td class="num-cell">用邻居的邻居迭代更新 k 近邻列表</td><td>构造 kNN 图；不是 ANN 搜索索引</td></tr>
-        <tr><td><b>Recall@k</b></td><td class="num-cell"><span class="math">|\mathrm{Returned}_k\cap \mathrm{Exact}_k|/k</span></td><td>ANN 与 QPS / 内存 / 构建时间一起看</td></tr>
+        <tr><td><b>SimHash</b></td><td class="num-cell"><span class="math">\Pr[\text{碰撞}]=1-\theta/\pi</span></td><td>随机高斯超平面；k 位签名汉明距离 ≈ kθ/π</td></tr>
+        <tr><td><b>MinHash</b></td><td class="num-cell"><span class="math">\Pr[h(A)=h(B)]=J(A,B)</span></td><td>随机置换最小元素；banding 去重经典</td></tr>
+        <tr><td><b>p-stable LSH</b></td><td class="num-cell"><span class="math">p(c)=\int_{-w}^{w}(1-|t|/w)\frac1c f_p(t/c)dt</span></td><td>p=2 高斯，p=1 Cauchy；碰撞随距离单调降</td></tr>
+        <tr><td><b>Banding S 曲线</b></td><td class="num-cell"><span class="math">P(s)=1-(1-s^r)^b</span></td><td>r 行 AND、b 个 band OR；阈值 <span class="math">\approx(1/b)^{1/r}</span></td></tr>
+        <tr><td><b>Multi-probe / Cross-polytope</b></td><td class="num-cell">查邻近桶；更优冲突指数 ρ</td><td>减少表数 / 接近 LSH 下界</td></tr>
+        <tr><td><b>NN-Descent</b></td><td class="num-cell">邻居的邻居 + 反向邻居局部 join</td><td>构造 kNN 图；近线性、可并行</td></tr>
+        <tr><td><b>图索引</b></td><td class="num-cell">NSW→HNSW→NSG→Vamana/DiskANN→SPANN</td><td>分层 / 长程边 / RNG 剪枝 / SSD 布局</td></tr>
       </tbody>
     </table>
   </div>
-  <div class="two-col">
-    <div class="minicard"><h3>边界与常见坑</h3><p>① 把 ANN 索引用于训练集和测试集的距离评估却不一致（如索引里归一化了、查询忘了归一化）；② 余弦检索忘记归一化或把内积当欧氏；③ 只看 recall 不看延迟和内存；④ 高维低秩不明显的向量，随机投影树需要很多树且 recall 上不去，应换 HNSW / IVF-PQ；⑤ 点集动态更新频繁时，Annoy 的追加树会导致召回和内存逐渐变差。</p></div>
-    <div class="minicard"><h3>一句话总结</h3><p>向量检索的本质是放弃「一定找到精确近邻」，换取「只访问一小部分点」。树与 LSH 用空间划分/哈希剪枝，Annoy 用随机投影森林和固定访问预算把 recall 变成一个可调旋钮；下一页的 HNSW 与 IVF-PQ 则分别用图导航和向量量化把这条 Pareto 前沿推得更远。</p></div>
-  </div>
-  <details class="ex"><summary>1. 为什么 k-d tree 在低维很快，但到了高维「退化为线性扫描」？</summary><div class="ans">k-d tree 沿坐标轴切分，查询时若查询点到分割轴的距离大于当前第 k 近的距离，就剪掉另一侧。低维时球体积小，剪枝多；高维时几乎所有点都在超球壳上、距离趋于接近，查询点到分割轴的距离很难超过当前第 k 近距离，于是大部分分支都要访问，趋近 O(nd)。</div></details>
-  <details class="ex"><summary>2. 在 Annoy 里把 <span class="math">search_k</span> 从 20 调到 100，recall 和延迟会怎么变？如果把 <span class="math">n_trees</span> 从 3 调到 8 呢？</summary><div class="ans">两者通常都会提高 recall、增加延迟/内存：<span class="math">search_k</span> 是一轮查询的访问预算，越大回溯越充分；<span class="math">n_trees</span> 增大让不同随机切分覆盖更多分支，单棵树漏掉的近邻更容易被其他树补回来，同时构建/内存增加。实际要按 recall@k 与延迟目标做网格搜索选参数。</div></details>
+  <details class="ex"><summary>1. 两个集合 <span class="math">|A|=10, |B|=12, |A\cap B|=6</span>，MinHash 碰撞概率是多少？如果用 r=3, b=6 做 banding，成为候选的概率是多少？</summary><div class="ans"><span class="math">J=6/(10+12-6)=6/16=0.375</span>，所以单个 MinHash 碰撞概率 0.375。候选概率 <span class="math">1-(1-0.375^3)^6=1-(1-0.0527)^6\approx0.277</span>。</div></details>
+  <details class="ex"><summary>2. HNSW 插入时的启发式选邻居，如果不做「多样性剪枝」而是直接保留距离最近的 M 个候选，会出现什么问题？</summary><div class="ans">邻居会全部挤在同一个局部簇里，缺少连接远处簇的长程边。查询从入口贪心下降时容易卡在局部极小或需要很多跳；启发式规则让候选 e 只有在它不比任何已选邻居更接近新节点时（即与已选邻居相比没有「被覆盖」）才被保留，从而保留通往不同方向的长程边，提升图的可导航性。</div></details>
 </section>
 
-<p class="foot">少年游 · 向量检索 I · 点云、随机投影树与搜索均在浏览器本地计算</p>
+<p class="foot">少年游 · kNN 与 LSH · 交互为 2D 可视化与本地采样模拟</p>
 </div>
 <script src="../../assets/vendor/katex.min.js"></script>
 <script src="../../assets/topnav.js?v=3"></script>
-<script src="app.js?v=1"></script>
+<script src="lsh-lab.js?v=1"></script>
 </body>
 </html>
