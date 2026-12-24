@@ -19,7 +19,8 @@
 html{scroll-behavior:smooth;scroll-padding-top:78px}
 body{margin:0;background:radial-gradient(ellipse at 74% -10%,rgba(37,99,168,.12),transparent 42%),var(--bg);color:var(--fg);font:400 var(--fs-base)/1.75 var(--sans);-webkit-font-smoothing:antialiased}
 b,strong{font-weight:700}
-code{font-family:var(--mono)}
+code,.mono{font-family:var(--mono)}
+.mono{font-size:12.5px}
 a{color:var(--blue);text-decoration:none}
 a:hover{text-decoration:underline}
 button{font:inherit;cursor:pointer}
@@ -144,6 +145,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,.gnode:focus-visible{ou
 .data-table tr.heur td b{color:var(--mut);font-weight:600}
 .data-table tr.ref td{background:var(--panel2);color:var(--mut)}
 .heur-tag{display:inline-block;font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:0 6px;line-height:1.6}
+.pseudo-card{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:13px 14px;margin:12px 0}
+.pseudo-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:3px}
+.pseudo-card h3{margin:0;font-size:var(--fs-md);line-height:1.45}
+.pseudo-card .meta{font-family:var(--mono);font-size:var(--fs-xs);color:var(--mut)}
+.pseudo-card p{margin:4px 0 0;color:var(--mut);font-size:var(--fs-sm);line-height:1.68}
+.pseudo{border:1px solid var(--line);background:var(--bg2);border-radius:10px;padding:11px 13px;margin:9px 0 0;font-family:var(--mono);font-size:13px;line-height:1.7;overflow-x:auto;white-space:pre;tab-size:2;color:var(--fg)}
 .foot{color:var(--mut);font-size:var(--fs-xs);line-height:1.7;text-align:center;margin:24px 0 0;padding-top:14px;border-top:1px solid var(--line)}
 @media(max-width:820px){.two-col,.alglist,.thesis,.lab-grid,.rr-wrap{grid-template-columns:1fr}.shell{padding-left:16px;padding-right:16px}}
 @media(max-width:540px){body{font-size:14.5px}.hero h1{font-size:29px}.lesson h2{font-size:19px}.thesisline{font-size:15.5px}}
@@ -182,8 +189,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,.gnode:focus-visible{ou
   <a href="#greedy">02 贪心与 CELF</a>
   <a href="#rr">03 反向可达</a>
   <a href="#lineage">04 采样谱系</a>
-  <a href="#lab">05 对比实验室</a>
-  <a href="#table">06 速查表</a>
+  <a href="#pseudo">05 伪代码</a>
+  <a href="#lab">06 对比实验室</a>
+  <a href="#table">07 速查表</a>
 </nav>
 
 <section class="lesson" id="problem">
@@ -310,8 +318,135 @@ loop:
   <p class="lab-note"><b>启发式旁支（不展开）：</b>Degree Discount、MIA / PMIA、IRIE、SimPath 等用度数、最大影响树或路径概率直接近似边际增益。它们工程上常用、速度快，但没有 (1−1/e) 近似保证，因此只作为谱系备注出现在速查表。</p>
 </section>
 
+<section class="lesson" id="pseudo">
+  <div class="lesson-head"><div class="num">05</div><div><h2>算法细节：伪代码</h2><div class="subtitle">Canonical algorithms · high-level pseudocode</div></div></div>
+  <div class="thesisline">同一套记号：图 G、种子数 k、影响函数 σ(S)、每次边际估计用 R 次传播模拟、RR 集采样数为 θ。</div>
+  <p class="desc">下面按「贪心 → 惰性加速 → RR 集与最大覆盖 → 采样谱系」的顺序给出经典算法的高层伪代码。采样家族共享同一段覆盖贪心，真正的差别在样本量 θ 和停止判定上。</p>
+
+  <div class="pseudo-card">
+    <div class="pseudo-head"><h3>Greedy（KMP 贪心）</h3><span class="meta">Kempe, Kleinberg, Tardos · KDD 2003</span></div>
+    <pre class="pseudo">Greedy(G, k, R):
+  S ← ∅
+  for t = 1 … k do
+      best ← null;  bestGain ← −∞
+      for each v ∈ V \ S do
+          gain ← 0
+          for r = 1 … R do
+              G_r ← sampleLiveEdgeGraph(G)          // IC: 每条边以 p_uv 独立保留
+              gain ← gain + |Reach(G_r, S ∪ {v})| − |Reach(G_r, S)|
+          gain ← gain / R                           // 估计 σ(S∪{v}) − σ(S)
+          if gain > bestGain then
+              bestGain ← gain;  best ← v
+      S ← S ∪ {best}
+  return S</pre>
+    <p>朴素实现对每个候选节点做 R 次 Monte Carlo 传播估计；次模性保证每轮取最大边际增益的贪心达到 (1−1/e) 近似。</p>
+  </div>
+
+  <div class="pseudo-card">
+    <div class="pseudo-head"><h3>CELF（及 CELF++ 的加速）</h3><span class="meta">Leskovec et al. · KDD 2007；Goyal et al. · WWW 2011</span></div>
+    <pre class="pseudo">CELF(G, k, R):
+  S ← ∅
+  for each v ∈ V do
+      δ[v] ← EstimateGain(G, S, v, R)      // 初始边际增益
+      last[v] ← 0
+  Q ← buildMaxHeap over (δ[v], v)          // 缓存增益是当前上界
+
+  for t = 1 … k do
+      loop:
+          (ub, v) ← Q.popMax()
+          if last[v] = t then              // 本轮已重算，且仍是最大值
+              break
+          δ[v] ← EstimateGain(G, S, v, R)  // 只用当前 S 重算这个堆顶
+          last[v] ← t
+          Q.push((δ[v], v))
+      S ← S ∪ {v}
+  return S</pre>
+    <p><b>CELF++ 的额外优化：</b>在 CELF 基础上复用上一轮的候选顺序与已算出的次优候选，减少重复重算与入堆；返回与 Greedy 完全相同的种子集，不改变近似保证。由于种子集变大时 δ 只降不升，缓存的 δ 永远是合法上界，这是整个惰性求值成立的前提。</p>
+  </div>
+
+  <div class="pseudo-card">
+    <div class="pseudo-head"><h3>RR 集采样 + 最大覆盖贪心（RR-set 家族共同内核）</h3><span class="meta">RIS / TIM / TIM+ / IMM / SSA 的共享部分</span></div>
+    <pre class="pseudo">SampleRRSets(G, θ):
+  U ← ∅
+  for i = 1 … θ do
+      u_i ← 从 V 中均匀随机选一个目标节点
+      G_i ← sampleLiveEdgeGraph(G)            // 每条边以 p_uv 独立保留
+      RR_i ← ReverseBFS(G_i, u_i)             // 在 G_i 中能到达 u_i 的节点集
+      U ← U ∪ { RR_i }
+  return U
+
+RRCover(G, k, θ):
+  U ← SampleRRSets(G, θ)
+  S ← ∅
+  for t = 1 … k do
+      v* ← argmax_{v ∈ V \ S} |{ RR ∈ U : v ∈ RR and RR ∩ S = ∅ }|
+      S ← S ∪ {v*}
+  return S, { RR ∈ U : RR ∩ S ≠ ∅ }</pre>
+    <p>选点循环就是最大覆盖的贪心：每次选「还能新覆盖最多未覆盖 RR 集」的节点。若覆盖了 c 个 RR 集，则影响力估计为 σ̂(S) = n · c / θ；因为最大覆盖也是单调次模的，这一步同样有 (1−1/e) 近似。对集合做惰性求值也可套用 CELF 的思路。</p>
+  </div>
+
+  <div class="pseudo-card">
+    <div class="pseudo-head"><h3>RIS</h3><span class="meta">Borgs, Brautbar, Chayes, Lucier · SODA 2014</span></div>
+    <pre class="pseudo">RIS(G, k, ε, δ):
+  θ ← RIS_SampleSize(n, ε, δ)             // 由 Chernoff 界确定的样本数（常数较保守）
+  U ← SampleRRSets(G, θ)
+  S ← MaxCoverGreedy(U, k)                // 即 RRCover 的选点循环
+  return S                                // 以至少 1−δ 概率达到 (1−1/e−ε)·OPT</pre>
+    <p>RIS 的贡献是首次把 RR 集采样和最大覆盖接起来，并证明近线性期望时间与 (1−1/e−ε) 近似。它奠定了整套框架；后续工作主要在解决「θ 取多大才不浪费」这个问题。</p>
+  </div>
+
+  <div class="pseudo-card">
+    <div class="pseudo-head"><h3>TIM / TIM+</h3><span class="meta">Tang, Xiao, Shi · SIGMOD 2014</span></div>
+    <pre class="pseudo">TIM / TIM+ (G, k, ε, δ):
+  // 阶段 1：先采少量 RR 集并贪心，得到 OPT 的下界 L
+  U₀ ← SampleRRSets(G, θ₀(k, ε, δ))       // θ₀ = O((k + ℓ) n log n / ε²) 量级
+  S₀ ← MaxCoverGreedy(U₀, k)
+  L  ← n · |covered(U₀, S₀)| / |U₀|       // 用覆盖比例估计 OPT 下界
+
+  // 阶段 2：用 L 收紧总样本数，再覆盖一次
+  θ ← SampleSizeFromOPT(n, k, ε, δ, L)    // TIM: Chernoff 界；TIM+: 更紧的二项分布界
+  U ← U₀ ∪ SampleRRSets(G, θ − |U₀|)
+  S ← MaxCoverGreedy(U, k)
+  return S</pre>
+    <p>TIM 通过 OPT 下界避免盲目采太多 RR 集；TIM+ 把保守的 Chernoff 界换成更紧的二项分布界，进一步减少样本数，同时保持相同近似保证。</p>
+  </div>
+
+  <div class="pseudo-card">
+    <div class="pseudo-head"><h3>IMM</h3><span class="meta">Tang, Shi, Xiao · SIGMOD 2015</span></div>
+    <pre class="pseudo">IMM(G, k, ε, δ):
+  ℓ ← ℓ(k, ε, δ)                           // martingale 分析中的常数
+  U ← ∅;  θ ← 0
+  loop:
+      θ_next ← min(2·θ, IMM_StopSampleCount(n, k, ε, δ, ℓ))
+      U ← U ∪ SampleRRSets(G, θ_next − |U|)
+      S ← MaxCoverGreedy(U, k)
+      c ← |{ RR ∈ U : RR ∩ S ≠ ∅ }|
+      if c ≥ IMM_CoverageThreshold(θ_next, n, k, ε, δ, ℓ) then
+          return S                         // 鞅置信序列判定已够准，停止采样
+      θ ← θ_next</pre>
+    <p>IMM 用鞅（martingale）置信序列来判定何时停止，而不是静态地套一个最坏情况界；样本复杂度接近理论下界，是 RR 家族里最常被当作强基线的算法。</p>
+  </div>
+
+  <div class="pseudo-card">
+    <div class="pseudo-head"><h3>Stop-and-Stare / SSA（及 D-SSA）</h3><span class="meta">Nguyen et al. · SIGMOD 2016</span></div>
+    <pre class="pseudo">Stop-and-Stare / SSA(G, k, ε, δ):
+  λ ← λ(k, ε, δ)                           // 每轮需要达到的覆盖门槛
+  θ ← λ;  U ← ∅
+  loop:
+      U ← U ∪ SampleRRSets(G, θ − |U|)
+      S ← MaxCoverGreedy(U, k)
+      c ← |{ RR ∈ U : RR ∩ S ≠ ∅ }|
+      if c ≥ λ then
+          return S                         // 达到验证门槛，立即停止
+      θ ← 2·θ                              // 否则样本量翻倍，边采边验证</pre>
+    <p>Stop-and-Stare / SSA 不预先固定 θ：每轮采样后都检查当前种子集是否已经过验证门槛，够准就立即返回，因此实践上往往比固定样本数的算法跑得快。D-SSA 是面向超大规模网络的流式 / 分组变体。</p>
+  </div>
+
+  <p class="lab-note"><b>说明：</b>以上是各论文算法的高层骨架，省略了不同论文里 θ 的精确常数、边界处理与实现细节；各算法对 (ε, δ) 的具体门槛公式以原论文为准。观察重点：所有 RR 类算法都共用 <span class="mono">RRCover</span> 这一段，差异集中在「<span class="mono">SampleRRSets</span> 调用多少次、什么时候停」。</p>
+</section>
+
 <section class="lesson" id="lab">
-  <div class="lesson-head"><div class="num">05</div><div><h2>对比实验室：同一张图上的四种实现</h2><div class="subtitle">Greedy · CELF · CELF++ · RR-set Greedy（教学实现）</div></div></div>
+  <div class="lesson-head"><div class="num">06</div><div><h2>对比实验室：同一张图上的四种实现</h2><div class="subtitle">Greedy · CELF · CELF++ · RR-set Greedy（教学实现）</div></div></div>
   <div class="thesisline">同一张 12 节点 IC 图、同一批传播样本：看看惰性加速省了多少计算，RR 采样又省掉了多少模拟。</div>
   <p class="desc">Greedy / CELF / CELF++ 共享同一批 <strong>200 张 live-edge 图</strong>，所以选出的种子完全一致，差别只在候选边际增益的估计次数；RR-set Greedy 使用 <strong>300 个独立采样的 RR 集</strong>，估计值为 12 × 覆盖数 / 300，可能有采样误差。另加一行小图上的<strong>样本池最优</strong>作参照。</p>
   <div class="btnrow" style="align-items:center"><div class="control" style="flex:1;min-width:180px;margin:0"><label for="cmp-k">种子数 k <output id="cmp-k-out">3</output></label><input id="cmp-k" type="range" min="1" max="5" step="1" value="3"></div><button type="button" class="btn pri" id="cmp-run">重新运行</button></div>
@@ -325,7 +460,7 @@ loop:
 </section>
 
 <section class="lesson" id="table">
-  <div class="lesson-head"><div class="num">06</div><div><h2>速查表与一句话</h2><div class="subtitle">Classic algorithms at a glance</div></div></div>
+  <div class="lesson-head"><div class="num">07</div><div><h2>速查表与一句话</h2><div class="subtitle">Classic algorithms at a glance</div></div></div>
   <div class="thesisline">次模性保证贪心；反向可达集让这个贪心只靠采样就能运行。其余经典算法，都是围绕「把采样数取紧、把停止条件证对、把重算省掉」做的打磨。</div>
   <div class="tablewrap">
     <table class="data-table">
