@@ -1,0 +1,62 @@
+{
+  "slug": "graph-knn",
+  "title": "graph-based kNN：从 NN-Descent 到 HNSW 与 Vamana",
+  "subtitle": "kNN 图构造 · NSW / HNSW / FANNG / NSG / Vamana / DiskANN / SPANN",
+  "summary": "近邻图的两条主线：一是把每个点连向 k 近邻构造 kNN 图（NN-Descent、RNG、Delaunay），二是用可导航近邻图做 ANN 搜索（NSW→HNSW→FANNG→NSG→Vamana/DiskANN→SPANN）。配 HNSW 分层与 efSearch 交互实验室。",
+  "category": "search-retrieval",
+  "tags": [
+    "graph-based kNN",
+    "HNSW",
+    "NSW",
+    "NSG",
+    "Vamana",
+    "DiskANN",
+    "NN-Descent",
+    "kNN 图",
+    "可交互"
+  ],
+  "keywords": [
+    "Graph-based kNN",
+    "kNN graph",
+    "NN-Descent",
+    "RNG",
+    "Relative Neighborhood Graph",
+    "Delaunay",
+    "NSW",
+    "Navigable Small World",
+    "HNSW",
+    "Hierarchical Navigable Small World",
+    "efSearch",
+    "efConstruction",
+    "heuristic neighbor selection",
+    "FANNG",
+    "NSG",
+    "Monotonic Search Network",
+    "Vamana",
+    "DiskANN",
+    "RobustPrune",
+    "SPANN",
+    "NGT",
+    "ONNG",
+    "Approximate Nearest Neighbor",
+    "ANN",
+    "近邻图",
+    "图索引",
+    "向量检索",
+    "近似最近邻"
+  ],
+  "paper": {
+    "title": "Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs",
+    "authors": [
+      "Yu. A. Malkov",
+      "D. A. Yashunin"
+    ],
+    "year": 2018,
+    "venue": "IEEE TPAMI (arXiv:1603.09320)",
+    "url": "https://arxiv.org/abs/1603.09320"
+  },
+  "difficulty": "中等",
+  "status": "已整理",
+  "date": "2026-12-24",
+  "featured": true
+}

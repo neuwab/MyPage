@@ -62,7 +62,7 @@
       "name": "搜索与检索",
       "description": "倒排索引、BM25、向量检索与 ANN 索引、Learning to Rank 与网页排名。",
       "color": "#4338ca",
-      "count": 2
+      "count": 3
     },
     {
       "id": "other",
@@ -73,6 +73,72 @@
     }
   ],
   "items": [
+    {
+      "slug": "graph-knn",
+      "title": "graph-based kNN：从 NN-Descent 到 HNSW 与 Vamana",
+      "subtitle": "kNN 图构造 · NSW / HNSW / FANNG / NSG / Vamana / DiskANN / SPANN",
+      "summary": "近邻图的两条主线：一是把每个点连向 k 近邻构造 kNN 图（NN-Descent、RNG、Delaunay），二是用可导航近邻图做 ANN 搜索（NSW→HNSW→FANNG→NSG→Vamana/DiskANN→SPANN）。配 HNSW 分层与 efSearch 交互实验室。",
+      "category": "search-retrieval",
+      "tags": [
+        "graph-based kNN",
+        "HNSW",
+        "NSW",
+        "NSG",
+        "Vamana",
+        "DiskANN",
+        "NN-Descent",
+        "kNN 图",
+        "可交互"
+      ],
+      "keywords": [
+        "Graph-based kNN",
+        "kNN graph",
+        "NN-Descent",
+        "RNG",
+        "Relative Neighborhood Graph",
+        "Delaunay",
+        "NSW",
+        "Navigable Small World",
+        "HNSW",
+        "Hierarchical Navigable Small World",
+        "efSearch",
+        "efConstruction",
+        "heuristic neighbor selection",
+        "FANNG",
+        "NSG",
+        "Monotonic Search Network",
+        "Vamana",
+        "DiskANN",
+        "RobustPrune",
+        "SPANN",
+        "NGT",
+        "ONNG",
+        "Approximate Nearest Neighbor",
+        "ANN",
+        "近邻图",
+        "图索引",
+        "向量检索",
+        "近似最近邻"
+      ],
+      "paper": {
+        "title": "Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs",
+        "authors": [
+          "Yu. A. Malkov",
+          "D. A. Yashunin"
+        ],
+        "year": 2018,
+        "venue": "IEEE TPAMI (arXiv:1603.09320)",
+        "url": "https://arxiv.org/abs/1603.09320"
+      },
+      "difficulty": "中等",
+      "status": "已整理",
+      "date": "2026-12-24",
+      "featured": true,
+      "entry": "demos/graph-knn/index.html",
+      "cover": "demos/graph-knn/cover.svg",
+      "categoryName": "搜索与检索",
+      "searchText": "graph-knn graph-based knn：从 nn-descent 到 hnsw 与 vamana knn 图构造 · nsw / hnsw / fanng / nsg / vamana / diskann / spann 近邻图的两条主线：一是把每个点连向 k 近邻构造 knn 图（nn-descent、rng、delaunay），二是用可导航近邻图做 ann 搜索（nsw→hnsw→fanng→nsg→vamana/diskann→spann）。配 hnsw 分层与 efsearch 交互实验室。 search-retrieval 搜索与检索 graph-based knn hnsw nsw nsg vamana diskann nn-descent knn 图 可交互 graph-based knn knn graph nn-descent rng relative neighborhood graph delaunay nsw navigable small world hnsw hierarchical navigable small world efsearch efconstruction heuristic neighbor selection fanng nsg monotonic search network vamana diskann robustprune spann ngt onng approximate nearest neighbor ann 近邻图 图索引 向量检索 近似最近邻 efficient and robust approximate nearest neighbor search using hierarchical navigable small world graphs yu. a. malkov d. a. yashunin 2018 ieee tpami (arxiv:1603.09320) 中等 已整理 2026-12-24"
+    },
     {
       "slug": "vector-search-annoy",
       "title": "kNN 与 LSH：随机超平面、MinHash 与近邻图",
@@ -1082,7 +1148,9 @@
     "BM25",
     "BPR",
     "CTR 预估",
+    "DiskANN",
     "FM",
+    "HNSW",
     "ItemCF",
     "KV Cache",
     "LSH",
@@ -1090,6 +1158,8 @@
     "MoCo",
     "NCE",
     "NN-Descent",
+    "NSG",
+    "NSW",
     "PCA",
     "PMI",
     "SGD",
@@ -1099,7 +1169,9 @@
     "Transformer",
     "UserCF",
     "VJP",
+    "Vamana",
     "YOLO",
+    "graph-based kNN",
     "kNN 图",
     "pickle",
     "word2vec",
@@ -1173,10 +1245,10 @@
     "风险管理"
   ],
   "stats": {
-    "items": 18,
+    "items": 19,
     "categories": 9,
     "categoriesUsed": 7,
-    "tags": 96,
+    "tags": 102,
     "lastUpdated": "2026-12-24"
   }
 }

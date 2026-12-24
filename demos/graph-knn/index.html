@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f4f7">
+<title>graph-based kNN：从 NN-Descent 到 HNSW 与 Vamana · 少年游</title>
+<meta name="description" content="graph-based kNN 专页：kNN 图构造（NN-Descent、RNG、Delaunay）与图 ANN 索引谱系（NSW、HNSW、FANNG、NSG、Vamana/DiskANN、SPANN、NGT），附 HNSW 分层与 efSearch 交互实验室。">
+<link rel="stylesheet" href="../../assets/topnav.css?v=3">
+<link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div class="topline"><span id="progress"></span></div>
+<div class="shell">
+<header class="mast">
+  <div class="brand"><span class="brandmark">GNN</span><span>Graph-based kNN <b>· 近邻图与图索引</b></span></div>
+  <div class="actions"><button class="ghostbtn" onclick="window.print()" type="button">打印 / 导出 PDF</button></div>
+</header>
+
+<section class="hero" id="top">
+  <div class="eyebrow">Search &amp; Retrieval · kNN Graphs · HNSW · NSG · Vamana</div>
+  <h1>graph-based kNN：<em>从 NN-Descent 到 HNSW 与 Vamana</em></h1>
+  <p>近邻图这条线要回答两个问题：<strong>怎么把 kNN 图便宜地建出来</strong>（每个点连向它的 k 个最近邻，是谱聚类、UMAP、标签传播的输入）；<strong>怎么把近邻图当成 ANN 搜索索引</strong>（从入口点出发在图上贪心游走，HNSW / NSG / Vamana 是这条线的经典）。</p>
+  <div class="hero-meta">
+    <span class="chip"><strong>NN-Descent</strong> 邻居的邻居 + 局部 join</span>
+    <span class="chip"><strong>NSW → HNSW</strong> 多层可导航图</span>
+    <span class="chip"><strong>FANNG / NSG</strong> Delaunay / RNG / 单调网络</span>
+    <span class="chip"><strong>Vamana / DiskANN</strong> RobustPrune(α) + SSD</span>
+    <span class="chip"><strong>1</strong> 个交互实验室</span>
+  </div>
+  <div class="thesis">
+    <article><small>kNN 图构造 · 一句话</small><strong>不需要算全部 n² 对距离：从当前近邻的邻居里找候选，反复局部更新，就能逼近真实的 kNN 图（NN-Descent）。</strong></article>
+    <article><small>图索引搜索 · 一句话</small><strong>上层稀疏长程边负责跳到附近，下层稠密短程边负责精细定位；查询只访问图的一小部分。</strong></article>
+  </div>
+  <div class="callout"><b>系列位置：</b>「搜索与检索」第三页（原计划第 3 页 graph-based kNN 专页）。上一页是 kNN 基础与 LSH 完整证明；下一页 IVF-PQ 与量化向量检索（DiskANN / SPANN 会在那页继续展开 SSD 布局），最后 Learning to Rank 与 PageRank。</div>
+</section>
+
+<nav class="topnav" aria-label="章节导航">
+  <a href="#knn">01 两种 kNN 图</a>
+  <a href="#nnd">02 NN-Descent 构造</a>
+  <a href="#hnsw">03 图索引谱系</a>
+  <a href="#lab">04 HNSW 实验室</a>
+  <a href="#cheat">05 速查与自检</a>
+</nav>
+
+<section class="lesson" id="knn">
+  <div class="lesson-head"><div class="num">01</div><div><h2>先分清两种 graph-based kNN</h2><div class="subtitle">kNN graph as input vs graph as ANN index</div></div></div>
+  <div class="thesisline">「graph-based kNN」有两个完全不同的含义：一个是<em>构造 kNN 图</em>，一个是<em>用图做最近邻搜索</em>。</div>
+  <div class="two-col">
+    <div class="minicard"><h3>A. 构造 kNN 图</h3><p>给每个点连向它的 k 个最近邻（有向或无向），输出一张<strong>数据图</strong>。它本身不加速查询，而是图机器学习的基础设施：<strong>谱聚类</strong>（拉普拉斯矩阵）、<strong>标签传播 / 半监督学习</strong>、<strong>UMAP / t-SNE 近邻阶段</strong>、局部离群检测、最近邻图分类。</p></div>
+    <div class="minicard"><h3>B. 用图做 ANN 索引</h3><p>构造一张专用于导航的<strong>近邻图索引</strong>：从入口点出发沿边走，贪心地靠近查询；必要时回溯、用候选队列保证质量。代表：NSW、HNSW、FANNG、NSG、Vamana / DiskANN、SPANN、NGT。目标是 recall@k 与访问点数 / 延迟的 Pareto 前沿。</p></div>
+  </div>
+  <p class="desc">两者的桥梁是<strong>多样性剪枝 / RNG 规则</strong>：直接取最近的 k 个邻居，会让图里全是局部短边，很难从远处导航；RNG（Relative Neighborhood Graph）的规则——候选 <span class="math">e</span> 若存在已选邻居 <span class="math">r</span> 使得 <span class="math">d(e,r)&lt;d(e,q)</span>，就认为 <span class="math">e</span> 被 <span class="math">r</span>「覆盖」而丢弃——既用于构造 kNN 图时的去冗余，也直接被 HNSW / NSG / Vamana 用作邻居剪枝规则。</p>
+</section>
+
+<section class="lesson" id="nnd">
+  <div class="lesson-head"><div class="num">02</div><div><h2>构造 kNN 图：NN-Descent 与近似 kNN</h2><div class="subtitle">Neighborhood propagation · Local join · Reverse neighbors</div></div></div>
+  <div class="thesisline">暴力 kNN 图是 <span class="math">O(n^2)</span>；NN-Descent 用「邻居的邻居大概也是邻居」把候选压到近线性。</div>
+  <p class="desc"><strong>NN-Descent</strong>（Dong, Moses, Li，WWW 2011）是近似构造 kNN 图最经典的算法。每个点 <span class="math">v</span> 维护当前估计的 k 近邻列表 <span class="math">B[v]</span>。每轮迭代对每个点做一次<strong>局部 join</strong>：把 <span class="math">B[v]</span> 中每个邻居的邻居列表（以及反向邻居）收集为候选，计算候选到 <span class="math">v</span> 的距离，若比 <span class="math">B[v]</span> 当前最远邻居更近就替换。直觉是：如果 <span class="math">u</span> 是 <span class="math">v</span> 的近邻，那么 <span class="math">u</span> 的近邻大概率也是 <span class="math">v</span> 的候选；随着列表越来越准，传播会快速收敛。</p>
+  <div class="pseudo">NN-Descent（思想版；真实实现会随机采样控制每轮工作量）
+for v = 1..n:
+    B[v] ← 随机选 k 个点作为初始近邻表
+repeat until 更新数很少:
+    for each v:
+        newCand ← { }  // 局部 join 候选
+        for each u in B[v]:
+            newCand ← newCand ∪ B[u]           // 邻居的邻居
+        for each u in reverseNbr(v):
+            newCand ← newCand ∪ B[u]           // 反向邻居
+        从 newCand 随机采样若干候选 x:
+            if d(v,x) &lt; d(v, farthest(B[v])):
+                用 x 替换 B[v] 中最远邻居（并记录更新）
+return B  // 每个点的 k 近邻表 → 连边得到 kNN 图</div>
+  <div class="two-col">
+    <div class="minicard"><h3>复杂度与实践</h3><p>论文中在常见数据集上对 <span class="math">k=10</span> 达到近线性（约 <span class="math">O(n^{1.14})</span> 量级）的实测表现，远优于 <span class="math">O(n^2)</span>；实现细节（采样多少候选、迭代几轮、是否用近似距离）决定速度与精度。pynndescent、UMAP、kGraph 等都源自它。</p></div>
+    <div class="minicard"><h3>精确构造与几何图</h3><p>小数据/低维可用 k-d tree / ball tree 精确建 kNN 图；几何上 <strong>Delaunay 三角剖分</strong>包含 RNG 与 MST，RNG 又包含于 kNN 图候选超集；因此利用 Delaunay / RNG 剪枝可以在保持连通性的同时去掉大量冗余短边——这正是 FANNG、NSG 与 Vamana 的几何基础。</p></div>
+  </div>
+</section>
+
+<section class="lesson" id="hnsw">
+  <div class="lesson-head"><div class="num">03</div><div><h2>图索引谱系：NSW → HNSW → FANNG → NSG → Vamana / DiskANN</h2><div class="subtitle">Graph-based ANN · HNSW heuristic · NSG monotonic network · RobustPrune</div></div></div>
+  <div class="thesisline">所有图索引共用同一套查询方式：<em>从入口点贪心走向查询</em>；差别在如何建图、如何保留长程边、以及怎么剪枝。</div>
+  <div class="tablewrap">
+    <table class="data-table">
+      <thead><tr><th>算法</th><th>年份 / 会议</th><th>核心机制</th><th>关键点 / 局限</th></tr></thead>
+      <tbody>
+        <tr><td><b>NSW</b></td><td class="num-cell">2014</td><td>可导航小世界图：长程边 + 短程边并存；贪心游走；支持增量插入</td><td>首次系统提出近邻图的可导航性；查询易陷入局部极小</td></tr>
+        <tr><td><b>HNSW</b></td><td class="num-cell">2016 / TPAMI 2018</td><td>多层近邻图：层高按指数分布；顶层稀疏跳远、底层精细；插入用启发式选邻居 + <code>efConstruction</code>；查询用 <code>efSearch</code> 候选队列</td><td>高维 recall–latency 强基线；内存大、删除/更新难、构建参数敏感</td></tr>
+        <tr><td><b>FANNG</b></td><td class="num-cell">2016</td><td>基于近似 Delaunay 图构造导航图，用 RNG 规则剪边，查询带回溯</td><td>几何性质好；高维构建代价高</td></tr>
+        <tr><td><b>NSG</b></td><td class="num-cell">VLDB 2019</td><td>RNG 剪枝 + 近似 Delaunay 图 + <strong>固定入口点</strong>构造单调搜索网络</td><td>避免多入口导致的局部极小；在固定入口下 hop 数有界</td></tr>
+        <tr><td><b>Vamana / DiskANN</b></td><td class="num-cell">NeurIPS 2019</td><td>单层有向图：从随机图开始，用 <code>RobustPrune(α)</code> 保留长程边；搜索列表 L；磁盘布局（SSD）</td><td>十亿级向量、高召回；α 与 L 控精度；内存占用低</td></tr>
+        <tr><td><b>SPANN</b></td><td class="num-cell">NeurIPS 2021</td><td>内存倒排索引（簇中心）+ SSD 上的近邻图 / posting lists；按查询难度分配 I/O</td><td>内存受限的十亿级检索</td></tr>
+        <tr><td><b>NGT / ONNG</b></td><td class="num-cell">2018 起</td><td>树 + 图混合，度数控制与边剪枝</td><td>工程上平衡 recall / 内存 / 构建时间</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3 class="lab-title">HNSW：多层图 + 启发式选邻居</h3>
+  <p class="desc">HNSW 的插入分两步。先按指数分布为节点分配最高层 <span class="math">l</span>（例如 <span class="math">l=\lfloor-\ln U\cdot m_L\rfloor</span>），然后从顶层的入口点出发逐层贪心下降到第 <span class="math">l</span> 层；在第 <span class="math">l</span> 到第 0 层，每层用 <code>efConstruction</code> 的候选队列做 best-first 搜索得到候选邻居，再用<strong>启发式规则</strong>选出最多 <span class="math">M</span> 个真正连边，设置双向边并在超出 <span class="math">M</span> 时重新剪枝。</p>
+  <div class="row" style="border:0;padding:0;margin:8px 0"><span style="color:var(--mut);font-size:13px">编辑 <span class="math">e</span> 是否保留为 <span class="math">q</span> 的邻居（多样性 / RNG 规则）</span></div>
+  <div class="formula"><span class="math display">\text{保留 } e \iff \forall r\in S_{\text{selected}},\quad d(e,r)\ \ge\ d(e,q).</span></div>
+  <p class="desc">也就是：如果 <span class="math">e</span> 离某个已选邻居 <span class="math">r</span> 比离新节点 <span class="math">q</span> 还近，那么 <span class="math">e</span> 的方向已经被 <span class="math">r</span> 覆盖，就跳过它。这样选出来的邻居不会全部挤在同一个方向，能保留通往远处簇的长程边，让图可导航。</p>
+  <div class="pseudo">HNSW 查询（示意）
+ep ← 顶层入口点
+for layer = maxLevel down to 1:
+    do: 在 ep 的 layer 邻居里找离 q 更近的点，更新 ep
+       while 有改进                               // 顶层贪心：快但只求到达附近
+layer 0: cand ← 最小堆{ep};  result ← 最大堆(容量 efSearch)
+while cand 非空:
+    (v, dv) ← popMin(cand)
+    if dv &gt; farthest(result) and |result| = efSearch: break
+    for each u in nbr_0(v) not visited:
+        mark visited; du ← d(q,u)
+        if |result| &lt; efSearch or du &lt; farthest(result):
+            push(cand, (u,du)); push(result, (u,du)); 必要时弹出最远
+return result 中距离最小的 k 个                    // efSearch 越大：越准、访问越多</div>
+  <p class="desc"><strong>NSG 与 Vamana 各自补了 HNSW 的一块短板：</strong>NSG 从固定导航点开始构造 RNG 剪枝后的图，使搜索路径「单调」、避免多个入口带来的局部极小；Vamana / DiskANN 放弃多层结构，改用单层图 + <code>RobustPrune(α)</code>（允许保留更长的边，α&gt;1 时对近邻更宽容）并配合 SSD 上的布局和搜索列表 <span class="math">L</span>，在受限内存下达到十亿级高召回。</p>
+</section>
+<section class="lesson" id="lab">
+  <div class="lesson-head"><div class="num">04</div><div><h2>交互实验室：在 2D 点云上看 HNSW 分层与 efSearch</h2><div class="subtitle">Layers · greedy descent · efSearch · recall@5</div></div></div>
+  <div class="thesisline">先在上层沿长程边跳到附近，再在底层用候选队列精细搜索；<span class="math">efSearch</span> 决定你愿意访问多少个点来换召回。</div>
+  <div class="lab-grid">
+    <div class="viz">
+      <svg id="hnsw-svg" class="lab-svg" viewBox="0 0 560 380" role="img" aria-label="HNSW 分层近邻图与查询搜索路径"></svg>
+      <div class="legend"><span><i class="ln" style="background:#9aa9c4"></i>Layer 0 近邻边</span><span><i class="ln" style="background:#4338ca"></i>上层长程边</span><span><i style="background:#b45309"></i>被访问点</span><span><i style="background:#2563a8"></i>返回 top-5</span><span><i style="background:#12805f"></i>精确 top-5 圆环</span><span><i style="background:#4338ca"></i>入口点 / 查询</span></div>
+    </div>
+    <div class="tool-panel">
+      <div class="control" style="margin-top:0"><label for="hnsw-ef">efSearch <output id="hnsw-ef-out">8</output></label><input id="hnsw-ef" type="range" min="1" max="60" step="1" value="8"></div>
+      <div class="btnrow" id="hnsw-edge"><button type="button" class="btn small on" data-edge="all">全部边</button><button type="button" class="btn small" data-edge="up">仅上层</button><button type="button" class="btn small" data-edge="base">仅底层</button></div>
+      <div class="btnrow"><button type="button" class="btn small" id="hnsw-randq">随机查询点</button><button type="button" class="btn small" id="hnsw-same">默认查询点</button><button type="button" class="btn small" id="hnsw-regen">重新生成点集</button></div>
+      <div class="readout">
+        <div class="row"><span>点云规模 N</span><b>120</b></div>
+        <div class="row"><span>层数与各层节点数</span><b id="hnsw-layers">—</b></div>
+        <div class="row"><span>入口点</span><b id="hnsw-entry">—</b></div>
+        <div class="row"><span>被访问节点（Layer 0）</span><b id="hnsw-visited">—</b></div>
+        <div class="row"><span>Recall@5</span><b id="hnsw-recall" style="font-size:15px">—</b></div>
+        <div class="row"><span>精确 top-5</span><b id="hnsw-exact">—</b></div>
+        <div class="row"><span>返回 top-5</span><b id="hnsw-ret">—</b></div>
+      </div>
+      <p class="hint" id="hnsw-note">—</p>
+    </div>
+  </div>
+  <p class="lab-note">教学模拟：N = 120（4 个簇），<span class="math">M=4</span>（Layer 0 最大度数 8），<span class="math">efConstruction=16</span>，层高按指数分布（顶层最多约 4 层）；插入用启发式多样性规则选邻居并双向连边。查询先在上层贪心下降，再在 Layer 0 用 efSearch 的候选队列搜索；点击图中任意位置可以移动查询点。真实 HNSW 还有删除、重连、压缩存储等工程细节，但核心导航机制与此一致。</p>
+</section>
+
+<section class="lesson" id="cheat">
+  <div class="lesson-head"><div class="num">05</div><div><h2>速查表、边界与两道自检</h2><div class="subtitle">Cheat sheet · Trade-offs · Quick checks</div></div></div>
+  <div class="tablewrap">
+    <table class="data-table">
+      <thead><tr><th>概念 / 算法</th><th>核心机制</th><th>备注</th></tr></thead>
+      <tbody>
+        <tr><td><b>kNN 图</b></td><td class="num-cell">每个点连向 k 个最近邻</td><td>谱聚类、UMAP、标签传播的输入；不是搜索索引</td></tr>
+        <tr><td><b>NN-Descent</b></td><td class="num-cell">邻居的邻居 + 反向邻居 → 局部 join 更新</td><td>近似 kNN 图，实测近线性；pynndescent / kGraph</td></tr>
+        <tr><td><b>RNG / Delaunay</b></td><td class="num-cell">若存在 r 使 d(e,r) &lt; d(e,q)，丢弃 e</td><td>去冗余短边、保多样性；被 HNSW/NSG/Vamana 借用</td></tr>
+        <tr><td><b>NSW → HNSW</b></td><td class="num-cell">长程 + 短程边；HNSW 加多层 + 指数层高 + 启发式邻居</td><td>efConstruction 建图、efSearch 查询；内存大、删除难</td></tr>
+        <tr><td><b>NSG</b></td><td class="num-cell">RNG 剪枝 + 近似 Delaunay + 固定入口构造单调搜索网络</td><td>减少局部极小，搜索路径 hop 有界</td></tr>
+        <tr><td><b>Vamana / DiskANN</b></td><td class="num-cell">单层图 + RobustPrune(α) 长程边（α &gt; 1）+ SSD 布局</td><td>十亿级、内存受限；SPANN 用倒排 + SSD 图进一步省内存</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="two-col">
+    <div class="minicard"><h3>边界与常见坑</h3><p>① 把 kNN 图构造和 ANN 图索引混为一谈；② HNSW 的 <code>M</code>、<code>efConstruction</code>、<code>efSearch</code> 三个参数作用不同：<code>M</code> 控图度数/内存，<code>efConstruction</code> 控建图质量，<code>efSearch</code> 控查询 recall–延迟；③ 只追高 recall 不看内存和建图时间，HNSW 在动态更新/删除场景维护成本很高；④ 图索引在低维/小数据上未必比 k-d tree 或暴力快；⑤ 高维必须评估实际 recall@k，不要假设图一定比 LSH / IVF-PQ 好。</p></div>
+    <div class="minicard"><h3>一句话总结</h3><p>NN-Descent 用局部传播便宜地建 kNN 图；NSW/HNSW 把近邻图变成多层可导航索引，用启发式规则保留长程边，用 efSearch 换 recall；NSG 用单调搜索网络、Vamana/DiskANN 用 RobustPrune(α) 与 SSD 布局继续推高 Pareto 前沿。图索引的工程性强于 LSH，但思想核心都是「先跳远，再走细」。</p></div>
+  </div>
+  <details class="ex"><summary>1. 为什么 NN-Descent 是构造 kNN 图的算法，而不是 ANN 搜索索引？</summary><div class="ans">NN-Descent 的输出是「每个点的 k 个最近邻列表」，即一张图，用于谱聚类、UMAP、标签传播等下游图算法；它本身不提供「给定任意查询 q 快速返回 top-k」的数据结构。HNSW/NSG/Vamana 之类的图索引则是为了在线查询设计的导航结构（有入口点、候选队列、剪枝参数、efSearch 等）。当然可以用 NN-Descent 构造的图来做搜索，但两者目标、评价指标与算法细节不同。</div></details>
+  <details class="ex"><summary>2. HNSW 中把 <span class="math">efSearch</span> 从 8 调到 40，recall 与访问点数会如何变化？如果只增大 <span class="math">M</span> 而不改 <span class="math">efSearch</span> 呢？</summary><div class="ans"><span class="math">efSearch</span> 变大：Layer 0 的候选队列更大、回溯更充分、访问节点更多，recall 通常上升但延迟增加；<span class="math">M</span> 变大：图度数更高、内存增加、建图更慢，每个节点有更多长程边，通常也会改善召回/连通性，但查询候选队列如果仍很小（<span class="math">efSearch</span> 不变）则收益有限甚至不划算。实践中先调 <span class="math">M</span> 保证图质量，再用 <span class="math">efSearch</span> 在查询时调节 recall–延迟。</div></details>
+</section>
+
+<p class="foot">少年游 · graph-based kNN · HNSW 图与搜索在浏览器本地构建与运行</p>
+</div>
+<script src="../../assets/vendor/katex.min.js"></script>
+<script src="../../assets/topnav.js?v=3"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
