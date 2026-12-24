@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f4f7">
+<title>因子分解机 FM：稀疏特征上的二阶交叉 · 少年游</title>
+<meta name="description" content="因子分解机 FM 专题：推荐与 CTR 里的稀疏特征为什么要做二阶交叉，FM 如何用隐向量内积在 O(nk) 内算完所有交叉项，以及它如何退化到矩阵分解，并延伸到 FFM 与 DeepFM。">
+<link rel="stylesheet" href="../../assets/topnav.css?v=3">
+<link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div class="topline"><span id="progress"></span></div>
+<div class="shell">
+<header class="mast">
+  <div class="brand"><span class="brandmark">FM</span><span>Factorization Machines <b>· 因子分解机</b></span></div>
+  <div class="actions"><button class="ghostbtn" onclick="window.print()" type="button">打印 / 导出 PDF</button></div>
+</header>
+
+<section class="hero" id="top">
+  <div class="eyebrow">Recommender Systems · Factorization Machines · Feature Interactions</div>
+  <h1>因子分解机 FM：<em>稀疏特征上的二阶交叉</em></h1>
+  <p>推荐和 CTR 预估里，特征往往又高维又稀疏，而真正有用的信号常来自<strong>两个特征的交叉</strong>：用户 × 物品、品类 × 时段、城市 × 价格。把所有二阶项当独立参数会爆炸；FM 给每个特征配一个 k 维隐向量，用内积<strong>一次学完所有交叉项</strong>，而且算起来只要 <span class="math">O(nk)</span>。</p>
+  <div class="hero-meta">
+    <span class="chip"><strong>二阶交叉</strong> 特征工程的核心</span>
+    <span class="chip"><strong>O(nk)</strong> 而不是 O(n²)</span>
+    <span class="chip"><strong>退化到 MF</strong> 带偏置矩阵分解</span>
+    <span class="chip"><strong>FM → FFM → DeepFM</strong> 谱系</span>
+    <span class="chip"><strong>1</strong> 个交互实验</span>
+  </div>
+  <div class="thesis">
+    <article><small>为什么需要交叉</small><strong>线性模型只会把每个特征单独加分；但「喜欢喜剧」和「今晚有空」要一起出现，才真正意味着会点开这部电影。</strong></article>
+    <article><small>FM 的核心想法</small><strong>不要给每一对特征单独学一个权重，而是让它们各自持有隐向量，用内积决定交叉强弱：参数从 O(n²) 降到 O(nk)。</strong></article>
+  </div>
+  <div class="callout"><b>系列位置：</b>这是「推荐系统」方向的开篇。本页从协同过滤/矩阵分解的整体地图出发，聚焦特征交叉这条线：FM → FFM → DeepFM；协同过滤、矩阵分解与 BPR 排序会作为后续展品展开。</div>
+</section>
+
+<nav class="topnav" aria-label="章节导航">
+  <a href="#problem">01 稀疏特征</a>
+  <a href="#mf">02 从 MF 到 FM</a>
+  <a href="#fm">03 FM 公式</a>
+  <a href="#lab">04 交互实验室</a>
+  <a href="#family">05 FM 家族</a>
+  <a href="#cheat">06 速查与自检</a>
+</nav>
+
+<section class="lesson" id="problem">
+  <div class="lesson-head"><div class="num">01</div><div><h2>问题：高维稀疏特征，加上二阶交叉</h2><div class="subtitle">Sparse one-hot features · Pairwise interactions</div></div></div>
+  <div class="thesisline">推荐模型最贵的不是算力，而是<em>稀疏</em>：成千上万个特征里，一条样本只有十几个非零。</div>
+  <p class="desc">把一条推荐样本写成特征向量 <span class="math">x\in\mathbb R^n</span>。类别特征用 one-hot 编码：用户「u₁」是一个维度，物品「i₃」是另一个维度，品类「喜剧」、时段「晚上」各占一个维度；连续特征（价格、时长）直接填实数值。一条样本实际非零的维度很少，只有被激活的那些。</p>
+  <p class="desc">如果只用线性模型 <span class="math">\hat y=w_0+\sum_i w_i x_i</span>，每个特征只会独立加分：模型知道「这个用户整体爱不爱看」和「这部电影整体火不火」，却表达不了「这个用户 × 这个品类」的偏好。所以需要二阶交叉项：</p>
+  <div class="formula"><span class="math display">\hat y_{\text{poly2}}(x)=w_0+\sum_{i=1}^n w_i x_i+\sum_{1\le i&lt;j\le n} w_{ij}\,x_i x_j.</span></div>
+  <p class="desc">问题立刻出现：<strong>参数量是 <span class="math">O(n^2)</span></strong>，而且推荐系统的特征维度常在百万级；更糟的是，任意一对特征 <span class="math">(i,j)</span> 在数据里同时非零的次数往往极少甚至为 0——独立参数 <span class="math">w_{ij}</span> 根本学不出来。FM 要解决的就是这个「<strong>高维、稀疏、还要学交叉</strong>」的三重困难。</p>
+  <div class="two-col">
+    <div class="minicard"><h3>交叉长什么样</h3><p>「用户 u₁ × 物品 i₃」「品类 喜剧 × 时段 晚上」「城市 上海 × 价格 高」——一条样本可能有 4–10 个激活特征，就产生 6–45 个交叉对。每个交叉对都是一个潜在信号。</p></div>
+    <div class="minicard"><h3>为什么独立参数不行</h3><p>每个二阶权重 <span class="math">w_{ij}</span> 只在 <span class="math">x_i x_j\ne0</span> 时收到梯度；对于冷门组合，训练集里可能一次都没共现过。FM 通过隐向量内积共享统计强度，让「A 和相似 B 的共现」也能帮助估计「A 和 C」。</p></div>
+  </div>
+</section>
+
+<section class="lesson" id="mf">
+  <div class="lesson-head"><div class="num">02</div><div><h2>从矩阵分解到 FM：它其实是一个特例</h2><div class="subtitle">Biased Matrix Factorization as a special case of FM</div></div></div>
+  <div class="thesisline">如果特征只有「用户 one-hot」和「物品 one-hot」，FM 就变成了带偏置的矩阵分解。</div>
+  <p class="desc">先回忆隐因子矩阵分解（MF）对评分/点击的建模。它给全局一个均值 <span class="math">\mu</span>，给每个用户和物品一个偏置，再给它们在 k 维隐空间里的向量：</p>
+  <div class="formula"><span class="math display">\hat r_{ui}=\mu+b_u+b_i+p_u^\top q_i.</span></div>
+  <p class="desc">现在换一个视角：把「用户 u」编码成一个 one-hot 特征（对应索引 <span class="math">u</span>），把「物品 i」编码成另一个 one-hot 特征（对应索引 <span class="math">n+i</span>），拼成 <span class="math">x</span>。线性项给出 <span class="math">w_0+w_u+w_{n+i}</span>，对应 <span class="math">\mu+b_u+b_i</span>；而唯一非零的非同组交叉对就是用户 u 和物品 i，若令 <span class="math">v_u=p_u</span>、<span class="math">v_{n+i}=q_i</span>，二阶项就是 <span class="math">\langle p_u,q_i\rangle=p_u^\top q_i</span>。于是</p>
+  <div class="formula"><span class="math display">\underbrace{w_0+w_ux_u+w_{n+i}x_{n+i}}_{\mu+b_u+b_i}+\underbrace{\langle v_u,v_{n+i}\rangle x_ux_{n+i}}_{p_u^\top q_i}.</span></div>
+  <p class="desc">MF 只是「只有两组 one-hot 特征」时 FM 的特例。<strong>FM 的真正威力在于：当特征不再只有用户和物品，而是任意类别/数值特征混在一起时，它仍然能用同一套公式建模所有二阶交叉</strong>，包括用户 × 品类、品类 × 时段、用户 × 时段等等。若继续加入「用户对某物品有过隐式反馈」这类特征，还能覆盖 SVD++ 风格的模型；这是「统一视角」的价值。</p>
+</section>
+
+<section class="lesson" id="fm">
+  <div class="lesson-head"><div class="num">03</div><div><h2>FM 模型：用内积参数化交叉，用恒等式加速</h2><div class="subtitle">Model · O(nk) trick · Gradients</div></div></div>
+  <div class="thesisline">每个特征一个标量权重 <span class="math">w_i</span>、一个 k 维隐向量 <span class="math">v_i</span>；交叉权重不是独立参数，而是 <span class="math">\langle v_i,v_j\rangle</span>。</div>
+  <div class="formula"><span class="math display">\hat y(x)=w_0+\sum_{i=1}^n w_i x_i+\sum_{1\le i&lt;j\le n}\langle v_i,v_j\rangle\,x_i x_j,\qquad \langle v_i,v_j\rangle=\sum_{f=1}^k v_{i,f}v_{j,f}.</span></div>
+  <p class="desc">显式枚举所有对需要 <span class="math">O(n^2k)</span> 次运算，看起来比线性模型贵得多。但把内积展开后，有一个恒等式可以把二阶项改写成「先求每个维度的加权和，再平方」：</p>
+  <div class="formula"><span class="math display">\sum_{1\le i&lt;j\le n}\langle v_i,v_j\rangle x_ix_j=\frac12\sum_{f=1}^k\left[\left(\sum_{i=1}^n v_{i,f}x_i\right)^2-\sum_{i=1}^n v_{i,f}^2x_i^2\right].</span></div>
+  <p class="desc">右边只需要对每个隐维度 <span class="math">f</span> 扫一遍所有非零特征：复杂度是 <span class="math">O(nk)</span>！这个恒等式是 FM 能落地的关键：<strong>参数只有 <span class="math">n+1+nk</span> 个</strong>（线性权重 + 隐向量 + 偏置），<strong>预测只要 <span class="math">O(nk)</span></strong>，而且因为所有第二阶项共享隐向量，哪怕某些特征对从未共现，也能通过相似特征的共现学到交叉。</p>
+  <div class="two-col">
+    <div class="minicard"><h3>怎么训练：SGD</h3><p>损失按任务选：回归用 MSE，二分类 CTR 用 log loss，排序可用 BPR / pair hinge。对参数求导极简单：<span class="math">\partial\hat y/\partial w_0=1</span>，<span class="math">\partial\hat y/\partial w_i=x_i</span>，<span class="math">\partial\hat y/\partial v_{i,f}=x_i\big(\sum_j v_{j,f}x_j-v_{i,f}x_i\big)</span>。每个非零特征只更新自己的那一个隐向量。</p></div>
+    <div class="minicard"><h3>参数与计算对比（n 个特征）</h3><p>线性：<span class="math">n+1</span> 个参数，预测 <span class="math">O(n)</span>；完整二阶多项式：<span class="math">n+1+\binom n2</span> 个参数，预测 <span class="math">O(n^2)</span>；FM：<span class="math">n+1+nk</span> 个参数，预测 <span class="math">O(nk)</span>。当 k ≪ n 时差距是数量级的。</p></div>
+  </div>
+</section>
+<section class="lesson" id="lab">
+  <div class="lesson-head"><div class="num">04</div><div><h2>交互实验室：稀疏特征怎样交叉成分数</h2><div class="subtitle">Sparse features → inner products → FM score</div></div></div>
+  <div class="thesisline">一条样本只有 4 个特征非零，「用户 × 物品 × 品类 × 时段」两两交叉，FM 用隐向量内积给每一对打分。</div>
+  <p class="desc">下面是一个 12 维教学特征空间（3 个用户 + 4 个物品 + 3 个品类 + 2 个时段）。每个字段选一个激活特征；FM 的预测分 = 线性部分 + 所有两两交叉的隐向量内积。拖动隐维度 k 看分数、参数量和计算量如何变化。</p>
+  <div class="lab-grid">
+    <div class="viz">
+      <div id="fm-fields"></div>
+      <p class="hint" style="margin:2px 0 4px">二阶交叉贡献（按绝对值排序；FM 一共 <span id="fm-paircount">6</span> 对）</p>
+      <div id="fm-pairs" style="margin-top:4px"></div>
+    </div>
+    <div class="tool-panel">
+      <div class="control"><label for="fm-k">隐向量维度 k <output id="fm-k-out">3</output></label><input id="fm-k" type="range" min="1" max="4" step="1" value="3"></div>
+      <div class="readout">
+        <div class="row"><span>激活特征（非零 xᵢ）</span><b class="sans" id="fm-active">—</b></div>
+        <div class="row"><span>线性部分 w₀ + Σ wᵢxᵢ</span><b id="fm-linear">—</b></div>
+        <div class="row"><span>二阶交叉 Σ⟨vᵢ,vⱼ⟩xᵢxⱼ</span><b id="fm-inter">—</b></div>
+        <div class="row"><span>FM 预测分 ŷ（回归值 / logit）</span><b id="fm-score" style="font-size:15px">—</b></div>
+        <div class="row"><span>参数量：线性 / Poly2 / FM</span><b id="fm-params">—</b></div>
+        <div class="row"><span>二阶项计算：枚举对 / FM 恒等式</span><b id="fm-ops">—</b></div>
+      </div>
+      <div class="formula" id="fm-formula" style="margin:10px 0 0"><span class="math display"></span></div>
+      <p class="hint" id="fm-note">—</p>
+    </div>
+  </div>
+  <p class="lab-note">教学设定：12 个特征的线性权重 wᵢ 与 4 维隐向量 vᵢ 是固定随机值，k 取值只截取前 k 个隐维度。激活 4 个特征时只有 6 对交叉；而在完整二阶多项式模型里，12 个特征要独立学习 <span class="math">\binom{12}{2}=66</span> 个交叉权重，且它们中的大多数在真实数据里几乎从未共现。</p>
+</section>
+
+<section class="lesson" id="family">
+  <div class="lesson-head"><div class="num">05</div><div><h2>FM 之后：FFM、Wide &amp; Deep、DeepFM</h2><div class="subtitle">From field-aware interactions to deep CTR models</div></div></div>
+  <div class="thesisline">FM 开了「隐向量做交叉」的头；后面的经典模型都在同一条线上：交叉得更细，或者把低阶交叉和深度网络拼起来。</div>
+  <div class="tablewrap">
+    <table class="data-table">
+      <thead><tr><th>模型</th><th>年份</th><th>核心改动</th><th>关键点</th></tr></thead>
+      <tbody>
+        <tr><td><b>FM</b></td><td class="num-cell">2010</td><td>每个特征一个 k 维隐向量，所有二阶交叉共享 <span class="math">\langle v_i,v_j\rangle</span></td><td><span class="math">O(nk)</span> 参数与计算；退化到 MF</td></tr>
+        <tr><td><b>FFM</b>（Field-aware FM）</td><td class="num-cell">2016</td><td>每个特征按「对方属于哪个 field」准备不同隐向量：<span class="math">\langle v_{i,f_j},v_{j,f_i}\rangle</span></td><td>交叉更有针对性，CTR 竞赛强；参数量变为 <span class="math">O(nkF)</span></td></tr>
+        <tr><td><b>Wide &amp; Deep</b></td><td class="num-cell">2016</td><td>Wide 线性模型负责记忆已见交叉，Deep MLP 负责泛化未见的特征组合，两者联合训练</td><td>需要人工设计 Wide 侧交叉特征；Google Play 应用推荐</td></tr>
+        <tr><td><b>DeepFM</b></td><td class="num-cell">2017</td><td>用 FM 替换 Wide 侧，与 Deep 侧共享同一批 field embedding，端到端训练</td><td>无需人工特征工程；FM 的低阶交叉 + MLP 的高阶交叉</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="desc">到了 DeepFM 之后，CTR 预估进入深度学习主战场：NFM、xDeepFM、DCN、AutoInt、DIN 等基本是在「如何更好地做特征交叉」上继续变化。但从思想上看，FM 的两条贡献没有被绕开：<strong>稀疏特征靠 embedding 共享统计强度</strong>，以及<strong>显式低阶交叉 + 高阶模型互补</strong>。把 FM、FFM、DeepFM 放在一起看，比把每个深度模型当成孤立新发明更有收获。</p>
+</section>
+
+<section class="lesson" id="cheat">
+  <div class="lesson-head"><div class="num">06</div><div><h2>速查表、边界与两道自检</h2><div class="subtitle">Cheat sheet · Pitfalls · Quick checks</div></div></div>
+  <div class="thesisline">看到 FM，先问：特征向量长什么样？k 取多少？损失是什么？以及——这条样本到底激活了几个非零特征？</div>
+  <div class="tablewrap">
+    <table class="data-table">
+      <thead><tr><th>要点</th><th>公式 / 结论</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td><b>FM 模型</b></td><td class="num-cell"><span class="math">w_0+\sum w_ix_i+\sum_{i&lt;j}\langle v_i,v_j\rangle x_ix_j</span></td><td>一阶线性 + 二阶隐向量内积交叉</td></tr>
+        <tr><td><b>O(nk) 恒等式</b></td><td class="num-cell"><span class="math">\frac12\sum_f[(\sum_i v_{i,f}x_i)^2-\sum_i v_{i,f}^2x_i^2]</span></td><td>预测复杂度 O(nk)，无需枚举特征对</td></tr>
+        <tr><td><b>参数量</b></td><td class="num-cell"><span class="math">n+1+nk</span></td><td>对比 Poly2 的 <span class="math">n+1+\binom n2</span></td></tr>
+        <tr><td><b>梯度</b></td><td class="num-cell"><span class="math">\partial_{v_{i,f}}=x_i(\sum_j v_{j,f}x_j-v_{i,f}x_i)</span></td><td>只需非零特征的隐向量做更新</td></tr>
+        <tr><td><b>与 MF 的关系</b></td><td class="num-cell">仅用户 + 物品 one-hot ⇒ 带偏置 MF</td><td>FM 是 MF 在任意稀疏特征上的推广</td></tr>
+        <tr><td><b>常见损失</b></td><td class="num-cell">MSE / LogLoss / BPR</td><td>回归 / CTR 分类 / 隐式排序</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="two-col">
+    <div class="minicard"><h3>常见坑</h3><p>① 把 FM 的二阶项当成「只做用户×物品」，忘了它还能交叉任意 field；② k 太小欠拟合、太大过拟合且计算变贵；③ 以为 FM 万能——对纯数值稠密特征、或需要三阶以上强交叉时，需要领域特征或深度模型；④ 训练时对稀疏特征做 L2 正则（FM 原论文就用 L2 控制隐向量）；⑤ 线上预估时用 <span class="math">O(nk)</span> 恒等式，别写成双重循环枚举特征对。</p></div>
+    <div class="minicard"><h3>一句话总结</h3><p>FM 用「每个特征一个隐向量」把 O(n²) 个交叉权重压缩成 O(nk) 个共享参数，又用平方和恒等式把二阶项计算从 O(n²k) 降到 O(nk)。它上承带偏置矩阵分解，下启 FFM 与 DeepFM，是特征交叉这条线里最干净的一块基石。</p></div>
+  </div>
+
+  <h3 class="lab-title">两道自检</h3>
+  <details class="ex"><summary>1. n = 1000 个稀疏特征，k = 8。线性模型、Poly2、FM 各有多少参数（不计常数项）？</summary><div class="ans">线性：1000 个；Poly2：1000 + C(1000,2) = 1000 + 499,500 = 500,500 个；FM：1000 + 1000×8 = 9,000 个。FM 用约 1.8% 的二阶参数覆盖了全部交叉。</div></details>
+  <details class="ex"><summary>2. 只有 4 个非零特征时，FM 的二阶交叉项共有几对？如果 k = 3，用 O(nk) 恒等式算二阶项，需要对隐维度做多少次「加权求和」级别的扫描？</summary><div class="ans">4 个特征两两交叉共 C(4,2) = 6 对。用恒等式时，对每个隐维度 f 扫描 4 个非零特征即可（算 <span class="math">Σ_i v_{i,f}x_i</span> 与 <span class="math">Σ_i v_{i,f}²x_i²</span>），共 k×4 = 12 次；而显式枚举需要 6×3 = 18 次乘法再求和。特征越多、k 越小于 n，差距越大。</div></details>
+</section>
+
+<p class="foot">少年游 · 因子分解机 FM · 交互特征、隐向量与分数均为本地确定性教学数据</p>
+</div>
+<script src="../../assets/vendor/katex.min.js"></script>
+<script src="../../assets/topnav.js?v=3"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

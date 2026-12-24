@@ -1,0 +1,52 @@
+{
+  "slug": "factorization-machines",
+  "title": "因子分解机 FM：稀疏特征上的二阶交叉",
+  "subtitle": "Factorization Machines · 从矩阵分解到特征交叉 · FFM / DeepFM 谱系",
+  "summary": "推荐与 CTR 预估里的特征又高维又稀疏，二阶交叉不能按 O(n²) 直接学。FM 给每个特征配一个 k 维隐向量，用内积参数化所有交叉项，并用恒等式在 O(nk) 内算完；它把带偏置矩阵分解变成特例，再往上是 FFM 与 DeepFM。",
+  "category": "recommender-systems",
+  "tags": [
+    "因子分解机",
+    "FM",
+    "推荐系统",
+    "特征交叉",
+    "矩阵分解",
+    "CTR 预估",
+    "可交互"
+  ],
+  "keywords": [
+    "Factorization Machines",
+    "FM",
+    "FFM",
+    "Field-aware Factorization Machines",
+    "DeepFM",
+    "Wide & Deep",
+    "Factorization Machine",
+    "Rendle",
+    "Recommender Systems",
+    "CTR prediction",
+    "sparse features",
+    "feature interactions",
+    "second-order interaction",
+    "matrix factorization",
+    "MF",
+    "BPR",
+    "推荐系统",
+    "特征交叉",
+    "二阶交叉",
+    "隐向量",
+    "协同过滤"
+  ],
+  "paper": {
+    "title": "Factorization Machines",
+    "authors": [
+      "Steffen Rendle"
+    ],
+    "year": 2010,
+    "venue": "ICDM 2010",
+    "url": "https://doi.org/10.1109/ICDM.2010.127"
+  },
+  "difficulty": "中等",
+  "status": "已整理",
+  "date": "2026-12-24",
+  "featured": true
+}

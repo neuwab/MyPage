@@ -44,6 +44,12 @@
       "color": "#b42318"
     },
     {
+      "id": "recommender-systems",
+      "name": "推荐系统",
+      "description": "协同过滤、隐因子矩阵分解、排序学习与因子分解机 FM，从经典模型到特征交叉。",
+      "color": "#c2410c"
+    },
+    {
       "id": "other",
       "name": "其他",
       "description": "暂时未归类或跨学科的想法、实验与摘录。",

@@ -52,6 +52,13 @@ window.__ALGO_DATA__ = {
       "count": 2
     },
     {
+      "id": "recommender-systems",
+      "name": "推荐系统",
+      "description": "协同过滤、隐因子矩阵分解、排序学习与因子分解机 FM，从经典模型到特征交叉。",
+      "color": "#c2410c",
+      "count": 1
+    },
+    {
       "id": "other",
       "name": "其他",
       "description": "暂时未归类或跨学科的想法、实验与摘录。",
@@ -116,6 +123,62 @@ window.__ALGO_DATA__ = {
       "cover": "demos/low-rank-approximation/cover.svg",
       "categoryName": "算法与理论",
       "searchText": "low-rank-approximation 低秩近似：用秩 r 抓住矩阵的主干 svd · eckart–young · 能量谱 · 随机 svd 的直觉 矩阵的秩到底是什么？为什么截断 svd 是 frobenius 范数下最优的秩 r 近似？从秩一外积、svd 的旋转-缩放-旋转几何、能量谱与误差公式，到拖动秩 r 看矩阵重构，再用三步讲清随机 svd。 algorithms 算法与理论 低秩近似 svd 矩阵分解 pca 随机算法 线性代数 可交互 low-rank approximation svd singular value decomposition eckart-young eckart-young-mirsky truncated svd rank energy spectrum frobenius norm spectral norm pca randomized svd halko martinsson tropp golub-kahan jacobi svd 矩阵分解 低秩 奇异值 降维 压缩 finding structure with randomness: probabilistic algorithms for constructing approximate matrix decompositions nathan halko per-gunnar martinsson joel a. tropp 2011 siam review 入门 已整理 2026-12-24"
+    },
+    {
+      "slug": "factorization-machines",
+      "title": "因子分解机 FM：稀疏特征上的二阶交叉",
+      "subtitle": "Factorization Machines · 从矩阵分解到特征交叉 · FFM / DeepFM 谱系",
+      "summary": "推荐与 CTR 预估里的特征又高维又稀疏，二阶交叉不能按 O(n²) 直接学。FM 给每个特征配一个 k 维隐向量，用内积参数化所有交叉项，并用恒等式在 O(nk) 内算完；它把带偏置矩阵分解变成特例，再往上是 FFM 与 DeepFM。",
+      "category": "recommender-systems",
+      "tags": [
+        "因子分解机",
+        "FM",
+        "推荐系统",
+        "特征交叉",
+        "矩阵分解",
+        "CTR 预估",
+        "可交互"
+      ],
+      "keywords": [
+        "Factorization Machines",
+        "FM",
+        "FFM",
+        "Field-aware Factorization Machines",
+        "DeepFM",
+        "Wide & Deep",
+        "Factorization Machine",
+        "Rendle",
+        "Recommender Systems",
+        "CTR prediction",
+        "sparse features",
+        "feature interactions",
+        "second-order interaction",
+        "matrix factorization",
+        "MF",
+        "BPR",
+        "推荐系统",
+        "特征交叉",
+        "二阶交叉",
+        "隐向量",
+        "协同过滤"
+      ],
+      "paper": {
+        "title": "Factorization Machines",
+        "authors": [
+          "Steffen Rendle"
+        ],
+        "year": 2010,
+        "venue": "ICDM 2010",
+        "url": "https://doi.org/10.1109/ICDM.2010.127"
+      },
+      "difficulty": "中等",
+      "status": "已整理",
+      "date": "2026-12-24",
+      "featured": true,
+      "entry": "demos/factorization-machines/index.html",
+      "cover": "demos/factorization-machines/cover.svg",
+      "categoryName": "推荐系统",
+      "searchText": "factorization-machines 因子分解机 fm：稀疏特征上的二阶交叉 factorization machines · 从矩阵分解到特征交叉 · ffm / deepfm 谱系 推荐与 ctr 预估里的特征又高维又稀疏，二阶交叉不能按 o(n²) 直接学。fm 给每个特征配一个 k 维隐向量，用内积参数化所有交叉项，并用恒等式在 o(nk) 内算完；它把带偏置矩阵分解变成特例，再往上是 ffm 与 deepfm。 recommender-systems 推荐系统 因子分解机 fm 推荐系统 特征交叉 矩阵分解 ctr 预估 可交互 factorization machines fm ffm field-aware factorization machines deepfm wide & deep factorization machine rendle recommender systems ctr prediction sparse features feature interactions second-order interaction matrix factorization mf bpr 推荐系统 特征交叉 二阶交叉 隐向量 协同过滤 factorization machines steffen rendle 2010 icdm 2010 中等 已整理 2026-12-24"
     },
     {
       "slug": "influence-maximization",
@@ -763,6 +826,8 @@ window.__ALGO_DATA__ = {
     "AI Agent",
     "ARTEX",
     "ArcFace",
+    "CTR 预估",
+    "FM",
     "KV Cache",
     "MoCo",
     "NCE",
@@ -790,6 +855,7 @@ window.__ALGO_DATA__ = {
     "反向可达集",
     "可交互",
     "回测",
+    "因子分解机",
     "图嵌入",
     "大模型",
     "字节码",
@@ -798,10 +864,12 @@ window.__ALGO_DATA__ = {
     "影响力最大化",
     "损失函数",
     "推理优化",
+    "推荐系统",
     "文本表示",
     "次模优化",
     "流算法",
     "深度学习",
+    "特征交叉",
     "目标检测",
     "矩阵 Sketching",
     "矩阵分解",
@@ -832,10 +900,10 @@ window.__ALGO_DATA__ = {
     "风险管理"
   ],
   "stats": {
-    "items": 13,
-    "categories": 7,
-    "categoriesUsed": 5,
-    "tags": 70,
+    "items": 14,
+    "categories": 8,
+    "categoriesUsed": 6,
+    "tags": 75,
     "lastUpdated": "2026-12-24"
   }
 };
