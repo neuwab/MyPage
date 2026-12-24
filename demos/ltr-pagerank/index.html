@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f4f7">
+<title>Learning to Rank 与 PageRank：排序、点击与网页重要性 · 少年游</title>
+<meta name="description" content="搜索排序经典：Learning to Rank（Pointwise、Pairwise RankNet、Listwise、LambdaRank/LambdaMART、NDCG）与 PageRank / HITS（阻尼随机游走、幂迭代、个性化 PageRank），附 RankNet 训练与 PageRank 交互实验室。">
+<link rel="stylesheet" href="../../assets/topnav.css?v=3">
+<link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="style.css?v=1">
+<style>
+.lab-svg{display:block;width:100%;height:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.lab-svg text{font-family:var(--sans)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:8px;font-size:var(--fs-xs);color:var(--mut);line-height:1.6}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.prrow{display:grid;grid-template-columns:28px 1fr 62px;gap:8px;align-items:center;padding:3px 0;font-size:12.5px}
+.prlabel{font-family:var(--mono);font-weight:700;color:var(--fg)}
+.prbar{height:9px;background:var(--line);border-radius:999px;overflow:hidden}
+.prbar i{display:block;height:100%;background:#12805f;border-radius:999px}
+.prval{font-family:var(--mono);text-align:right;color:var(--fg)}
+.rankrow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:baseline;border-bottom:1px dashed var(--line);padding:6px 0;font-size:12.5px}
+.rankrow:last-child{border-bottom:0}
+.rankrow .rname{font-weight:700;color:var(--fg)}
+.rankrow .rsub{color:var(--mut);font-size:12px;margin-left:6px}
+.rankrow .rscore{font-family:var(--mono);font-weight:700}
+.grade{display:inline-block;min-width:18px;text-align:center;border-radius:5px;padding:0 5px;margin-left:6px;font-family:var(--mono);font-size:11.5px;border:1px solid var(--line);color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="topline"><span id="progress"></span></div>
+<div class="shell">
+<header class="mast">
+  <div class="brand"><span class="brandmark">LTR</span><span>Learning to Rank &amp; PageRank <b>· 搜索与检索</b></span></div>
+  <div class="actions"><button class="ghostbtn" onclick="window.print()" type="button">打印 / 导出 PDF</button></div>
+</header>
+
+<section class="hero" id="top">
+  <div class="eyebrow">Search &amp; Retrieval · Learning to Rank · Link Analysis</div>
+  <h1>Learning to Rank 与 PageRank：<em>排序、点击与网页重要性</em></h1>
+  <p>检索系统找到候选之后，还剩两个经典问题：<strong>怎么排</strong>——用特征和相关性标签学一个排序模型（Learning to Rank）；以及<strong>网页有多重要</strong>——把链接结构看成随机游走，用 PageRank 给全网节点称重。它们一个是监督学习、一个是线性代数，但都在回答「谁应该排在前面」。</p>
+  <div class="hero-meta">
+    <span class="chip"><strong>Pointwise / Pairwise / Listwise</strong></span>
+    <span class="chip"><strong>RankNet → LambdaMART</strong></span>
+    <span class="chip"><strong>NDCG@K</strong> 位置折扣</span>
+    <span class="chip"><strong>PageRank</strong> 阻尼随机游走</span>
+    <span class="chip"><strong>2</strong> 个交互实验</span>
+  </div>
+  <div class="thesis">
+    <article><small>Learning to Rank · 一句话</small><strong>不直接预测「相关度分数」，而是直接优化排序：Pairwise 要求相关文档分数高于不相关文档，Listwise 直接面对整个列表和 NDCG。</strong></article>
+    <article><small>PageRank · 一句话</small><strong>想象一个随机游客：大多数时候点当前网页上的随机链接，偶尔随机跳到一个新网页；长期停留在每个网页的概率就是它的 PageRank。</strong></article>
+  </div>
+  <div class="callout"><b>系列位置：</b>「搜索与检索」第五页（计划中的最后一页）。前四页：倒排索引与 BM25 → kNN 与 LSH 证明 → graph-based kNN → 量化向量检索 PQ/IVF-PQ；本页补齐排序学习与链接分析。</div>
+</section>
+
+<nav class="topnav" aria-label="章节导航">
+  <a href="#ltr">01 LTR 与评价</a>
+  <a href="#methods">02 三类 LTR</a>
+  <a href="#lab1">03 RankNet 实验室</a>
+  <a href="#pagerank">04 PageRank / HITS</a>
+  <a href="#lab2">05 PageRank 实验室</a>
+  <a href="#cheat">06 速查与自检</a>
+</nav>
+
+<section class="lesson" id="ltr">
+  <div class="lesson-head"><div class="num">01</div><div><h2>Learning to Rank：从「打分」到「排序」</h2><div class="subtitle">Features · Relevance labels · MAP / MRR / NDCG@K</div></div></div>
+  <div class="thesisline">经典检索（BM25、向量距离）先给出一个启发式分数；Learning to Rank 用<em>相关性标签</em>学习如何把多个特征组合成最终排序。</div>
+  <p class="desc">一个查询会召回几十到几百个文档。对每个 <strong>查询-文档对</strong>，我们抽取一组特征：BM25 分数、向量相似度、点击率、标题匹配、文档新鲜度、权威度、用户历史偏好……人工或通过点击日志给出相关性等级（如 0 无关 / 1 一般 / 2 相关 / 3 高度相关）。LTR 要学的就是打分函数 <span class="math">f(q,d)=w^\top \phi(q,d)</span> 或更复杂的模型，使<strong>相关文档排在前面</strong>。</p>
+  <div class="two-col">
+    <div class="minicard"><h3>为什么不能只看 RMSE？</h3><p>把一个 0–3 的相关性当回归目标做最小二乘，会让「把 0 分排到 3 分前面」和「把 2 分排到 3 分前面」受同等惩罚，而且完全不关心位置。<strong>排序任务应该用排序指标</strong>：位置越靠前权重越大，分档差距也要体现。</p></div>
+    <div class="minicard"><h3>NDCG@K</h3><p>对排序后的前 K 个结果，按位置折扣累加相关性增益，再除以理想排序的 DCG：<span class="math">\mathrm{DCG@K}=\sum_{i=1}^K \frac{2^{rel_i}-1}{\log_2(i+1)}</span>，<span class="math">\mathrm{NDCG@K}=\mathrm{DCG}/\mathrm{IDCG}\in[0,1]</span>。MAP（平均精度）和 MRR（第一个相关结果的位置）也是常用指标。</p></div>
+  </div>
+  <p class="desc"><strong>数据从哪来？</strong>人工标注相关性昂贵；工业界更多用点击日志。但点击有强烈的<strong>位置偏差</strong>：排在前面的结果天然被点得更多，哪怕并不更相关。所以直接用点击当标签会强化旧排序，需要点击模型 / 逆倾向加权（counterfactual LTR）或随机探索来去偏——这是 LTR 里最现实的坑之一。</p>
+</section>
+
+<section class="lesson" id="methods">
+  <div class="lesson-head"><div class="num">02</div><div><h2>三类方法：Pointwise、Pairwise、Listwise</h2><div class="subtitle">Loss functions: regression / RankNet / ListNet / LambdaMART</div></div></div>
+  <div class="thesisline">按「一次看多少文档」划分：Pointwise 看单个，Pairwise 看一对，Listwise 看整个列表。</div>
+  <div class="tablewrap">
+    <table class="data-table">
+      <thead><tr><th>家族</th><th>输入单元</th><th>代表损失 / 模型</th><th>特点</th></tr></thead>
+      <tbody>
+        <tr><td><b>Pointwise</b></td><td>单个 (q,d) 的分数与标签</td><td>回归 MSE、分类交叉熵、McRank</td><td>实现简单；但优化目标不是排序，忽略文档间相对关系与位置</td></tr>
+        <tr><td><b>Pairwise</b></td><td>文档对 (i,j)，<span class="math">y_i&gt;y_j</span></td><td>RankNet、RankSVM、LambdaRank</td><td>只学「谁该在谁前面」，与位置无关；训练对数量 O(n²)（可采样）</td></tr>
+        <tr><td><b>Listwise</b></td><td>整个候选列表</td><td>ListNet / ListMLE（排列概率）、LambdaMART（用 |ΔNDCG| 加权 pairwise 梯度）</td><td>直接面对列表与排序指标；常是工业级 LTR 的最强基线</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="desc"><strong>RankNet</strong>（Burges 等，ICML 2005）把文档对 <span class="math">(i,j)</span>（<span class="math">i</span> 比 <span class="math">j</span> 更相关）的偏好写成 sigmoid 概率 <span class="math">P(i\succ j)=\sigma(s_i-s_j)=\frac{1}{1+e^{-(s_i-s_j)}}</span>，配对损失是负对数似然：</p>
+  <div class="formula"><span class="math display">\mathcal L_{\text{RankNet}}=\sum_{(i,j):\,y_i&gt;y_j}-\ln\sigma(s_i-s_j)=\sum \log\!\big(1+e^{-(s_i-s_j)}\big),\qquad
+\frac{\partial \mathcal L}{\partial s_i}=-(1-\sigma(s_i-s_j)),\quad \frac{\partial \mathcal L}{\partial s_j}=+(1-\sigma(s_i-s_j)).</span></div>
+  <p class="desc"><strong>LambdaRank / LambdaMART</strong>（Burges 等，NIPS 2006 / JMLR 2007）：Pairwise 梯度不知道「交换这一对会让 NDCG 变多少」。LambdaRank 把每对文档的梯度乘以交换两者位置造成的 <span class="math">|\Delta \mathrm{NDCG}|</span>（称为 <span class="math">\lambda_{ij}</span>），让「交换高位置文档」获得更大的权重；LambdaMART 再用梯度提升树（MART/GBDT）去拟合这些 lambdas，成为 CTR / 搜索排序里久经考验的强模型。</p>
+  <p class="desc"><strong>Listwise：ListNet / ListMLE</strong> 直接对整张列表的排列概率建模：用 Plackett–Luce / softmax 把分数变成每个文档「排第一」的概率，最大化真实排序的似然；ListMLE 是其中计算最简洁的一个。它们与 LambdaMART 的区别是：前者优化排列似然，后者用 NDCG 变化加权 pairwise 梯度。</p>
+</section>
+
+<section class="lesson" id="lab1">
+  <div class="lesson-head"><div class="num">03</div><div><h2>交互实验室 A · RankNet：调权重看 NDCG，再让它自己学</h2><div class="subtitle">6 documents · 3 features · weights · pairwise loss</div></div></div>
+  <p class="desc">一个查询下 6 篇文档、3 个特征：<strong>BM25</strong>、<strong>点击率</strong>、<strong>新鲜度</strong>（归一化到 0–1），相关性等级 0–3。分数 <span class="math">s=w^\top\phi</span>，按分数降序排；右侧拖三个权重，实时看排序与 NDCG@5；点「用 RankNet 训练」做梯度下降，看看学到的权重是否比手调更好。</p>
+  <div class="lab-grid">
+    <div class="viz">
+      <div class="readout" id="ltr-rank" style="margin-top:0"></div>
+      <p class="hint" id="ltr-note">—</p>
+    </div>
+    <div class="tool-panel">
+      <div class="control" style="margin-top:0"><label for="lw-bm25">权重 w₁ · BM25 <output id="lw-bm25-out">1.00</output></label><input id="lw-bm25" type="range" min="-0.5" max="2" step="0.05" value="1"></div>
+      <div class="control"><label for="lw-ctr">权重 w₂ · 点击率 <output id="lw-ctr-out">1.00</output></label><input id="lw-ctr" type="range" min="-0.5" max="2" step="0.05" value="1"></div>
+      <div class="control"><label for="lw-fresh">权重 w₃ · 新鲜度 <output id="lw-fresh-out">1.00</output></label><input id="lw-fresh" type="range" min="-0.5" max="2" step="0.05" value="1"></div>
+      <div class="btnrow"><button type="button" class="btn pri" id="ltr-train">▶ 用 RankNet 训练 400 步</button><button type="button" class="btn" id="ltr-reset">重置权重</button></div>
+      <div class="readout">
+        <div class="row"><span>NDCG@5</span><b id="ltr-ndcg" style="font-size:15px">—</b></div>
+        <div class="row"><span>Pairwise RankNet 损失</span><b id="ltr-loss">—</b></div>
+        <div class="row"><span>训练对数量（yᵢ &gt; yⱼ）</span><b id="ltr-pairs">—</b></div>
+        <div class="row"><span>当前权重 (w₁, w₂, w₃)</span><b id="ltr-w">—</b></div>
+      </div>
+      <p class="hint" id="ltr-train-note">—</p>
+    </div>
+  </div>
+  <p class="lab-note">实验设置：训练对只取 <span class="math">y_i&gt;y_j</span> 的文档对，学习率 0.8、L2 正则 0.002。RankNet 只关心相对顺序，所以 NDCG 收益并不保证单调——但它能把「相关文档压过不相关文档」学出来。真实工业系统会换成 LambdaMART（按 |ΔNDCG| 加权）并加入位置去偏。</p>
+</section>
+<section class="lesson" id="pagerank">
+  <div class="lesson-head"><div class="num">04</div><div><h2>PageRank：随机游走怎样给网页称重</h2><div class="subtitle">Power iteration · Damping · Personalized PageRank · HITS</div></div></div>
+  <div class="thesisline">不是数「有多少网页链接到你」，而是看「<em>谁</em>链接到你」：来自重要网页的一票更值钱，被重要网页引用得越多越重要。</div>
+  <p class="desc">PageRank（Brin &amp; Page，1998）把网页重要性定义成一个<strong>随机游客</strong>的长期停留分布：游客在每步以概率 <span class="math">1-d</span> 随机跳到任意网页（teleport），以概率 <span class="math">d</span> 从当前网页的链接中随机选一个点过去。<span class="math">d</span> 叫阻尼系数，通常取 0.85。设 <span class="math">PR(u)</span> 为长期停留在网页 <span class="math">u</span> 的概率，它满足：</p>
+  <div class="formula"><span class="math display">\mathrm{PR}(u)=\frac{1-d}{N}+d\sum_{v\to u}\frac{\mathrm{PR}(v)}{\mathrm{out}(v)},\qquad
+\sum_{u}\mathrm{PR}(u)=1,\qquad
+\mathbf p = \frac{1-d}{N}\mathbf 1+d\,P^\top\mathbf p.</span></div>
+  <p class="desc">其中 <span class="math">P</span> 是随机转移矩阵（从 <span class="math">v</span> 出发沿出链等概率转移），<span class="math">out(v)</span> 是 <span class="math">v</span> 的出度。为了避免「悬挂节点」（没有出链的网页）导致概率泄漏，工程上把悬挂节点的概率平均分给所有网页，或者按个性化分布分配。线性方程组的解存在唯一（当 <span class="math">d&lt;1</span> 时矩阵可逆且谱半径 1），而实际计算不用高斯消元：<strong>幂迭代</strong>从均匀分布开始，反复应用右端直到收敛，通常几十步就够；这也是它能在 90 年代全网规模上跑起来的原因。</p>
+  <div class="two-col">
+    <div class="minicard"><h3>阻尼 d 的作用</h3><p><span class="math">d=0</span> 时每个网页都是 1/N（均匀分布）；<span class="math">d\in[0.8,0.9]</span> 让链接结构逐渐主导但保证收敛与唯一平稳分布；<span class="math">d\to1</span> 收敛变慢、悬挂/陷阱结构放大，且容易被链接农场操纵。通常 0.85 是经验标准。</p></div>
+    <div class="minicard"><h3>个性化 PageRank</h3><p>把均匀跳转 <span class="math">\mathbf 1/N</span> 换成任意跳转分布 <span class="math">\mathbf v</span>（例如从某个用户/主题出发）：<span class="math">\mathbf p=(1-d)\mathbf v+dP^\top\mathbf p</span>。这就是 Personalized PageRank，被用于图学习（PPR 邻域）、推荐、社区发现、以及 IM 里的影响力传播；它和站点的 IM 页里随机游走/传播有直接联系。</p></div>
+    <div class="minicard"><h3>HITS：另一种链接视角</h3><p>Kleinberg 的 HITS 给每个网页两个分数：<strong>authority</strong>（被很多好 hub 指向）与 <strong>hub</strong>（指向很多好 authority），互相迭代：<span class="math">a=A^\top h,\ h=A a</span>，归一化后重复。HITS 与 PageRank 都来自引文分析，但 HITS 依赖查询子图、计算更敏感；PageRank 是全网预计算的一次性重要性。</p></div>
+    <div class="minicard"><h3>收敛与数值</h3><p>幂迭代误差随 <span class="math">d^k</span> 衰减（第二大特征值模长 ≤ d）；用 L1 误差 <span class="math">\|\mathbf p^{(t)}-\mathbf p^{(t-1)}\|_1&lt;\varepsilon</span> 停止。稀疏图只需 <span class="math">O(|E|)</span> 每轮；对大型图常用分布式/图计算框架实现。</p></div>
+  </div>
+</section>
+
+<section class="lesson" id="lab2">
+  <div class="lesson-head"><div class="num">05</div><div><h2>交互实验室 B · PageRank：拖阻尼，看节点重要性怎么流动</h2><div class="subtitle">6-node web graph · damping · power iteration · random walk</div></div></div>
+  <div class="thesisline">拖阻尼 <span class="math">d</span> 看每个节点 PageRank 如何重新分配；再跑一次随机游走，<em>长期访问频率应该正好等于 PR</em>。</div>
+  <div class="lab-grid">
+    <div class="viz">
+      <svg id="pr-svg" class="lab-svg" viewBox="0 0 560 380" role="img" aria-label="6 个网页组成的有向链接图，节点大小表示 PageRank"></svg>
+      <div class="legend"><span><i style="background:#12805f"></i>节点大小 ∝ PageRank</span><span>有向边：超链接；每个节点按出度平分自己的 PageRank</span></div>
+    </div>
+    <div class="tool-panel">
+      <div class="control" style="margin-top:0"><label for="pr-d">阻尼系数 d <output id="pr-d-out">0.85</output></label><input id="pr-d" type="range" min="0.05" max="0.99" step="0.01" value="0.85"></div>
+      <div class="btnrow"><button type="button" class="btn pri" id="pr-walk">随机游走 5000 步</button></div>
+      <div class="readout">
+        <div class="row"><span>幂迭代收敛轮数</span><b id="pr-iters">—</b></div>
+        <div class="row"><span>最高 PageRank 节点</span><b id="pr-top" style="font-size:15px">—</b></div>
+        <div class="row"><span>随机游走经验最高节点</span><b id="pr-walktop">—</b></div>
+        <div class="row"><span>PR 总和（应 = 1）</span><b id="pr-sum">—</b></div>
+      </div>
+      <div style="margin-top:8px" id="pr-bars"></div>
+      <p class="hint" id="pr-note">—</p>
+    </div>
+  </div>
+  <p class="lab-note">教学用 6 节点有向图（无悬挂节点）：A→B, A→C, B→C, B→D, C→A, C→E, D→E, E→C, E→F, F→A, F→D。幂迭代从均匀分布出发，L1 变化 &lt; 1e-12 时停止；随机游走每步以概率 d 沿当前节点的随机出链前进，以概率 1−d 均匀随机跳到任意节点，统计 5000 步的访问频率，与理论 PageRank 对比。</p>
+</section>
+
+<section class="lesson" id="cheat">
+  <div class="lesson-head"><div class="num">06</div><div><h2>速查表、边界与两道自检</h2><div class="subtitle">Cheat sheet · Pitfalls · Quick checks</div></div></div>
+  <div class="tablewrap">
+    <table class="data-table">
+      <thead><tr><th>概念</th><th>公式 / 要点</th><th>备注</th></tr></thead>
+      <tbody>
+        <tr><td><b>NDCG@K</b></td><td class="num-cell"><span class="math">\sum_{i=1}^K \frac{2^{rel_i}-1}{\log_2(i+1)} / \mathrm{IDCG@K}</span></td><td>分档相关性 + 位置折扣；LTR 最常用指标</td></tr>
+        <tr><td><b>RankNet</b></td><td class="num-cell"><span class="math">-\ln\sigma(s_i-s_j)</span>，仅 <span class="math">y_i&gt;y_j</span></td><td>Pairwise；O(n²) 对可采样</td></tr>
+        <tr><td><b>LambdaRank / LambdaMART</b></td><td class="num-cell">pairwise 梯度 × <span class="math">|\Delta\mathrm{NDCG}|</span>，GBDT 拟合</td><td>直接用排序指标给 pair 加权</td></tr>
+        <tr><td><b>Pointwise / Listwise</b></td><td class="num-cell">MSE / 交叉熵；排列似然（ListNet/ListMLE）</td><td>Pointwise 不看相对顺序；Listwise 直面列表</td></tr>
+        <tr><td><b>PageRank</b></td><td class="num-cell"><span class="math">PR(u)=\frac{1-d}{N}+d\sum_{v\to u}\frac{PR(v)}{out(v)}</span></td><td>阻尼随机游走平稳分布；d 典型 0.85</td></tr>
+        <tr><td><b>个性化 PageRank / HITS</b></td><td class="num-cell"><span class="math">\mathbf p=(1-d)\mathbf v+dP^\top\mathbf p</span>；<span class="math">a=A^\top h,\ h=Aa</span></td><td>局部重要性 / 查询子图 hub-authority</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="two-col">
+    <div class="minicard"><h3>边界与常见坑</h3><p>① 用点击日志训练 LTR 而不去位置偏差，模型会学成「复读旧排序」；② 只优化 Pointwise RMSE 不等于优化 NDCG；③ Pairwise 把所有文档对等权，高位置对的错误被低估（LambdaRank 就是为此而来）；④ 排序训练集要按查询分组，不能随机打散 query-doc 对；⑤ PageRank 里悬空节点不处理会让概率和小于 1；⑥ 链接结构可被垃圾链接/链接农场操纵，真实搜索会把 PageRank 与内容相关性、锚文本、反作弊信号结合。</p></div>
+    <div class="minicard"><h3>一句话总结</h3><p>Learning to Rank 把排序变成监督学习：Pointwise 学绝对分数、Pairwise 学相对顺序、Listwise/LambdaMART 用 NDCG 等指标给列表中的错误加权；PageRank 把网页重要性定义成阻尼随机游走的平稳分布，用幂迭代求解。它们共同构成了「召回之后如何决定顺序」的经典答案。</p></div>
+  </div>
+  <details class="ex"><summary>1. 一个排序列表的等级是 [3, 0, 2]，取 K=3。算一下 NDCG@3（<span class="math">2^{rel}-1</span> 增益，<span class="math">\log_2(i+1)</span> 折扣）与理想排序的差距。</summary><div class="ans">实际 DCG = <span class="math">(2^3-1)/\log_2 2 + 0/\log_2 3 + (2^2-1)/\log_2 4 = 7 + 0 + 1.5 = 8.5</span>。理想顺序 [3,2,0] 的 IDCG = <span class="math">7/\log_2 2 + 3/\log_2 3 + 0 = 7 + 1.893 = 8.893</span>。NDCG@3 = 8.5/8.893 ≈ 0.956。把 grade 2 换到第 2 位即可达到 1。</div></details>
+  <details class="ex"><summary>2. 如果阻尼系数 d=0，PageRank 解是什么？d 越大收敛越快还是越慢？</summary><div class="ans"><span class="math">d=0</span> 时方程变成 <span class="math">PR(u)=1/N</span>：随机游客每步都均匀随机跳，每个网页等概率。收敛速度由 d 控制（误差按 <span class="math">d^t</span> 衰减），所以 d 越大收敛越慢；d=0.85 是精度、对链接结构的信任与收敛速度的常用折中。</div></details>
+</section>
+
+<p class="foot">少年游 · Learning to Rank 与 PageRank · 交互训练与随机游走均在浏览器本地计算</p>
+</div>
+<script src="../../assets/vendor/katex.min.js"></script>
+<script src="../../assets/topnav.js?v=3"></script>
+<script src="ltr-lab.js?v=1"></script>
+<script src="pr-lab.js?v=1"></script>
+</body>
+</html>

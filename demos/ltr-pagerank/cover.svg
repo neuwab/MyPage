@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="Learning to Rank 与 PageRank 示意：左侧文档排序列表与 NDCG，右侧有向网页图上按 PageRank 大小展示节点">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eef1fb"/><stop offset=".55" stop-color="#e5eaf8"/><stop offset="1" stop-color="#def0ed"/>
+    </linearGradient>
+    <radialGradient id="g1" cx=".22" cy=".22" r=".55"><stop offset="0" stop-color="#4338ca" stop-opacity=".17"/><stop offset="1" stop-color="#4338ca" stop-opacity="0"/></radialGradient>
+    <radialGradient id="g2" cx=".82" cy=".78" r=".5"><stop offset="0" stop-color="#0e7490" stop-opacity=".2"/><stop offset="1" stop-color="#0e7490" stop-opacity="0"/></radialGradient>
+    <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M36 0H0V36" fill="none" stroke="#2d3a6b" stroke-opacity=".08"/></pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#9aa9c4"/></marker>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg)"/><rect width="800" height="450" fill="url(#grid)"/>
+  <rect width="800" height="450" fill="url(#g1)"/><rect width="800" height="450" fill="url(#g2)"/>
+  <text x="44" y="52" fill="#4338ca" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="14" font-weight="700" letter-spacing="2.6">LEARNING TO RANK · PAGERANK</text>
+  <text x="44" y="96" fill="#1c2342" font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="35" font-weight="700">把结果排好，把网页称重</text>
+  <text x="44" y="128" fill="#586385" font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="17">Pointwise · RankNet · LambdaMART · NDCG · PageRank / HITS</text>
+  <g font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="15" font-weight="700">
+    <rect x="44" y="158" width="150" height="34" rx="17" fill="#4338ca" fill-opacity=".1" stroke="#4338ca" stroke-opacity=".35"/><text x="119" y="180" text-anchor="middle" fill="#3730a3">Pairwise RankNet</text>
+    <rect x="204" y="158" width="150" height="34" rx="17" fill="#0e7490" fill-opacity=".1" stroke="#0e7490" stroke-opacity=".35"/><text x="279" y="180" text-anchor="middle" fill="#0e6379">NDCG@K</text>
+    <rect x="364" y="158" width="170" height="34" rx="17" fill="#12805f" fill-opacity=".1" stroke="#12805f" stroke-opacity=".35"/><text x="449" y="180" text-anchor="middle" fill="#0e6a4f">PageRank 随机游走</text>
+  </g>
+  <!-- rank list -->
+  <g transform="translate(64,214)">
+    <rect width="330" height="212" rx="16" fill="#fff" fill-opacity=".9" stroke="#aab4d6" stroke-width="1.8"/>
+    <text x="14" y="25" fill="#586385" font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="12">排序列表与相关性等级（用于 NDCG）</text>
+    <g font-family="ui-monospace,Menlo,Consolas,monospace" font-size="13" font-weight="700">
+      <text x="16" y="56" fill="#0e6a4f">#1  dA   score 0.94   grade 3</text>
+      <rect x="16" y="64" width="290" height="14" rx="5" fill="#12805f" fill-opacity=".16"/><rect x="16" y="64" width="290" height="14" rx="5" fill="#12805f" fill-opacity=".55"/>
+      <text x="16" y="100" fill="#3730a3">#2  dF   score 0.81   grade 2</text>
+      <rect x="16" y="108" width="290" height="14" rx="5" fill="#4338ca" fill-opacity=".12"/><rect x="16" y="108" width="220" height="14" rx="5" fill="#4338ca" fill-opacity=".45"/>
+      <text x="16" y="144" fill="#3730a3">#3  dB   score 0.72   grade 2</text>
+      <rect x="16" y="152" width="290" height="14" rx="5" fill="#4338ca" fill-opacity=".12"/><rect x="16" y="152" width="170" height="14" rx="5" fill="#4338ca" fill-opacity=".38"/>
+      <text x="16" y="186" fill="#586385" font-size="12" font-weight="400">NDCG@K = DCG / IDCG，位置越靠前折扣越大；Pairwise 只看相对顺序</text>
+    </g>
+  </g>
+  <!-- PageRank graph -->
+  <g transform="translate(430,214)">
+    <rect width="310" height="212" rx="16" fill="#fff" fill-opacity=".9" stroke="#aab4d6" stroke-width="1.8"/>
+    <text x="14" y="25" fill="#586385" font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="12">有向链接图：节点越大 PageRank 越高</text>
+    <g stroke="#9aa9c4" stroke-width="1.4" opacity=".8" marker-end="url(#ar)">
+      <line x1="80" y1="70" x2="140" y2="96"/><line x1="150" y1="106" x2="86" y2="164"/>
+      <line x1="160" y1="106" x2="232" y2="96"/><line x1="236" y1="108" x2="196" y2="166"/>
+      <line x1="180" y1="172" x2="112" y2="172"/><line x1="240" y1="166" x2="266" y2="126"/>
+      <line x1="256" y1="112" x2="170" y2="66"/><line x1="200" y1="178" x2="240" y2="174"/>
+    </g>
+    <g font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" font-weight="700" text-anchor="middle">
+      <circle cx="150" cy="100" r="22" fill="#12805f" fill-opacity=".22" stroke="#12805f" stroke-width="2.4"/><text x="150" y="104" fill="#0e6a4f">C</text>
+      <circle cx="238" cy="96" r="17" fill="#2563a8" fill-opacity=".2" stroke="#2563a8" stroke-width="2.2"/><text x="238" y="100" fill="#1d4f86">A</text>
+      <circle cx="78" cy="164" r="16" fill="#4338ca" fill-opacity=".16" stroke="#4338ca" stroke-width="2.2"/><text x="78" y="168" fill="#3730a3">B</text>
+      <circle cx="182" cy="172" r="16" fill="#4338ca" fill-opacity=".16" stroke="#4338ca" stroke-width="2.2"/><text x="182" y="176" fill="#3730a3">D</text>
+      <circle cx="264" cy="174" r="14" fill="#0e7490" fill-opacity=".16" stroke="#0e7490" stroke-width="2"/><text x="264" y="178" fill="#0e6379">E</text>
+      <circle cx="84" cy="68" r="13" fill="#0e7490" fill-opacity=".16" stroke="#0e7490" stroke-width="2"/><text x="84" y="72" fill="#0e6379">F</text>
+    </g>
+    <text x="24" y="202" fill="#586385" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="11.5">PR(u) = (1−d)/N + d · Σ PR(v)/out(v)</text>
+  </g>
+  <text x="44" y="438" fill="#586385" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="13">L_RankNet = −ln σ(s_i − s_j)   ·   PageRank = 阻尼随机游走的平稳分布</text>
+</svg>

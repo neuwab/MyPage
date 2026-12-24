@@ -62,7 +62,7 @@
       "name": "搜索与检索",
       "description": "倒排索引、BM25、向量检索与 ANN 索引、Learning to Rank 与网页排名。",
       "color": "#4338ca",
-      "count": 4
+      "count": 5
     },
     {
       "id": "other",
@@ -208,6 +208,69 @@
       "cover": "demos/vector-search-annoy/cover.svg",
       "categoryName": "搜索与检索",
       "searchText": "vector-search-annoy knn 与 lsh：随机超平面、minhash 与近邻图 simhash · minhash · p-stable l2 · banding s 曲线 · nn-descent 与图索引 高维向量检索的经典主线：先讲清精确 knn 与维数灾难，再把 lsh 三大家族（simhash 余弦、minhash jaccard、p-stable l2）的碰撞概率证明、and/or 放大与 s 曲线讲透；annoy 降为随机投影树一节，最后展开 knn 图构造（nn-descent）与 hnsw / nsg / vamana 等图索引谱系。 search-retrieval 搜索与检索 向量检索 lsh simhash minhash 近似最近邻 knn 图 nn-descent 可交互 locality sensitive hashing lsh simhash minhash p-stable lsh e2lsh banding s-curve jaccard cosine similarity approximate nearest neighbor ann nn-descent knn graph hnsw nsw nsg fanng vamana diskann spann ngt annoy random projection tree kd-tree vp-tree ball tree 向量检索 局部敏感哈希 随机超平面 近邻图 近似最近邻 信息检索 approximate nearest neighbors: towards removing the curse of dimensionality piotr indyk rajeev motwani 1998 stoc 1998 中等 已整理 2026-12-24"
+    },
+    {
+      "slug": "ltr-pagerank",
+      "title": "Learning to Rank 与 PageRank：排序、点击与网页重要性",
+      "subtitle": "Pointwise / Pairwise / Listwise · NDCG · RankNet / LambdaMART · PageRank / HITS",
+      "summary": "搜索排序的最后两块经典拼图：Learning to Rank 怎样用特征和相关性标签学习排序（Pointwise、RankNet、LambdaRank/LambdaMART、NDCG），以及网页排名怎样用随机游走定义重要性（PageRank、阻尼、个性化 PageRank、HITS）；配 RankNet 训练与 PageRank 交互实验室。",
+      "category": "search-retrieval",
+      "tags": [
+        "Learning to Rank",
+        "PageRank",
+        "NDCG",
+        "RankNet",
+        "LambdaMART",
+        "HITS",
+        "排序学习",
+        "可交互"
+      ],
+      "keywords": [
+        "Learning to Rank",
+        "LTR",
+        "Pointwise",
+        "Pairwise",
+        "Listwise",
+        "RankNet",
+        "RankSVM",
+        "LambdaRank",
+        "LambdaMART",
+        "ListNet",
+        "ListMLE",
+        "NDCG",
+        "MAP",
+        "MRR",
+        "Burges",
+        "PageRank",
+        "HITS",
+        "Personalized PageRank",
+        "Random Walk",
+        "Power Iteration",
+        "Damping Factor",
+        "排序学习",
+        "网页排名",
+        "点击模型",
+        "位置偏差"
+      ],
+      "paper": {
+        "title": "Learning to Rank with Nonsmooth Cost Functions",
+        "authors": [
+          "Christopher J.C. Burges",
+          "Robert Ragno",
+          "Quoc V. Le"
+        ],
+        "year": 2007,
+        "venue": "NIPS 2006 / JMLR 2007 (LambdaRank / LambdaMART 系列)",
+        "url": "https://www.microsoft.com/en-us/research/publication/learning-to-rank-with-nonsmooth-cost-functions/"
+      },
+      "difficulty": "中等",
+      "status": "已整理",
+      "date": "2026-12-24",
+      "featured": true,
+      "entry": "demos/ltr-pagerank/index.html",
+      "cover": "demos/ltr-pagerank/cover.svg",
+      "categoryName": "搜索与检索",
+      "searchText": "ltr-pagerank learning to rank 与 pagerank：排序、点击与网页重要性 pointwise / pairwise / listwise · ndcg · ranknet / lambdamart · pagerank / hits 搜索排序的最后两块经典拼图：learning to rank 怎样用特征和相关性标签学习排序（pointwise、ranknet、lambdarank/lambdamart、ndcg），以及网页排名怎样用随机游走定义重要性（pagerank、阻尼、个性化 pagerank、hits）；配 ranknet 训练与 pagerank 交互实验室。 search-retrieval 搜索与检索 learning to rank pagerank ndcg ranknet lambdamart hits 排序学习 可交互 learning to rank ltr pointwise pairwise listwise ranknet ranksvm lambdarank lambdamart listnet listmle ndcg map mrr burges pagerank hits personalized pagerank random walk power iteration damping factor 排序学习 网页排名 点击模型 位置偏差 learning to rank with nonsmooth cost functions christopher j.c. burges robert ragno quoc v. le 2007 nips 2006 / jmlr 2007 (lambdarank / lambdamart 系列) 中等 已整理 2026-12-24"
     },
     {
       "slug": "low-rank-approximation",
@@ -1214,14 +1277,18 @@
     "CTR 预估",
     "DiskANN",
     "FM",
+    "HITS",
     "HNSW",
     "IVF-PQ",
     "ItemCF",
     "KV Cache",
     "LSH",
+    "LambdaMART",
+    "Learning to Rank",
     "MinHash",
     "MoCo",
     "NCE",
+    "NDCG",
     "NN-Descent",
     "NSG",
     "NSW",
@@ -1229,6 +1296,8 @@
     "PCA",
     "PMI",
     "PQ",
+    "PageRank",
+    "RankNet",
     "SGD",
     "SVD",
     "ScaNN",
@@ -1271,6 +1340,7 @@
     "度量学习",
     "影响力最大化",
     "损失函数",
+    "排序学习",
     "排序评价",
     "推理优化",
     "推荐系统",
@@ -1314,10 +1384,10 @@
     "风险管理"
   ],
   "stats": {
-    "items": 20,
+    "items": 21,
     "categories": 9,
     "categoriesUsed": 7,
-    "tags": 107,
+    "tags": 114,
     "lastUpdated": "2026-12-24"
   }
 }

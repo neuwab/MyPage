@@ -1,0 +1,59 @@
+{
+  "slug": "ltr-pagerank",
+  "title": "Learning to Rank 与 PageRank：排序、点击与网页重要性",
+  "subtitle": "Pointwise / Pairwise / Listwise · NDCG · RankNet / LambdaMART · PageRank / HITS",
+  "summary": "搜索排序的最后两块经典拼图：Learning to Rank 怎样用特征和相关性标签学习排序（Pointwise、RankNet、LambdaRank/LambdaMART、NDCG），以及网页排名怎样用随机游走定义重要性（PageRank、阻尼、个性化 PageRank、HITS）；配 RankNet 训练与 PageRank 交互实验室。",
+  "category": "search-retrieval",
+  "tags": [
+    "Learning to Rank",
+    "PageRank",
+    "NDCG",
+    "RankNet",
+    "LambdaMART",
+    "HITS",
+    "排序学习",
+    "可交互"
+  ],
+  "keywords": [
+    "Learning to Rank",
+    "LTR",
+    "Pointwise",
+    "Pairwise",
+    "Listwise",
+    "RankNet",
+    "RankSVM",
+    "LambdaRank",
+    "LambdaMART",
+    "ListNet",
+    "ListMLE",
+    "NDCG",
+    "MAP",
+    "MRR",
+    "Burges",
+    "PageRank",
+    "HITS",
+    "Personalized PageRank",
+    "Random Walk",
+    "Power Iteration",
+    "Damping Factor",
+    "排序学习",
+    "网页排名",
+    "点击模型",
+    "位置偏差"
+  ],
+  "paper": {
+    "title": "Learning to Rank with Nonsmooth Cost Functions",
+    "authors": [
+      "Christopher J.C. Burges",
+      "Robert Ragno",
+      "Quoc V. Le"
+    ],
+    "year": 2007,
+    "venue": "NIPS 2006 / JMLR 2007 (LambdaRank / LambdaMART 系列)",
+    "url": "https://www.microsoft.com/en-us/research/publication/learning-to-rank-with-nonsmooth-cost-functions/"
+  },
+  "difficulty": "中等",
+  "status": "已整理",
+  "date": "2026-12-24",
+  "featured": true
+}
