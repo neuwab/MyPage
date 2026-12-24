@@ -158,6 +158,8 @@
   <h3 class="lab-title">两道自检</h3>
   <details class="ex"><summary>1. 设 <span class="math">A=\operatorname{diag}(3,2,1)</span>，最优秩 1 近似是什么？误差是多少？</summary><div class="ans">奇异值就是 3, 2, 1，截断到 r = 1 得 <span class="math">A_1=\operatorname{diag}(3,0,0)</span>。Frobenius 误差 <span class="math">\sqrt{2^2+1^2}=\sqrt5\approx2.236</span>，谱范数误差是 <span class="math">\sigma_2=2</span>。</div></details>
   <details class="ex"><summary>2. 4 个奇异值是 5, 3, 1, 1。取 r = 2 保留了多少能量？相对误差是多少？</summary><div class="ans">总能量 <span class="math">25+9+1+1=36</span>；前两项保留 <span class="math">34/36\approx94.4\%</span>；误差平方和是 2，所以 Frobenius 绝对误差 <span class="math">\sqrt2\approx1.414</span>，相对误差 <span class="math">\sqrt{2/36}\approx16.7\%</span>。</div></details>
+
+  <div class="subtle" style="margin-top:14px"><b>扩展 · 后续可以展开的矩阵算法（暂不展开）：</b>低秩近似只是矩阵计算的一条主线。其他同样经典的方向包括：<b>QR 与最小二乘</b>（Householder QR、稳定回归）、<b>线性方程组与共轭梯度 CG</b>（LU / Cholesky / CG / GMRES）、<b>特征值与 PageRank</b>（幂迭代、Lanczos、谱聚类）、<b>快速矩阵乘法与结构化矩阵</b>（Strassen、FFT）。等做到对应专题时再从本站展开。</div>
 </section>
 
 <p class="foot">少年游 · 低秩近似 · 交互矩阵与 SVD 均为本地确定性构造，热图与误差实时计算</p>
