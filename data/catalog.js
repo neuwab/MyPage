@@ -63,7 +63,7 @@ window.__ALGO_DATA__ = {
       "name": "搜索与检索",
       "description": "倒排索引、BM25、向量检索与 ANN 索引、Learning to Rank 与网页排名。",
       "color": "#4338ca",
-      "count": 1
+      "count": 2
     },
     {
       "id": "other",
@@ -249,6 +249,68 @@ window.__ALGO_DATA__ = {
       "cover": "demos/collaborative-filtering/cover.svg",
       "categoryName": "推荐系统",
       "searchText": "collaborative-filtering 协同过滤与评价：从相似邻居到 top-n usercf · itemcf · 相似度 · 评分预测与排序指标 推荐系统最经典的一类算法：用相似用户或相似物品的评分来预测未知评分。从基线、usercf、itemcf、slope one 到相似度公式与评价指标，配一个可切换 usercf / itemcf / 基线的交互实验室。 recommender-systems 推荐系统 协同过滤 usercf itemcf 推荐系统 相似度 评价指标 可交互 collaborative filtering usercf itemcf item-to-item slope one cosine similarity adjusted cosine pearson k-nearest neighbors recommender systems recall@k ndcg@k rmse mae amazon 协同过滤 相似用户 相似物品 推荐系统 评分预测 top-n item-based collaborative filtering recommendation algorithms badrul sarwar george karypis joseph konstan john riedl 2001 www 2001 入门 已整理 2026-12-24"
+    },
+    {
+      "slug": "vector-search-annoy",
+      "title": "向量检索 I：树、LSH 与 Annoy",
+      "subtitle": "k-d 树 · LSH · 随机投影树森林 · NN-Descent 与 kNN 图",
+      "summary": "高维向量里找最近邻，暴力太慢怎么办？从维数灾难与 k-d/VP 树，到 LSH 哈希，再到 Annoy 的随机投影树森林与 search_k 预算；配一个 2D 点云上的 Annoy 搜索交互实验室，并简要介绍 NN-Descent 与 kNN 图。",
+      "category": "search-retrieval",
+      "tags": [
+        "向量检索",
+        "ANN",
+        "Annoy",
+        "LSH",
+        "k-d 树",
+        "随机投影树",
+        "kNN 图",
+        "可交互"
+      ],
+      "keywords": [
+        "Approximate Nearest Neighbor",
+        "ANN",
+        "Vector Search",
+        "Nearest Neighbor Search",
+        "Annoy",
+        "Random Projection Tree",
+        "Randomized KD-tree",
+        "KD-tree",
+        "VP-tree",
+        "Ball Tree",
+        "LSH",
+        "Locality Sensitive Hashing",
+        "SimHash",
+        "MinHash",
+        "NN-Descent",
+        "kNN graph",
+        "HNSW",
+        "Product Quantization",
+        "Vector Retrieval",
+        "向量检索",
+        "近似最近邻",
+        "随机投影树",
+        "近邻图",
+        "高维",
+        "维数灾难"
+      ],
+      "paper": {
+        "title": "Randomized Trees for Nearest Neighbor Search",
+        "authors": [
+          "Erik Bernhardsson",
+          "Annoy contributors"
+        ],
+        "year": 2012,
+        "venue": "Annoy (Spotify open source)",
+        "url": "https://github.com/spotify/annoy"
+      },
+      "difficulty": "中等",
+      "status": "已整理",
+      "date": "2026-12-24",
+      "featured": true,
+      "entry": "demos/vector-search-annoy/index.html",
+      "cover": "demos/vector-search-annoy/cover.svg",
+      "categoryName": "搜索与检索",
+      "searchText": "vector-search-annoy 向量检索 i：树、lsh 与 annoy k-d 树 · lsh · 随机投影树森林 · nn-descent 与 knn 图 高维向量里找最近邻，暴力太慢怎么办？从维数灾难与 k-d/vp 树，到 lsh 哈希，再到 annoy 的随机投影树森林与 search_k 预算；配一个 2d 点云上的 annoy 搜索交互实验室，并简要介绍 nn-descent 与 knn 图。 search-retrieval 搜索与检索 向量检索 ann annoy lsh k-d 树 随机投影树 knn 图 可交互 approximate nearest neighbor ann vector search nearest neighbor search annoy random projection tree randomized kd-tree kd-tree vp-tree ball tree lsh locality sensitive hashing simhash minhash nn-descent knn graph hnsw product quantization vector retrieval 向量检索 近似最近邻 随机投影树 近邻图 高维 维数灾难 randomized trees for nearest neighbor search erik bernhardsson annoy contributors 2012 annoy (spotify open source) 中等 已整理 2026-12-24"
     },
     {
       "slug": "factorization-machines",
@@ -1008,7 +1070,9 @@ window.__ALGO_DATA__ = {
   "tags": [
     "AI Agent",
     "ALS",
+    "ANN",
     "ARTEX",
+    "Annoy",
     "ArcFace",
     "BM25",
     "BPR",
@@ -1016,6 +1080,7 @@ window.__ALGO_DATA__ = {
     "FM",
     "ItemCF",
     "KV Cache",
+    "LSH",
     "MoCo",
     "NCE",
     "PCA",
@@ -1027,6 +1092,8 @@ window.__ALGO_DATA__ = {
     "UserCF",
     "VJP",
     "YOLO",
+    "k-d 树",
+    "kNN 图",
     "pickle",
     "word2vec",
     "交互可视化",
@@ -1046,6 +1113,7 @@ window.__ALGO_DATA__ = {
     "反向传播",
     "反向可达集",
     "可交互",
+    "向量检索",
     "回测",
     "因子分解机",
     "图嵌入",
@@ -1092,15 +1160,16 @@ window.__ALGO_DATA__ = {
     "量化",
     "金融量化",
     "链式法则",
+    "随机投影树",
     "随机算法",
     "隐式反馈",
     "风险管理"
   ],
   "stats": {
-    "items": 17,
+    "items": 18,
     "categories": 9,
     "categoriesUsed": 7,
-    "tags": 89,
+    "tags": 96,
     "lastUpdated": "2026-12-24"
   }
 };

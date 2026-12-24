@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f4f7">
+<title>向量检索 I：树、LSH 与 Annoy · 少年游</title>
+<meta name="description" content="向量检索与近似最近邻（ANN）第一页：维数灾难、k-d/VP 树、LSH、Annoy 随机投影树森林与 search_k 预算，以及 NN-Descent 与 kNN 图；含 2D 点云交互实验室。">
+<link rel="stylesheet" href="../../assets/topnav.css?v=3">
+<link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="style.css?v=1">
+<style>
+.cloud{display:block;width:100%;height:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;cursor:crosshair}
+.cloud text{font-family:var(--sans)}
+.legend .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.pt-dot{transition:none}
+</style>
+</head>
+<body>
+<div class="topline"><span id="progress"></span></div>
+<div class="shell">
+<header class="mast">
+  <div class="brand"><span class="brandmark">ANN</span><span>Vector Search <b>· 向量检索</b></span></div>
+  <div class="actions"><button class="ghostbtn" onclick="window.print()" type="button">打印 / 导出 PDF</button></div>
+</header>
+
+<section class="hero" id="top">
+  <div class="eyebrow">Search &amp; Retrieval · Approximate Nearest Neighbor · Annoy</div>
+  <h1>向量检索 I：<em>树、LSH 与 Annoy</em></h1>
+  <p>文本检索靠倒排表，向量检索靠<strong>几何</strong>：给定一个查询向量，找离它最近的 k 个点。精确 kNN 要扫描全部点，高维下连 k-d 树也会失效；于是有了<strong>近似最近邻（ANN）</strong>——用一点点召回率，换几个数量级的速度。这一页从维数灾难讲到 Annoy 的随机投影树森林。</p>
+  <div class="hero-meta">
+    <span class="chip"><strong>ANN</strong> 近似最近邻</span>
+    <span class="chip"><strong>k-d / VP 树</strong> 低维精确剪枝</span>
+    <span class="chip"><strong>LSH</strong> 哈希碰撞近似相似</span>
+    <span class="chip"><strong>Annoy</strong> 随机投影森林 + search_k</span>
+    <span class="chip"><strong>1</strong> 个交互实验室</span>
+  </div>
+  <div class="thesis">
+    <article><small>核心矛盾</small><strong>高维空间里「近邻」的几何直觉会失效：几乎所有点对都差不多远，树的剪枝条件几乎永远不成立。</strong></article>
+    <article><small>ANN 的取舍</small><strong>不再保证返回绝对精确的 top-k，而是用 recall@k、访问点数、内存、延迟这几个可调旋钮换速度。</strong></article>
+  </div>
+  <div class="callout"><b>系列位置：</b>「搜索与检索」第二页。第一页是倒排索引与 BM25；本页讲向量检索的树、LSH 与 Annoy；下一页是图索引 HNSW 与量化 IVF-PQ；最后是 Learning to Rank 与 PageRank。</div>
+</section>
+
+<nav class="topnav" aria-label="章节导航">
+  <a href="#problem">01 为什么需要 ANN</a>
+  <a href="#trees">02 树、LSH 与 kNN 图</a>
+  <a href="#annoy">03 Annoy 随机投影森林</a>
+  <a href="#lab">04 交互实验室</a>
+  <a href="#cheat">05 速查与自检</a>
+</nav>
+
+<section class="lesson" id="problem">
+  <div class="lesson-head"><div class="num">01</div><div><h2>为什么需要 ANN：暴力 kNN 的墙</h2><div class="subtitle">Curse of dimensionality · Distance metrics · Exact vs Approximate</div></div></div>
+  <div class="thesisline">数据一多、维度一高，<em>「把所有距离都算一遍」</em>就是第一道墙；而树结构在高维会失去剪枝能力，这是第二道墙。</div>
+  <p class="desc">给定 n 个 d 维向量组成的库和一个查询 q，精确 kNN 就是算所有 <span class="math">\|q-x_i\|</span> 再取最小 k 个，复杂度 <span class="math">O(nd)</span>。当 n 到亿级、d 到几百维，这个线性扫描在延迟上不可接受。常用度量：</p>
+  <div class="formula"><span class="math display">\text{L2: }\|q-x\|_2=\sqrt{\sum_i(q_i-x_i)^2},\qquad \cos(q,x)=\frac{q^\top x}{\|q\|_2\|x\|_2},\qquad \text{内积: }q^\top x\ (\text{MIPS}).</span></div>
+  <p class="desc">高维的困难叫<strong>维数灾难</strong>：维度升高时体积集中在球壳上，点与点之间的距离趋于集中（相对差异很小），基于空间划分的树很难判断「这一支不可能有更近的点」。所以现代向量检索几乎都接受<strong>近似</strong>：只要求高概率找回真正的近邻（高 recall@k），同时把每次查询要访问的点数从 n 降到几百甚至几十。</p>
+  <div class="two-col">
+    <div class="minicard"><h3>评价 ANN 的四个旋钮</h3><p><strong>Recall@k</strong>（返回的 k 个里有多少在精确 top-k 中）、<strong>QPS / 延迟</strong>、<strong>内存</strong>、<strong>构建时间 / 更新能力</strong>。没有单独最强的算法，只有给定预算下的取舍。</p></div>
+    <div class="minicard"><h3>一个常见的直觉误区</h3><p>ANN 不是「可能返回一个很远的点」：好的索引通常保证高召回，比如 95%+。它是把确定性保证换成概率性保证，用少量漏召回换取十倍百倍的加速。</p></div>
+  </div>
+</section>
+
+<section class="lesson" id="trees">
+  <div class="lesson-head"><div class="num">02</div><div><h2>树、LSH 与 kNN 图：三条经典思路</h2><div class="subtitle">k-d tree · VP-tree · LSH · NN-Descent</div></div></div>
+  <div class="thesisline">在 ANN 之前，人们试图<em>精确剪枝</em>；之后学会了<em>用随机性换速度</em>，以及<em>用图结构导航</em>。</div>
+  <div class="tablewrap">
+    <table class="data-table">
+      <thead><tr><th>方法</th><th>核心机制</th><th>优点 / 局限</th></tr></thead>
+      <tbody>
+        <tr><td><b>k-d tree</b></td><td>交替沿坐标轴选维，用中位数切分；查询时按查询点到分割面的距离剪掉远侧分支</td><td>低维 (d ≲ 10–20) 很快、精确；高维剪枝失效，退化为线性扫描</td></tr>
+        <tr><td><b>Ball tree / VP-tree</b></td><td>按超球或度量空间的 vantage point 切分，利用三角不等式剪枝</td><td>适用于任意度量；同样受维数灾难影响</td></tr>
+        <tr><td><b>LSH</b></td><td>构造局部敏感哈希：相近点碰撞概率高。余弦用随机超平面符号（SimHash），Jaccard 用 MinHash</td><td>理论清晰、易并行；往往需要较多哈希表才能提高 recall，内存代价大</td></tr>
+        <tr><td><b>随机投影树 / Annoy</b></td><td>每棵树随机选两点，用其中垂面递归切分；多棵树组成森林，优先队列回溯 + 访问预算</td><td>构建快、内存省、可 mmap 与增量；中低维/读多写少场景的经典选择</td></tr>
+        <tr><td><b>图索引（HNSW 等）</b></td><td>连接近邻成图，从入口点贪心游走；多层结构兼顾长跳与精细搜索</td><td>当前高维召回/延迟 Pareto 前沿；内存与更新成本更高（下一页）</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="desc"><strong>LSH 的直觉（SimHash / 余弦）：</strong>随机取一个超平面法向量 <span class="math">w</span>，把点 <span class="math">x</span> 哈希为 <span class="math">\operatorname{sign}(w^\top x)</span>。两个向量夹角为 <span class="math">\theta</span> 时，它们落在超平面同一侧的概率是 <span class="math">1-\theta/\pi</span>：越相似（夹角越小），越容易哈希到同一个桶。查询时只查同桶的点——为了不遗漏，通常用 <span class="math">L</span> 组独立哈希函数（L 张表）。</p>
+  <div class="formula"><span class="math display">\Pr\big[h_w(x)=h_w(y)\big]=1-\frac{\theta(x,y)}{\pi}\qquad(\theta\in[0,\pi]\text{ 为夹角}).</span></div>
+  <p class="desc"><strong>另一种「graph-based kNN」：构造 kNN 图本身。</strong>给每个点找 k 个最近邻并连边，是谱聚类、标签传播、UMAP 等图机器学习算法的输入。暴力构造要 <span class="math">O(n^2)</span> 次距离计算，经典近似算法 <strong>NN-Descent</strong>（Dong 等，2011）用局部传播：每个点维护当前 k 近邻列表，从「邻居的邻居」中采样候选并不断互相更新，几轮迭代就能逼近精确 kNN 图。它和 HNSW 这类「用图做 ANN 索引」是两件不同的事，但都建立在近邻关系上。</p>
+</section>
+
+<section class="lesson" id="annoy">
+  <div class="lesson-head"><div class="num">03</div><div><h2>Annoy：一棵树不够，就种一片森林</h2><div class="subtitle">Random projection tree forest · Priority search · search_k budget</div></div></div>
+  <div class="thesisline">每棵树只切一刀一刀的随机超平面；单棵树会丢近邻，多棵树一起看，用一个优先队列按「离分割面多近」依次回溯。</div>
+  <div class="pseudo">BuildTree(S):                    // Annoy 风格的随机投影树（教学简化）
+  if |S| ≤ leaf_size: return Leaf(S)
+  随机取两点 a, b ∈ S
+  超平面 H = {x : (x − (a+b)/2) · (b−a) = 0}   // a、b 的中垂面
+  S_left  = {x ∈ S : x 在 a 一侧};  S_right = S \ S_left
+  return Node(H, BuildTree(S_left), BuildTree(S_right))
+
+Search(q, forest, k, search_k):
+  visited ← ∅;  PQ ← 空优先队列
+  for each tree T in forest:
+      push(PQ, T.root, priority = 0)
+  while PQ 非空 且 |visited| &lt; search_k:
+      (node, _) ← popMin(PQ)
+      if node 是叶子: visited ← visited ∪ node.points
+      else: 对 node 的两个孩子 c:
+              近侧孩子 priority ← 0
+              远侧孩子 priority ← |q 到 node 分割超平面的距离|
+              push(PQ, c, priority(c))
+  在 visited 中按真实距离取 top-k 返回</div>
+  <p class="desc">Annoy（Spotify 开源，2012）把上面的思路工程化：每棵树用随机投影超平面切分，叶子最多放一小桶点；索引是树的森林，支持内存映射（mmap）和增量加树。查询时所有树并行下降，用一个优先队列记录「还没探索但将来可能更近」的分支，按到分割超平面的距离从小到大回溯，直到达到 <code>search_k</code> 的访问预算后停止，再把访问到的候选点按真实距离排序取 top-k。预算越大，召回越高、延迟越大——这就是 ANN 的标准旋钮。</p>
+  <div class="two-col">
+    <div class="minicard"><h3>参数与直觉</h3><p><code>n_trees</code>：森林里树的棵数，树越多单棵树漏掉的近邻越可能被其他树补回来；<code>search_k</code>：一次查询愿意检查多少个节点/点，越大越准越慢。叶子较大时建树快、但精度略低。</p></div>
+    <div class="minicard"><h3>工程特点</h3><p>内存紧凑、可 mmap 共享、支持在线增量加树；适合「读多写少、库很大、内存有限」的推荐相似检索（如音乐/文章相似）。动态删除和频繁更新不如 HNSW 方便；高维低秩结构不明显时，召回会下降或需要更多树。</p></div>
+    <div class="minicard"><h3>距离类型</h3><p>Annoy 支持 angular（余弦）/ Euclidean / Manhattan / Hamming / dot product 等距离。余弦检索通常先把向量归一化，或直接用 angular 距离；内积检索并不等价于欧氏距离，需要专门的 MIPS 处理。</p></div>
+    <div class="minicard"><h3>Annoy 在谱系里的位置</h3><p>它属于「随机投影树 + 多树并行」家族，与 FLANN、随机 k-d 森林同源；下一代的图索引（HNSW/NSG/DiskANN）与量化方法（IVF-PQ/ScaNN）分别把「导航」和「压缩」推到了极致。</p></div>
+  </div>
+</section>
+<section class="lesson" id="lab">
+  <div class="lesson-head"><div class="num">04</div><div><h2>交互实验室：在 2D 点云上搜 Annoy</h2><div class="subtitle">Trees · search_k · recall@3</div></div></div>
+  <div class="thesisline">可点击图中任意位置移动查询点；一条条浅色斜线是第 1 棵树的随机超平面切分，树越多、<span class="math">search_k</span> 越大，漏掉的近邻越少，但访问的点也越多。</div>
+  <div class="lab-grid">
+    <div class="viz">
+      <svg id="ann-cloud" class="cloud" viewBox="0 0 560 380" role="img" aria-label="二维点云、第一棵随机投影树的分割线与查询点的近邻搜索结果"></svg>
+      <div class="legend"><span><i class="dot" style="background:#4338ca"></i>查询点（点击移动）</span><span><i class="dot" style="background:#9aa9c4"></i>未访问</span><span><i class="dot" style="background:#b45309"></i>被访问</span><span><i class="dot" style="background:#2563a8"></i>返回的近邻</span><span><i class="dot" style="background:#12805f"></i>精确近邻圆环</span></div>
+    </div>
+    <div class="tool-panel">
+      <div class="control" style="margin-top:0"><label for="ann-trees">树的数量 n_trees <output id="ann-trees-out">3</output></label><input id="ann-trees" type="range" min="1" max="8" step="1" value="3"></div>
+      <div class="control"><label for="ann-budget">访问预算 search_k <output id="ann-budget-out">20</output></label><input id="ann-budget" type="range" min="5" max="100" step="1" value="20"></div>
+      <div class="btnrow"><button type="button" class="btn small" id="ann-randq">随机查询点</button><button type="button" class="btn small" id="ann-regen">重新生成点集</button><button type="button" class="btn small" id="ann-same">原查询点</button></div>
+      <div class="readout">
+        <div class="row"><span>点云规模 N</span><b>140</b></div>
+        <div class="row"><span>实际访问（去重） / N</span><b id="ann-visited">—</b></div>
+        <div class="row"><span>访问预算 search_k</span><b id="ann-budget-read">—</b></div>
+        <div class="row"><span>Recall@3</span><b id="ann-recall" style="font-size:15px">—</b></div>
+        <div class="row"><span>精确 top-3</span><b id="ann-exact">—</b></div>
+        <div class="row"><span>返回 top-3</span><b id="ann-ret">—</b></div>
+      </div>
+      <p class="hint" id="ann-note">—</p>
+    </div>
+  </div>
+  <p class="lab-note">教学简化说明：每棵树叶子最多 5 个点；搜索时用优先队列，近侧孩子优先访问，远侧分支按「查询点到分割超平面的距离」从小到大回溯，直到访问到的去重点数达到 <span class="math">search_k</span> 或队列为空。真实 Annoy 的预算按节点访问计、超平面选择与叶子布局也更精细，但「多树 + 优先队列 + 固定预算」的核心机制与此一致。点云由 4 个簇组成。想看「漏召回」：把树调到 1、预算调到 5，再点击不同位置。</p>
+</section>
+
+<section class="lesson" id="cheat">
+  <div class="lesson-head"><div class="num">05</div><div><h2>速查表、边界与两道自检</h2><div class="subtitle">Cheat sheet · Trade-offs · Quick checks</div></div></div>
+  <div class="tablewrap">
+    <table class="data-table">
+      <thead><tr><th>内容</th><th>核心结论 / 公式</th><th>备注</th></tr></thead>
+      <tbody>
+        <tr><td><b>精确 kNN</b></td><td class="num-cell"><span class="math">O(nd)</span>，算全部距离</td><td>小数据、要求绝对精确或做离线评估的基准</td></tr>
+        <tr><td><b>维数灾难</b></td><td class="num-cell">距离集中、树剪枝失效</td><td>树方法通常只适合低维；高维要靠随机/图/量化</td></tr>
+        <tr><td><b>LSH</b></td><td class="num-cell"><span class="math">\Pr[h(x)=h(y)]=1-\theta/\pi</span></td><td>多表 L 提高 recall；MinHash 用于 Jaccard</td></tr>
+        <tr><td><b>随机投影树</b></td><td class="num-cell">随机超平面递归切分 + 优先队列回溯</td><td>Annoy / FLANN / 随机 k-d 森林</td></tr>
+        <tr><td><b>NN-Descent</b></td><td class="num-cell">用邻居的邻居迭代更新 k 近邻列表</td><td>构造 kNN 图；不是 ANN 搜索索引</td></tr>
+        <tr><td><b>Recall@k</b></td><td class="num-cell"><span class="math">|\mathrm{Returned}_k\cap \mathrm{Exact}_k|/k</span></td><td>ANN 与 QPS / 内存 / 构建时间一起看</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="two-col">
+    <div class="minicard"><h3>边界与常见坑</h3><p>① 把 ANN 索引用于训练集和测试集的距离评估却不一致（如索引里归一化了、查询忘了归一化）；② 余弦检索忘记归一化或把内积当欧氏；③ 只看 recall 不看延迟和内存；④ 高维低秩不明显的向量，随机投影树需要很多树且 recall 上不去，应换 HNSW / IVF-PQ；⑤ 点集动态更新频繁时，Annoy 的追加树会导致召回和内存逐渐变差。</p></div>
+    <div class="minicard"><h3>一句话总结</h3><p>向量检索的本质是放弃「一定找到精确近邻」，换取「只访问一小部分点」。树与 LSH 用空间划分/哈希剪枝，Annoy 用随机投影森林和固定访问预算把 recall 变成一个可调旋钮；下一页的 HNSW 与 IVF-PQ 则分别用图导航和向量量化把这条 Pareto 前沿推得更远。</p></div>
+  </div>
+  <details class="ex"><summary>1. 为什么 k-d tree 在低维很快，但到了高维「退化为线性扫描」？</summary><div class="ans">k-d tree 沿坐标轴切分，查询时若查询点到分割轴的距离大于当前第 k 近的距离，就剪掉另一侧。低维时球体积小，剪枝多；高维时几乎所有点都在超球壳上、距离趋于接近，查询点到分割轴的距离很难超过当前第 k 近距离，于是大部分分支都要访问，趋近 O(nd)。</div></details>
+  <details class="ex"><summary>2. 在 Annoy 里把 <span class="math">search_k</span> 从 20 调到 100，recall 和延迟会怎么变？如果把 <span class="math">n_trees</span> 从 3 调到 8 呢？</summary><div class="ans">两者通常都会提高 recall、增加延迟/内存：<span class="math">search_k</span> 是一轮查询的访问预算，越大回溯越充分；<span class="math">n_trees</span> 增大让不同随机切分覆盖更多分支，单棵树漏掉的近邻更容易被其他树补回来，同时构建/内存增加。实际要按 recall@k 与延迟目标做网格搜索选参数。</div></details>
+</section>
+
+<p class="foot">少年游 · 向量检索 I · 点云、随机投影树与搜索均在浏览器本地计算</p>
+</div>
+<script src="../../assets/vendor/katex.min.js"></script>
+<script src="../../assets/topnav.js?v=3"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
