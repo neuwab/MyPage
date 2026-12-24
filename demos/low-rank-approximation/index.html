@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f4f7">
+<title>低秩近似：用秩 r 抓住矩阵的主干 · 少年游</title>
+<meta name="description" content="低秩近似专题：从矩阵的秩、秩一外积和 SVD 的旋转-缩放-旋转几何，到 Eckart–Young 最优截断、能量谱、交互重构与随机 SVD 的三步直觉。">
+<link rel="stylesheet" href="../../assets/topnav.css?v=3">
+<link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div class="topline"><span id="progress"></span></div>
+<div class="shell">
+<header class="mast">
+  <div class="brand"><span class="brandmark">σᵣ</span><span>Low-Rank Approximation <b>· 低秩近似</b></span></div>
+  <div class="actions"><button class="ghostbtn" onclick="window.print()" type="button">打印 / 导出 PDF</button></div>
+</header>
+
+<section class="hero" id="top">
+  <div class="eyebrow">Low-Rank Approximation · SVD · Eckart–Young</div>
+  <h1>低秩近似：<em>用秩 r 抓住矩阵的主干</em></h1>
+  <p>一个矩阵看起来有成千上万个数字，但如果其中大部分结构只由少数几个「一维模式」撑起来，就可以用秩 r 的矩阵把它压到很小。整个理论只有一块基石：<strong>截断 SVD 是 Frobenius 范数下最优的秩 r 近似</strong>。</p>
+  <div class="hero-meta">
+    <span class="chip"><strong>SVD</strong> 旋转-缩放-旋转</span>
+    <span class="chip"><strong>Eckart–Young</strong> 最优截断</span>
+    <span class="chip"><strong>能量谱</strong> 保留多少结构</span>
+    <span class="chip"><strong>随机 SVD</strong> 大矩阵的三步算法</span>
+    <span class="chip"><strong>1</strong> 个交互实验</span>
+  </div>
+  <div class="thesis">
+    <article><small>秩一外积 · 一句话</small><strong>任何秩 r 矩阵都能写成 r 个「列向量 × 行向量」的和；SVD 找到的这 r 项，是所有写法里最省的那一组。</strong></article>
+    <article><small>Eckart–Young · 一句话</small><strong>把奇异值从大到小排，只留前 r 项，就得到 Frobenius 范数下的最优秩 r 近似；误差恰好是尾巴的平方和。</strong></article>
+  </div>
+  <div class="callout"><b>范围说明：</b>本页只讲低秩近似最根本的一条线：秩 → SVD → Eckart–Young → 随机 SVD。PCA、伪逆、条件数等应用只在速查表里点到为止，不展开成支线。</div>
+</section>
+
+<nav class="topnav" aria-label="章节导航">
+  <a href="#rank">01 秩与外积</a>
+  <a href="#svd">02 SVD</a>
+  <a href="#best">03 最优截断</a>
+  <a href="#compute">04 随机 SVD</a>
+  <a href="#cheat">05 速查</a>
+</nav>
+
+<section class="lesson" id="rank">
+  <div class="lesson-head"><div class="num">01</div><div><h2>秩：矩阵里其实有「几条独立的方向」</h2><div class="subtitle">Rank · Outer product · Low-rank structure</div></div></div>
+  <div class="thesisline">秩不是行列式算出来的一个数，而是<em>这个矩阵能被多少个独立的一维模式拼出来</em>。</div>
+  <p class="desc">先从最简单的秩 1 矩阵开始。取一个列向量 <span class="math">u\in\mathbb R^m</span> 和一个行向量 <span class="math">v^\top\in\mathbb R^{1\times n}</span>，它们的外积</p>
+  <div class="formula"><span class="math display">A = u v^\top,\qquad A_{ij}=u_i v_j.</span></div>
+  <p class="desc">每一行都是 <span class="math">v^\top</span> 的倍数，每一列都是 <span class="math">u</span> 的倍数：整张表只有一个模式，只需要 <span class="math">m+n</span> 个数就能存下原本 <span class="math">mn</span> 个数字。多个秩一矩阵相加，就得到秩更高的矩阵：</p>
+  <div class="formula"><span class="math display">A=\sum_{i=1}^{r} u_i v_i^\top \qquad\Longleftrightarrow\qquad \operatorname{rank}(A)\le r.</span></div>
+  <p class="desc"><strong>秩</strong>就是最少需要多少个这样的秩一项。满秩矩阵可能看起来很乱，但只要它的奇异值下降得很快，用很小的 r 就能抓住绝大部分结构——这就是「低秩近似」的全部直觉。图像、用户-物品评分表、词-文档共现矩阵、神经网络的权重，都常常近似低秩。</p>
+  <div class="subtle"><b>为什么总可以假设 u、v 互相正交？</b>因为同一组方向里可以重新组合系数：如果两个秩一项指向相似的方向，就能用更少的正交方向表示同样的秩。把外积写成「一组正交的 <span class="math">\sigma_i u_i v_i^\top</span> 之和」，就得到了 SVD。</div>
+</section>
+
+<section class="lesson" id="svd">
+  <div class="lesson-head"><div class="num">02</div><div><h2>SVD：任何矩阵都是「旋转-缩放-旋转」</h2><div class="subtitle">Singular Value Decomposition</div></div></div>
+  <div class="thesisline">把矩阵看成线性变换：先在输入空间转一下，沿坐标轴拉伸/压缩，再在输出空间转一下。</div>
+  <div class="formula"><span class="math display">A = U\,\Sigma\,V^\top,\qquad U^\top U=I_m,\quad V^\top V=I_n,\quad \Sigma=\operatorname{diag}(\sigma_1,\dots,\sigma_r),\ \sigma_1\ge\dots\ge\sigma_r\ge0.</span></div>
+  <p class="desc">其中 <span class="math">U</span> 的列是左奇异向量（输出空间的正交基），<span class="math">V</span> 的列是右奇异向量（输入空间的正交基），<span class="math">\sigma_i</span> 是奇异值。<span class="math">\sigma_i</span> 越大，说明第 <span class="math">i</span> 个方向被保留得越多；对应的秩一项 <span class="math">\sigma_i u_i v_i^\top</span> 对矩阵的贡献也越大。绝对值上，奇异值是矩阵放大向量时能达到的最大倍数逐级递减。</p>
+  <div class="two-col">
+    <div class="minicard"><h3>用外积看 SVD</h3><p>把 SVD 展开成 <span class="math">A=\sum_{i=1}^{r}\sigma_i u_i v_i^\top</span>：第一项 <span class="math">\sigma_1u_1v_1^\top</span> 是矩阵最重要的「骨架」，第二项修补剩余结构，越往后贡献越小。截断到前 r 项就是只留下最粗的 r 根柱子。</p></div>
+    <div class="minicard"><h3>Frobenius 范数正好分解</h3><p>因为 <span class="math">U,V</span> 正交，旋转不改变 Frobenius 范数，所以 <span class="math">\lVert A\rVert_F^2=\sum_{i=1}^{r}\sigma_i^2</span>。也就是说奇异值的平方就是各个方向贡献的「能量」。</p></div>
+  </div>
+  <div class="formula"><span class="math display">\lVert A\rVert_F^2=\sum_{i,j}A_{ij}^2=\sum_{i=1}^{r}\sigma_i^2,\qquad \lVert A\rVert_2=\sigma_1.</span></div>
+</section>
+
+<section class="lesson" id="best">
+  <div class="lesson-head"><div class="num">03</div><div><h2>Eckart–Young：为什么截断 SVD 就是最优的</h2><div class="subtitle">Best rank-r approximation · Energy spectrum</div></div></div>
+  <div class="thesisline">在所有秩不超过 r 的矩阵里，截断 SVD 离 <span class="math">A</span> 最近；误差没有任何可以改进的余地。</div>
+  <p class="desc">把 SVD 按奇异值从大到小排列，只保留前 r 项，定义<strong>截断 SVD</strong>：</p>
+  <div class="formula"><span class="math display">A_r=\sum_{i=1}^{r}\sigma_i u_i v_i^\top=U_r\Sigma_r V_r^\top.</span></div>
+  <p class="desc"><strong>Eckart–Young–Mirsky 定理（1936 / 1960）：</strong>对任意秩不超过 r 的矩阵 <span class="math">B</span>，都有</p>
+  <div class="formula"><span class="math display">\lVert A-A_r\rVert_F \le \lVert A-B\rVert_F,\qquad \lVert A-A_r\rVert_F=\sqrt{\sum_{i=r+1}^{r_{\max}}\sigma_i^2}.</span></div>
+  <p class="desc">证明的直觉很短：对 <span class="math">A-A_r</span> 再乘上任意一组正交变换，误差的 Frobenius 范数就是剩余奇异值的平方和；任何秩 r 的 <span class="math">B</span> 最多只能「覆盖」r 个方向，剩下的 <span class="math">r_{\max}-r</span> 个奇异方向必然留下至少同样多的误差。谱范数下也有对应的最优性：<span class="math">\lVert A-A_r\rVert_2=\sigma_{r+1}</span>。</p>
+  <p class="desc">实际看「该取多大的 r」时，最常用的是<strong>能量谱</strong>：前 r 个奇异值平方和占总平方和的比例，或者尾部误差占比：</p>
+  <div class="formula"><span class="math display">\text{保留能量}=\frac{\sum_{i\le r}\sigma_i^2}{\sum_i\sigma_i^2},\qquad
+\frac{\lVert A-A_r\rVert_F^2}{\lVert A\rVert_F^2}=1-\text{保留能量}.</span></div>
+  <p style="font-size:var(--fs-sm);color:var(--mut);line-height:1.7">注意能量是按<strong>平方</strong>计的：保留 95% 能量意味着剩余 5% 的平方和，对应相对 Frobenius 误差 <span class="math">\sqrt{0.05}\approx22\%</span>，两者不要混淆。存储代价也很直观：存 <span class="math">U_r,\Sigma_r,V_r</span> 只需要 <span class="math">r(m+n+1)</span> 个数，而原矩阵要 <span class="math">mn</span> 个；当 r 远小于 min(m,n) 时，压缩比非常可观。</p>
+
+  <h3 class="lab-title">实验 · 拖动秩 r，看矩阵的主干浮现</h3>
+  <p class="lab-note">下面是一个 12×12 的教学矩阵 <span class="math">A</span>（由 12 个正交方向与一组快速衰减的奇异值构造，所以 SVD 已知）。拖动 r，观察原矩阵、秩 r 重建、残差热图，以及奇异值谱和能量占比。</p>
+  <div class="lab-grid">
+    <div class="viz">
+      <div class="heat-grid" style="grid-template-columns:1fr 1fr">
+        <div class="heat-card"><h4>原矩阵 A<span>12×12</span></h4><div class="heat" id="heat-A" role="img" aria-label="原矩阵热图"></div></div>
+        <div class="heat-card"><h4>秩 r 重建 Aᵣ<span id="lbl-rank">r = 3</span></h4><div class="heat" id="heat-R" role="img" aria-label="秩 r 重建矩阵热图"></div></div>
+      </div>
+      <div class="heat-legend"><span>负</span><span class="bar"></span><span>正</span><span style="margin-left:8px">同一色标</span></div>
+      <svg class="spectrum" id="spectrum" viewBox="0 0 560 210" role="img" aria-label="奇异值柱状图与前 r 项高亮"></svg>
+    </div>
+    <div class="tool-panel">
+      <div class="control"><label for="rk">保留秩 r <output id="rk-out">3</output></label><input id="rk" type="range" min="0" max="12" step="1" value="3"></div>
+      <div class="readout">
+        <div class="row"><span>σ₁ / σ₁₂</span><b id="s-ratio">—</b></div>
+        <div class="row"><span>保留能量 Σᵢ≤ᵣ σᵢ² / Σ σᵢ²</span><b id="s-energy">—</b></div>
+        <div class="row"><span>Frobenius 误差 ‖A − Aᵣ‖_F</span><b id="s-err">—</b></div>
+        <div class="row"><span>相对误差</span><b id="s-rel">—</b></div>
+        <div class="row"><span>存储：r(m+n+1) / mn</span><b id="s-store">—</b></div>
+      </div>
+      <div class="formula" id="s-formula" style="margin:10px 0 0"><span class="math display"></span></div>
+      <p class="hint" id="s-note">—</p>
+    </div>
+  </div>
+  <p class="lab-note">热图用同一色标：蓝色越深表示越负，红色越暖表示越正，浅色接近 0。右侧误差读数正是 <span class="math">\sqrt{\sum_{i&gt;r}\sigma_i^2}</span>。r = 12 时完全重建，误差为 0。</p>
+</section>
+
+<section class="lesson" id="compute">
+  <div class="lesson-head"><div class="num">04</div><div><h2>怎么算：从完整 SVD 到随机 SVD</h2><div class="subtitle">Golub–Kahan / Jacobi · Randomized SVD</div></div></div>
+  <div class="thesisline">小矩阵用经典分解；矩阵太大时，<em>不求出全部奇异向量，只随机投影出前 r 个方向</em>。</div>
+  <p class="desc">「SVD 怎么算」答案分两层。对中小矩阵，经典算法先做双对角化（Golub–Kahan）或单边 Jacobi，再做 QR 迭代求奇异值；对称情形时常先化到三对角再特征分解。完整 SVD 的代价约为 <span class="math">O(mn\min(m,n))</span>，在 LAPACK 里已经非常成熟。真正需要「低秩」时，往往只想要前 r 项，于是有两类实用武器：</p>
+  <div class="two-col">
+    <div class="minicard"><h3>截断迭代法（Lanczos / Krylov）</h3><p>只对矩阵做矩阵-向量乘法，迭代逼近最大的前 r 个奇异三元组。适合稀疏矩阵或能快速做 <span class="math">Ax</span>、<span class="math">A^\top y</span> 的场景，ARPACK / PROPACK / scipy.sparse.linalg.svds 走的就是这类路线。</p></div>
+    <div class="minicard"><h3>随机 SVD（Halko–Martinsson–Tropp, 2011）</h3><p>用一小组随机向量同时「闻」出 <span class="math">A</span> 的主子空间：随机投影 → 正交化 → 小矩阵 SVD → 回乘。实现简单、容易并行，是现在处理大矩阵低秩近似最常用的算法。</p></div>
+  </div>
+  <div class="pseudo">RandomizedSVD(A, r, p):       // A: m×n，目标秩 r，过采样 p（常取 5–10）
+  Ω ← random(n × (r + p))     // 高斯或随机符号矩阵
+  Y ← A Ω                     // 随机投影；谱衰减慢时可重复: Y ← A(AᵀY)
+  Q ← orthonormalize(Y)       // 例：QR 分解，只留 r+p 列
+  B ← Qᵀ A                    // 小矩阵: (r+p) × n
+  Ũ, Σ, Vᵀ ← SVD(B)           // 对小矩阵做完整 SVD
+  U ← Q Ũ
+  return U[:, 1..r], Σ[1..r], Vᵀ[1..r, :]</div>
+  <p class="desc">为什么有效：<span class="math">A\Omega</span> 的列是随机线性组合，落进 <span class="math">A</span> 前 <span class="math">r+p</span> 个奇异方向构成的子空间里的概率非常高；<span class="math">Q</span> 是这个子空间的一组正交基，于是 <span class="math">Q^\top A</span> 已经把 <span class="math">A</span> 投影成一个小矩阵，对它做 SVD 就能恢复主方向。代价主要是一次或几次矩阵-矩阵乘法 <span class="math">A\Omega</span>，约为 <span class="math">O(mn(r+p))</span>，比完整 SVD 的 <span class="math">O(mn\min(m,n))</span> 便宜得多。</p>
+  <div class="formula"><span class="math display">\|A-QQ^\top A\|_F \;\text{由尾部奇异值与随机投影误差控制；过采样 }p\text{ 和少量幂迭代会显著收紧它。}</span></div>
+  <p class="desc"><strong>什么时候随机 SVD 会吃力？</strong>当奇异值下降很慢（没有明显低秩结构）时，主方向很多，随机投影抓不全，就需要更大的 <span class="math">r+p</span> 或幂迭代；它仍然是近似算法，而不是魔法。完整 SVD 的精确性、截断 SVD 的最优性、随机 SVD 的速度，三者是同一个谱结构上的不同取舍。</p>
+</section>
+
+<section class="lesson" id="cheat">
+  <div class="lesson-head"><div class="num">05</div><div><h2>速查表、边界与两道自检</h2><div class="subtitle">Cheat sheet · Limits · Quick checks</div></div></div>
+  <div class="thesisline">看到低秩近似，先问三件事：奇异值怎么衰减？要保的是哪个范数？矩阵是否大到必须用随机算法？</div>
+  <div class="tablewrap">
+    <table class="data-table">
+      <thead><tr><th>对象 / 结论</th><th>公式或陈述</th><th>要点</th></tr></thead>
+      <tbody>
+        <tr><td><b>秩一矩阵</b></td><td class="num-cell"><span class="math">uv^\top</span></td><td>只需 m+n 个数；秩 = 最少秩一项个数</td></tr>
+        <tr><td><b>SVD</b></td><td class="num-cell"><span class="math">A=U\Sigma V^\top</span></td><td>U、V 正交，σ₁ ≥ σ₂ ≥ … ≥ 0</td></tr>
+        <tr><td><b>Frobenius 能量</b></td><td class="num-cell"><span class="math">\|A\|_F^2=\sum_i\sigma_i^2</span></td><td>奇异值平方即各方向能量</td></tr>
+        <tr><td><b>Eckart–Young</b></td><td class="num-cell"><span class="math">\min_{\operatorname{rank}B\le r}\|A-B\|_F=\sqrt{\sum_{i&gt;r}\sigma_i^2}</span></td><td>截断 SVD 是 Frobenius 范数下的最优解</td></tr>
+        <tr><td><b>谱范数版本</b></td><td class="num-cell"><span class="math">\|A-A_r\|_2=\sigma_{r+1}</span></td><td>两种范数误差不同，不要混用</td></tr>
+        <tr><td><b>PCA</b></td><td class="num-cell"><span class="math">X\approx U_r\Sigma_r V_r^\top</span></td><td>先把每列/特征中心化，再取 SVD 的前 r 项</td></tr>
+        <tr><td><b>伪逆</b></td><td class="num-cell"><span class="math">A^+=V\Sigma^+U^\top</span></td><td>最小二乘的最小范数解；小奇异值要截断/正则</td></tr>
+        <tr><td><b>随机 SVD</b></td><td class="num-cell">Y=AΩ → QR → 小 SVD</td><td>低秩大矩阵的实用算法；谱衰减慢时要过采样/幂迭代</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="two-col">
+    <div class="minicard"><h3>边界与常见坑</h3><p>① 低秩近似保的是 L2/Frobenius 几何结构，<strong>不保非负性、稀疏性和可解释性</strong>（需要这些时考虑 NMF / CUR / 稀疏 PCA）；② 奇异向量符号不唯一，<span class="math">u_i,v_i</span> 同时乘 −1 仍是同一个分解；③ 打分矩阵的缺失项并不自动等于 0，推荐里的低秩分解要处理观测掩码；④ 做 PCA 前忘记中心化，第一主成分会被均值方向占据。</p></div>
+    <div class="minicard"><h3>一句话总结</h3><p>SVD 把矩阵写成按重要性排序的秩一项之和；奇异值平方就是每项的能量；Eckart–Young 说明只留前 r 项在所有秩 r 矩阵里误差最小。随机 SVD 没有改变这个结论，它只是用随机投影把「找前 r 个方向」变便宜了。</p></div>
+  </div>
+
+  <h3 class="lab-title">两道自检</h3>
+  <details class="ex"><summary>1. 设 <span class="math">A=\operatorname{diag}(3,2,1)</span>，最优秩 1 近似是什么？误差是多少？</summary><div class="ans">奇异值就是 3, 2, 1，截断到 r = 1 得 <span class="math">A_1=\operatorname{diag}(3,0,0)</span>。Frobenius 误差 <span class="math">\sqrt{2^2+1^2}=\sqrt5\approx2.236</span>，谱范数误差是 <span class="math">\sigma_2=2</span>。</div></details>
+  <details class="ex"><summary>2. 4 个奇异值是 5, 3, 1, 1。取 r = 2 保留了多少能量？相对误差是多少？</summary><div class="ans">总能量 <span class="math">25+9+1+1=36</span>；前两项保留 <span class="math">34/36\approx94.4\%</span>；误差平方和是 2，所以 Frobenius 绝对误差 <span class="math">\sqrt2\approx1.414</span>，相对误差 <span class="math">\sqrt{2/36}\approx16.7\%</span>。</div></details>
+</section>
+
+<p class="foot">少年游 · 低秩近似 · 交互矩阵与 SVD 均为本地确定性构造，热图与误差实时计算</p>
+</div>
+<script src="../../assets/vendor/katex.min.js"></script>
+<script src="../../assets/topnav.js?v=3"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

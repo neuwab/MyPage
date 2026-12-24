@@ -14,7 +14,7 @@ window.__ALGO_DATA__ = {
       "name": "算法与理论",
       "description": "经典算法、复杂度、矩阵与流算法，以及可交互的数学证明。",
       "color": "#2563a8",
-      "count": 2
+      "count": 3
     },
     {
       "id": "machine-learning",
@@ -60,6 +60,63 @@ window.__ALGO_DATA__ = {
     }
   ],
   "items": [
+    {
+      "slug": "low-rank-approximation",
+      "title": "低秩近似：用秩 r 抓住矩阵的主干",
+      "subtitle": "SVD · Eckart–Young · 能量谱 · 随机 SVD 的直觉",
+      "summary": "矩阵的秩到底是什么？为什么截断 SVD 是 Frobenius 范数下最优的秩 r 近似？从秩一外积、SVD 的旋转-缩放-旋转几何、能量谱与误差公式，到拖动秩 r 看矩阵重构，再用三步讲清随机 SVD。",
+      "category": "algorithms",
+      "tags": [
+        "低秩近似",
+        "SVD",
+        "矩阵分解",
+        "PCA",
+        "随机算法",
+        "线性代数",
+        "可交互"
+      ],
+      "keywords": [
+        "Low-Rank Approximation",
+        "SVD",
+        "Singular Value Decomposition",
+        "Eckart-Young",
+        "Eckart-Young-Mirsky",
+        "Truncated SVD",
+        "Rank",
+        "Energy Spectrum",
+        "Frobenius Norm",
+        "Spectral Norm",
+        "PCA",
+        "Randomized SVD",
+        "Halko Martinsson Tropp",
+        "Golub-Kahan",
+        "Jacobi SVD",
+        "矩阵分解",
+        "低秩",
+        "奇异值",
+        "降维",
+        "压缩"
+      ],
+      "paper": {
+        "title": "Finding structure with randomness: Probabilistic algorithms for constructing approximate matrix decompositions",
+        "authors": [
+          "Nathan Halko",
+          "Per-Gunnar Martinsson",
+          "Joel A. Tropp"
+        ],
+        "year": 2011,
+        "venue": "SIAM Review",
+        "url": "https://arxiv.org/abs/0909.4061"
+      },
+      "difficulty": "入门",
+      "status": "已整理",
+      "date": "2026-12-24",
+      "featured": true,
+      "entry": "demos/low-rank-approximation/index.html",
+      "cover": "demos/low-rank-approximation/cover.svg",
+      "categoryName": "算法与理论",
+      "searchText": "low-rank-approximation 低秩近似：用秩 r 抓住矩阵的主干 svd · eckart–young · 能量谱 · 随机 svd 的直觉 矩阵的秩到底是什么？为什么截断 svd 是 frobenius 范数下最优的秩 r 近似？从秩一外积、svd 的旋转-缩放-旋转几何、能量谱与误差公式，到拖动秩 r 看矩阵重构，再用三步讲清随机 svd。 algorithms 算法与理论 低秩近似 svd 矩阵分解 pca 随机算法 线性代数 可交互 low-rank approximation svd singular value decomposition eckart-young eckart-young-mirsky truncated svd rank energy spectrum frobenius norm spectral norm pca randomized svd halko martinsson tropp golub-kahan jacobi svd 矩阵分解 低秩 奇异值 降维 压缩 finding structure with randomness: probabilistic algorithms for constructing approximate matrix decompositions nathan halko per-gunnar martinsson joel a. tropp 2011 siam review 入门 已整理 2026-12-24"
+    },
     {
       "slug": "influence-maximization",
       "title": "影响力最大化：从贪心到反向可达集",
@@ -709,6 +766,7 @@ window.__ALGO_DATA__ = {
     "KV Cache",
     "MoCo",
     "NCE",
+    "PCA",
     "PMI",
     "SGD",
     "SVD",
@@ -724,6 +782,7 @@ window.__ALGO_DATA__ = {
     "交互证明",
     "交易策略",
     "人脸识别",
+    "低秩近似",
     "供应链",
     "信息论",
     "反制",
@@ -749,6 +808,7 @@ window.__ALGO_DATA__ = {
     "矩阵求导",
     "社交网络",
     "红蓝对抗",
+    "线性代数",
     "综述",
     "自动微分",
     "自然语言处理",
@@ -768,13 +828,14 @@ window.__ALGO_DATA__ = {
     "量化",
     "金融量化",
     "链式法则",
+    "随机算法",
     "风险管理"
   ],
   "stats": {
-    "items": 12,
+    "items": 13,
     "categories": 7,
     "categoriesUsed": 5,
-    "tags": 66,
+    "tags": 70,
     "lastUpdated": "2026-12-24"
   }
 };

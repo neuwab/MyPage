@@ -1,0 +1,53 @@
+{
+  "slug": "low-rank-approximation",
+  "title": "低秩近似：用秩 r 抓住矩阵的主干",
+  "subtitle": "SVD · Eckart–Young · 能量谱 · 随机 SVD 的直觉",
+  "summary": "矩阵的秩到底是什么？为什么截断 SVD 是 Frobenius 范数下最优的秩 r 近似？从秩一外积、SVD 的旋转-缩放-旋转几何、能量谱与误差公式，到拖动秩 r 看矩阵重构，再用三步讲清随机 SVD。",
+  "category": "algorithms",
+  "tags": [
+    "低秩近似",
+    "SVD",
+    "矩阵分解",
+    "PCA",
+    "随机算法",
+    "线性代数",
+    "可交互"
+  ],
+  "keywords": [
+    "Low-Rank Approximation",
+    "SVD",
+    "Singular Value Decomposition",
+    "Eckart-Young",
+    "Eckart-Young-Mirsky",
+    "Truncated SVD",
+    "Rank",
+    "Energy Spectrum",
+    "Frobenius Norm",
+    "Spectral Norm",
+    "PCA",
+    "Randomized SVD",
+    "Halko Martinsson Tropp",
+    "Golub-Kahan",
+    "Jacobi SVD",
+    "矩阵分解",
+    "低秩",
+    "奇异值",
+    "降维",
+    "压缩"
+  ],
+  "paper": {
+    "title": "Finding structure with randomness: Probabilistic algorithms for constructing approximate matrix decompositions",
+    "authors": [
+      "Nathan Halko",
+      "Per-Gunnar Martinsson",
+      "Joel A. Tropp"
+    ],
+    "year": 2011,
+    "venue": "SIAM Review",
+    "url": "https://arxiv.org/abs/0909.4061"
+  },
+  "difficulty": "入门",
+  "status": "已整理",
+  "date": "2026-12-24",
+  "featured": true
+}
