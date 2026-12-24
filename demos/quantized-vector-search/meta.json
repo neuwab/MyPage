@@ -1,0 +1,60 @@
+{
+  "slug": "quantized-vector-search",
+  "title": "量化向量检索：PQ、IVF-PQ 与 ScaNN",
+  "subtitle": "Product Quantization · ADC · IVF · OPQ · 内存-召回取舍",
+  "summary": "十亿级向量怎么塞进内存并快速检索？乘积量化 PQ 把向量切成子空间、各自聚类编码，用查表 ADC 估距离；IVF 先聚类分桶，只扫描少数簇；再卷一卷 OPQ 旋转与 ScaNN 各向异性量化，并配 2D 实验室看 nprobe、nbits、召回与压缩率。",
+  "category": "search-retrieval",
+  "tags": [
+    "向量检索",
+    "乘积量化",
+    "PQ",
+    "IVF-PQ",
+    "ScaNN",
+    "OPQ",
+    "近似最近邻",
+    "可交互"
+  ],
+  "keywords": [
+    "Product Quantization",
+    "PQ",
+    "IVF",
+    "IVF-PQ",
+    "IVFADC",
+    "Inverted File",
+    "ADC",
+    "Asymmetric Distance Computation",
+    "OPQ",
+    "Optimized Product Quantization",
+    "ScaNN",
+    "Anisotropic Vector Quantization",
+    "Faiss",
+    "DiskANN",
+    "SPANN",
+    "Approximate Nearest Neighbor",
+    "ANN",
+    "Vector Quantization",
+    "k-means",
+    "向量量化",
+    "乘积量化",
+    "乘积量化检索",
+    "倒排文件",
+    "非对称距离",
+    "量化向量检索",
+    "近似最近邻"
+  ],
+  "paper": {
+    "title": "Product Quantization for Nearest Neighbor Search",
+    "authors": [
+      "Hervé Jégou",
+      "Matthijs Douze",
+      "Cordelia Schmid"
+    ],
+    "year": 2011,
+    "venue": "IEEE TPAMI",
+    "url": "https://doi.org/10.1109/TPAMI.2010.57"
+  },
+  "difficulty": "中等",
+  "status": "已整理",
+  "date": "2026-12-24",
+  "featured": true
+}

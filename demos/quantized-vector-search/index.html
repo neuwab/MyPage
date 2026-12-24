@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f4f7">
+<title>量化向量检索：PQ、IVF-PQ 与 ScaNN · 少年游</title>
+<meta name="description" content="向量量化检索专题：乘积量化 PQ、非对称距离 ADC、IVF-PQ 倒排文件、OPQ 旋转与 ScaNN 各向异性量化；带 2D 实验室观察 nprobe / nbits 对压缩率与召回的影响。">
+<link rel="stylesheet" href="../../assets/topnav.css?v=3">
+<link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="style.css?v=1">
+<style>
+.lab-svg{display:block;width:100%;height:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.lab-svg text{font-family:var(--sans)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:8px;font-size:var(--fs-xs);color:var(--mut);line-height:1.6}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.legend .ln{display:inline-block;width:14px;height:2px;margin-right:5px;vertical-align:3px}
+</style>
+</head>
+<body>
+<div class="topline"><span id="progress"></span></div>
+<div class="shell">
+<header class="mast">
+  <div class="brand"><span class="brandmark">PQ</span><span>Quantized Vector Search <b>· 量化向量检索</b></span></div>
+  <div class="actions"><button class="ghostbtn" onclick="window.print()" type="button">打印 / 导出 PDF</button></div>
+</header>
+
+<section class="hero" id="top">
+  <div class="eyebrow">Search &amp; Retrieval · Product Quantization · IVF-PQ · ScaNN</div>
+  <h1>量化向量检索：<em>PQ、IVF-PQ 与 ScaNN</em></h1>
+  <p>一亿个 128 维 float32 向量就是 <strong>51 GB</strong>；十亿级直接到 <strong>512 GB</strong>。图索引解决「少访问」，量化解决「存得下、传得快」：把向量切成子空间、各自聚类编码，用<strong>查表（ADC）</strong>估距离；IVF 再先聚类分桶，只扫描少数簇。</p>
+  <div class="hero-meta">
+    <span class="chip"><strong>PQ</strong> 子空间聚类编码</span>
+    <span class="chip"><strong>ADC</strong> 非对称距离查表</span>
+    <span class="chip"><strong>IVF-PQ</strong> nprobe + 码本重排</span>
+    <span class="chip"><strong>OPQ / ScaNN</strong> 旋转与各向异性</span>
+    <span class="chip"><strong>1</strong> 个交互实验室</span>
+  </div>
+  <div class="thesis">
+    <article><small>PQ · 一句话</small><strong>把 d 维向量切成 m 段，每段用 k-means 学 2^b 个码字，只存每段的 b 位编号；距离用查询到每个码字的距离表相加。</strong></article>
+    <article><small>IVF-PQ · 一句话</small><strong>先 k-means 把库分成 nlist 个簇，查询只进入最近的 nprobe 个簇扫描压缩码；nprobe 和 nbits 是两个最直接的 recall/内存旋钮。</strong></article>
+  </div>
+  <div class="callout"><b>系列位置：</b>「搜索与检索」第四页。上一页是 graph-based kNN（NN-Descent → HNSW / NSG / Vamana）；本页补齐量化检索与 IVF-PQ，下一页是 Learning to Rank 与 PageRank。</div>
+</section>
+
+<nav class="topnav" aria-label="章节导航">
+  <a href="#why">01 为什么要量化</a>
+  <a href="#pq">02 乘积量化 PQ</a>
+  <a href="#ivfpq">03 IVF-PQ 与 ScaNN</a>
+  <a href="#lab">04 交互实验室</a>
+  <a href="#cheat">05 速查与自检</a>
+</nav>
+
+<section class="lesson" id="why">
+  <div class="lesson-head"><div class="num">01</div><div><h2>为什么需要量化：内存与带宽的墙</h2><div class="subtitle">Memory bound · Compression · Symmetric vs Asymmetric distance</div></div></div>
+  <div class="thesisline">ANN 索引的第一瓶颈常常不是算力，而是<em>内存放不下整个向量库</em>；量化把每个向量从几百字节压到几字节到几十字节。</div>
+  <p class="desc">一个 float32 的 d 维向量占 <span class="math">4d</span> 字节：<span class="math">d=128</span> 时是 512 字节；1M 向量 512 MB，1B 向量 512 GB。量化用一小段比特来近似向量：最朴素的<strong>标量量化</strong>把每维截成 8 bit（<span class="math">4d\to d</span> 字节，4× 压缩），但如果每维只给 1–2 bit，误差会太大。<strong>乘积量化 PQ</strong> 的做法是把 d 维切成 <span class="math">m</span> 段、每段单独聚类成 256 个（或 <span class="math">2^b</span> 个）码字，于是每段只需要 b 位编号：</p>
+  <div class="formula"><span class="math display">d\ \text{维 float32}: 4d\ \text{bytes}\qquad\longrightarrow\qquad
+\text{PQ 码}: m\times b\ \text{bits}=\frac{mb}{8}\ \text{bytes}.</span></div>
+  <p class="desc">以 <span class="math">d=128,\ m=8,\ b=8</span> 为例：<span class="math">4d=512</span> 字节压成 8 字节，压缩 64 倍；码本自身只需存 <span class="math">K\times d=256\times128</span> 个 float（通常可以忽略）。距离怎么算？<strong>对称距离 SDC</strong> 把查询也量化再用码字间距离；<strong>非对称距离 ADC</strong>（Asymmetric Distance Computation）保留原始查询，预先算好查询到每个码字的距离表，再对数据库向量的码字查表求和——精度更高，是 PQ 的默认用法。</p>
+</section>
+
+<section class="lesson" id="pq">
+  <div class="lesson-head"><div class="num">02</div><div><h2>乘积量化 PQ：把向量拆成子空间分别聚类</h2><div class="subtitle">Subspace k-means · Codes · ADC lookup table</div></div></div>
+  <div class="thesisline">在低维子空间里聚类比在高维整体聚类容易得多；<em>子空间的「积」</em>让少量码字组合出指数级多的整体码字。</div>
+  <p class="desc"><strong>训练：</strong>把每个 d 维向量 <span class="math">x</span> 切成 <span class="math">m</span> 个子向量 <span class="math">x^{(1)},\dots,x^{(m)}</span>（每个 <span class="math">d/m</span> 维），对每个子空间独立跑 k-means，得到 <span class="math">K=2^b</span> 个码字（centroid）<span class="math">c_j^{(1)},\dots,c_j^{(m)}</span>。<strong>编码：</strong>向量 x 每一段用最近码字编号表示，<span class="math">code(x)=(i_1,\dots,i_m)</span>，每段 b 位。<strong>查询：</strong>对查询 q 和每个子空间 j、每个码字 k 先算距离表 <span class="math">T_j[k]=\lVert q^{(j)}-c_k^{(j)}\rVert^2</span>，然后对任意数据库码字：</p>
+  <div class="formula"><span class="math display">\hat d(q,x)=\sum_{j=1}^{m} T_j[i_j],\qquad
+\lVert q-x\rVert^2\approx \hat d(q,x).</span></div>
+  <p class="desc">所以一次距离估计就是 <span class="math">m</span> 次查表加法，没有浮点乘法；扫描 <span class="math">n</span> 个码只需 <span class="math">O(nm)</span> 次查表。注意这不只是「存得省」——<strong>ADC 把距离计算也变成了查表</strong>，对内存带宽和 SIMD 都友好。</p>
+  <div class="two-col">
+    <div class="minicard"><h3>误差从哪来</h3><p>每个子向量的量化误差相加：<span class="math">\|x-\hat x\|^2=\sum_j\|x^{(j)}-c_{i_j}^{(j)}\|^2</span>。码字越多（b 越大）、子空间切得越细（m 越大）误差越小，但每段码本/比特数上升；<span class="math">m=8, b=8</span> 是 Faiss 常见默认之一。</p></div>
+    <div class="minicard"><h3>OPQ：先旋转再切分</h3><p>某个子空间方差特别大、另一个特别小，会让平均比特分配浪费。<strong>OPQ</strong>（Ge 等，CVPR 2013）在切分前学习一个正交旋转 <span class="math">R</span>（<span class="math">x\to Rx</span>），把能量尽量均匀地分到 m 个子空间（或用参数化/非参数化版本）。这是「正交变换让坐标独立」这一经典思想的又一应用。</p></div>
+    <div class="minicard"><h3>SDC vs ADC</h3><p>SDC（对称）：查询也编码，距离 = 两个码字距离表；快，但查询量化误差大。ADC（非对称）：查询保持原始连续值，只量化库向量，精度更好；是 IVF-PQ / Faiss 默认。实践中最后常会用原始向量对 top 候选做<strong>精排 rerank</strong>，把漏掉的真近邻拉回来。</p></div>
+    <div class="minicard"><h3>残差量化</h3><p>IVFADC / residual PQ：先粗量化到簇中心 <span class="math">c</span>，不再对 <span class="math">x</span> 本身编码，而是对残差 <span class="math">x-c</span> 做 PQ，残差更小、量化误差更低。这也是「粗量化 + 细量化」层级思想的常见变体。</p></div>
+  </div>
+</section>
+
+<section class="lesson" id="ivfpq">
+  <div class="lesson-head"><div class="num">03</div><div><h2>IVF-PQ 与更进一步的 ScaNN</h2><div class="subtitle">Inverted File · nprobe · Rerank · Anisotropic quantization</div></div></div>
+  <div class="thesisline">PQ 解决「每个码多小」，IVF 解决「要扫描多少码」：先 k-means 分 nlist 个簇，查询只进入最近的 nprobe 个簇。</div>
+  <p class="desc"><strong>IVF（倒排文件，Inverted File）</strong>：在库向量上先跑 k-means 得到 <span class="math">nlist</span> 个粗中心；每个向量挂到最近中心的倒排列表，并附带它的 PQ 编码。查询时先算查询到 nlist 个中心的距离，挑最近的 <span class="math">nprobe</span> 个簇，只扫描这些列表并用 ADC 估距离。Faiss 的经典索引名 <code>IVF4096,PQ64</code> 就表示 4096 个簇 + 64 字节编码。</p>
+  <div class="formula"><span class="math display">\text{扫描量}\approx \frac{n}{n_{\text{list}}}\times n_{\text{probe}},\qquad
+\text{编码/向量}=m\,\text{bytes}（b=8）;\qquad n_{\text{probe}}\uparrow\Rightarrow \text{recall}\uparrow,\ \text{latency}\uparrow.</span></div>
+  <p class="desc">IVF-PQ 搭起了「先粗筛、再精算」的二级检索；<strong>ScaNN</strong>（Guo 等，ICML 2020）进一步指出各向同性量化不是最优的：对每个查询，真正的近邻与到查询的距离误差应该按<strong>内积误差的投影</strong>加权（anisotropic vector quantization），并配合分区与并行。另一个方向是<strong>磁盘/内存分层</strong>：DiskANN/Vamana（上一页）把图放 SSD，SPANN 用内存倒排 + SSD posting；而 Faiss 体系里的 IVFPQ、OPQ、HNSW、IVF-HNSW 等可以按 recall/内存/构建时间自由组合。</p>
+  <div class="tablewrap">
+    <table class="data-table">
+      <thead><tr><th>方法</th><th>核心机制</th><th>主要旋钮</th><th>适合</th></tr></thead>
+      <tbody>
+        <tr><td><b>PQ / ADC</b></td><td class="num-cell">m 个子空间各 2^b 码字；查表距离</td><td><span class="math">m,b</span>（码大小/精度）</td><td>内存受限的大规模检索，作为核心编码层</td></tr>
+        <tr><td><b>IVF-PQ</b></td><td class="num-cell">粗聚类 nlist 桶 + 码本扫描</td><td><span class="math">nlist, nprobe, m, b</span></td><td>十亿级内存在线检索；Faiss 经典组合</td></tr>
+        <tr><td><b>OPQ</b></td><td class="num-cell">学习正交旋转 R，均衡子空间方差</td><td>旋转矩阵 + PQ 参数</td><td>维度相关性/方差极不均匀的数据</td></tr>
+        <tr><td><b>ScaNN</b></td><td class="num-cell">各向异性量化 + 分区/并行</td><td>码本 + 分区数 + 并行度</td><td>高召回、极致吞吐；Google 大规模向量检索</td></tr>
+        <tr><td><b>图 + 量化</b></td><td class="num-cell">HNSW/IVF 负责导航，PQ 负责省内存；DiskANN / SPANN 用 SSD</td><td>图参数 + 码参数 + 内存预算</td><td>十亿级、内存不足或要求极低延迟</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<section class="lesson" id="lab">
+  <div class="lesson-head"><div class="num">04</div><div><h2>交互实验室：拖动 nprobe 与 nbits，看压缩、召回与扫描量</h2><div class="subtitle">2D 玩具：IVF 8 簇 × PQ m=2（x、y 各一段）</div></div></div>
+  <div class="thesisline">在 2D 里每个子向量就是一维坐标，PQ 码本就是每个坐标轴上的 <span class="math">2^b</span> 个聚类中心；虚线是码本单元边界，青色菱形是 IVF 粗聚类中心。</div>
+  <div class="lab-grid">
+    <div class="viz">
+      <svg id="pq-svg" class="lab-svg" viewBox="0 0 560 380" role="img" aria-label="二维点云上的 IVF 聚类与 PQ 码本网格，以及查询扫描结果"></svg>
+      <div class="legend"><span><i class="ln" style="background:#4338ca"></i>PQ 码本边界</span><span><i style="background:#0e7490"></i>IVF 聚类中心</span><span><i style="background:#b45309"></i>被扫描向量（nprobe 簇）</span><span><i style="background:#2563a8"></i>返回 top-5</span><span><i style="background:#12805f"></i>精确 top-5 圆环</span><span><i style="background:#4338ca"></i>查询（点击移动）</span></div>
+    </div>
+    <div class="tool-panel">
+      <div class="control" style="margin-top:0"><label for="pq-nprobe">nprobe（探测簇数，nlist = 8）<output id="pq-nprobe-out">2</output></label><input id="pq-nprobe" type="range" min="1" max="8" step="1" value="2"></div>
+      <div class="control"><label for="pq-nbits">每子空间比特数 b（码字 2ᵇ 个）<output id="pq-nbits-out">4</output></label><input id="pq-nbits" type="range" min="1" max="5" step="1" value="4"></div>
+      <div class="btnrow"><button type="button" class="btn small" id="pq-randq">随机查询点</button><button type="button" class="btn small" id="pq-same">默认查询点</button><button type="button" class="btn small" id="pq-regen">重新生成点集</button></div>
+      <div class="readout">
+        <div class="row"><span>点云规模 N</span><b>360</b></div>
+        <div class="row"><span>PQ 编码长度（m=2 × b）</span><b id="pq-bits">—</b></div>
+        <div class="row"><span>相对原始 2×float32 的压缩比</span><b id="pq-comp">—</b></div>
+        <div class="row"><span>被扫描的向量数（nprobe 簇）</span><b id="pq-scan">—</b></div>
+        <div class="row"><span>Recall@5</span><b id="pq-recall" style="font-size:15px">—</b></div>
+        <div class="row"><span>精确 top-5</span><b id="pq-exact">—</b></div>
+        <div class="row"><span>ADC 返回 top-5</span><b id="pq-ret">—</b></div>
+        <div class="row"><span>top-1 真距离² / ADC 估距²</span><b id="pq-dist">—</b></div>
+      </div>
+      <p class="hint" id="pq-note">—</p>
+    </div>
+  </div>
+  <p class="lab-note">教学简化：N=360（5 个高斯簇），IVF 用 k-means（nlist=8）；PQ 固定 m=2、每段 2^b 个一维码字（用 1D k-means 训练），码字近似使 ADC 距离有误差。原始向量按 2×float32 = 64 bits 计；b=2 时编码 4 bits（16× 压缩）。真实系统例如 d=128、m=8、b=8：编码 64 bits = 8 bytes，对比 512 bytes 是 64× 压缩；码本通常用 256×128 floats。若 recall 低，试试增大 nprobe 或 b（或两者），再对比扫描量与压缩比。</p>
+</section>
+
+<section class="lesson" id="cheat">
+  <div class="lesson-head"><div class="num">05</div><div><h2>速查表、边界与两道自检</h2><div class="subtitle">Cheat sheet · Trade-offs · Quick checks</div></div></div>
+  <div class="tablewrap">
+    <table class="data-table">
+      <thead><tr><th>概念</th><th>公式 / 机制</th><th>备注</th></tr></thead>
+      <tbody>
+        <tr><td><b>原始向量大小</b></td><td class="num-cell"><span class="math">4d</span> bytes（float32）</td><td>d=128 → 512 B；1B 向量 = 512 GB</td></tr>
+        <tr><td><b>PQ 编码</b></td><td class="num-cell"><span class="math">m\times b</span> bits</td><td>m 段、每段 2^b 码字；d=128,m=8,b=8 → 8 B（64×）</td></tr>
+        <tr><td><b>ADC 估距</b></td><td class="num-cell"><span class="math">\hat d(q,x)=\sum_{j=1}^m T_j[i_j]</span></td><td>查询到各码字的距离表预计算，O(m) 查表</td></tr>
+        <tr><td><b>IVF 扫描量</b></td><td class="num-cell"><span class="math">n\cdot n_{\text{probe}}/n_{\text{list}}</span></td><td>nprobe 越大 recall↑、latency↑</td></tr>
+        <tr><td><b>OPQ</b></td><td class="num-cell">学习正交旋转 R 后做 PQ</td><td>均衡子空间方差，减少量化误差</td></tr>
+        <tr><td><b>ScaNN</b></td><td class="num-cell">各向异性量化 + 分区并行</td><td>按查询相关误差加权码本；高吞吐高召回</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="two-col">
+    <div class="minicard"><h3>边界与常见坑</h3><p>① 量化码不能直接做线性代数精确运算，要 ADC 查表；② 码本大小随 <span class="math">K\times d</span> 增长，b 太大会让码本本身变胖；③ 只量化不精排会损失高精度排序，通常用原始向量对 top 候选 rerank；④ IVF 的 nlist 要随数据量调，太小退化为全扫、太大导致簇内样本少/不均衡；⑤ 量化后再加过滤（metadata filter）或增量更新都比原始向量麻烦；⑥ 不同分布数据（方差极不均衡）先试 OPQ 或 per-subspace PCA/归一化。</p></div>
+    <div class="minicard"><h3>一句话总结</h3><p>PQ 把向量切成子空间、各用少量码字编码，用查表 ADC 在压缩域里估距离；IVF 先粗聚类只扫少数簇；OPQ 用旋转均衡方差，ScaNN 用各向异性量化优化内积误差。它们和图索引（HNSW/NSG/DiskANN）不是替代关系，而是经常组合成「图/倒排负责导航、PQ 负责省内存」的生产级 ANN 系统。</p></div>
+  </div>
+  <details class="ex"><summary>1. d=256 的 float32 向量，用 m=16、nbits=8 的 PQ，每个向量占多少字节？压缩多少倍？</summary><div class="ans">原始大小 <span class="math">4\times256=1024</span> 字节；PQ 码 <span class="math">16\times8=128</span> bits = 16 字节；压缩比 1024/16 = 64×。</div></details>
+  <details class="ex"><summary>2. 查询 q 有 8 个 nlist 簇，nprobe 从 1 调到 4 时，扫描量和 recall 通常如何变化？为什么还要做 rerank？</summary><div class="ans">扫描量约从 <span class="math">n/8</span> 增到 <span class="math">n/2</span>，召回通常上升（真近邻更可能落在被探测的簇里），延迟也上升。即使进入了足够多的簇，PQ 量化误差仍可能让 ADC 排序把真近邻排在后面；rerank 用原始向量对 top 候选重新精确计算距离，以较小的额外代价显著提高高精度排序质量。</div></details>
+</section>
+
+<p class="foot">少年游 · 量化向量检索 · 2D 点云、k-means 码本与 IVF-PQ 检索均在本地计算</p>
+</div>
+<script src="../../assets/vendor/katex.min.js"></script>
+<script src="../../assets/topnav.js?v=3"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

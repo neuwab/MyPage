@@ -62,7 +62,7 @@
       "name": "搜索与检索",
       "description": "倒排索引、BM25、向量检索与 ANN 索引、Learning to Rank 与网页排名。",
       "color": "#4338ca",
-      "count": 3
+      "count": 4
     },
     {
       "id": "other",
@@ -617,6 +617,70 @@
       "searchText": "matrix-backprop 矩阵求导与反向传播：把梯度算成矩阵 从标量链式法则到 vjp · 迹技巧 · softmax-ce · 计算图 面向大一新生的矩阵微积分与反向传播专题：用微分与迹技巧统一矩阵求导，推导 linear、relu、softmax + cross-entropy 的 vjp，完整走通两层 mlp 的反向传播，并从计算图解释反向模式自动微分与单头注意力。 machine-learning 机器学习 矩阵求导 反向传播 自动微分 深度学习 链式法则 vjp 可交互 matrix calculus backpropagation vjp jvp reverse-mode autodiff jacobian trace trick denominator layout softmax cross-entropy mlp self-attention 矩阵微积分 梯度检查 有限差分 反向模式 计算图 链式法则 the matrix calculus you need for deep learning terence parr jeremy howard 2018 arxiv:1802.01528 入门 已整理 2026-12-24"
     },
     {
+      "slug": "quantized-vector-search",
+      "title": "量化向量检索：PQ、IVF-PQ 与 ScaNN",
+      "subtitle": "Product Quantization · ADC · IVF · OPQ · 内存-召回取舍",
+      "summary": "十亿级向量怎么塞进内存并快速检索？乘积量化 PQ 把向量切成子空间、各自聚类编码，用查表 ADC 估距离；IVF 先聚类分桶，只扫描少数簇；再卷一卷 OPQ 旋转与 ScaNN 各向异性量化，并配 2D 实验室看 nprobe、nbits、召回与压缩率。",
+      "category": "search-retrieval",
+      "tags": [
+        "向量检索",
+        "乘积量化",
+        "PQ",
+        "IVF-PQ",
+        "ScaNN",
+        "OPQ",
+        "近似最近邻",
+        "可交互"
+      ],
+      "keywords": [
+        "Product Quantization",
+        "PQ",
+        "IVF",
+        "IVF-PQ",
+        "IVFADC",
+        "Inverted File",
+        "ADC",
+        "Asymmetric Distance Computation",
+        "OPQ",
+        "Optimized Product Quantization",
+        "ScaNN",
+        "Anisotropic Vector Quantization",
+        "Faiss",
+        "DiskANN",
+        "SPANN",
+        "Approximate Nearest Neighbor",
+        "ANN",
+        "Vector Quantization",
+        "k-means",
+        "向量量化",
+        "乘积量化",
+        "乘积量化检索",
+        "倒排文件",
+        "非对称距离",
+        "量化向量检索",
+        "近似最近邻"
+      ],
+      "paper": {
+        "title": "Product Quantization for Nearest Neighbor Search",
+        "authors": [
+          "Hervé Jégou",
+          "Matthijs Douze",
+          "Cordelia Schmid"
+        ],
+        "year": 2011,
+        "venue": "IEEE TPAMI",
+        "url": "https://doi.org/10.1109/TPAMI.2010.57"
+      },
+      "difficulty": "中等",
+      "status": "已整理",
+      "date": "2026-12-24",
+      "featured": true,
+      "entry": "demos/quantized-vector-search/index.html",
+      "cover": "demos/quantized-vector-search/cover.svg",
+      "categoryName": "搜索与检索",
+      "searchText": "quantized-vector-search 量化向量检索：pq、ivf-pq 与 scann product quantization · adc · ivf · opq · 内存-召回取舍 十亿级向量怎么塞进内存并快速检索？乘积量化 pq 把向量切成子空间、各自聚类编码，用查表 adc 估距离；ivf 先聚类分桶，只扫描少数簇；再卷一卷 opq 旋转与 scann 各向异性量化，并配 2d 实验室看 nprobe、nbits、召回与压缩率。 search-retrieval 搜索与检索 向量检索 乘积量化 pq ivf-pq scann opq 近似最近邻 可交互 product quantization pq ivf ivf-pq ivfadc inverted file adc asymmetric distance computation opq optimized product quantization scann anisotropic vector quantization faiss diskann spann approximate nearest neighbor ann vector quantization k-means 向量量化 乘积量化 乘积量化检索 倒排文件 非对称距离 量化向量检索 近似最近邻 product quantization for nearest neighbor search hervé jégou matthijs douze cordelia schmid 2011 ieee tpami 中等 已整理 2026-12-24"
+    },
+    {
       "slug": "artexpot-honeypots",
       "title": "ArtexPot 蜜罐图鉴：七种反制剧本",
       "subtitle": "三类失败面 × 七个蜜罐 × 可交互拆解",
@@ -1151,6 +1215,7 @@
     "DiskANN",
     "FM",
     "HNSW",
+    "IVF-PQ",
     "ItemCF",
     "KV Cache",
     "LSH",
@@ -1160,10 +1225,13 @@
     "NN-Descent",
     "NSG",
     "NSW",
+    "OPQ",
     "PCA",
     "PMI",
+    "PQ",
     "SGD",
     "SVD",
+    "ScaNN",
     "SimHash",
     "TF-IDF",
     "Transformer",
@@ -1175,6 +1243,7 @@
     "kNN 图",
     "pickle",
     "word2vec",
+    "乘积量化",
     "交互可视化",
     "交互实验",
     "交互实验室",
@@ -1245,10 +1314,10 @@
     "风险管理"
   ],
   "stats": {
-    "items": 19,
+    "items": 20,
     "categories": 9,
     "categoriesUsed": 7,
-    "tags": 102,
+    "tags": 107,
     "lastUpdated": "2026-12-24"
   }
 }
