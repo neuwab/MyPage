@@ -1,0 +1,60 @@
+{
+  "slug": "influence-maximization",
+  "title": "影响力最大化：从贪心到反向可达集",
+  "subtitle": "次模贪心 · CELF / CELF++ · RR-set 采样谱系",
+  "summary": "给定社交网络与 k 个种子，如何让期望被影响的人最多？从 IC / LT 传播模型与次模性出发，讲清 KMP 贪心的 1−1/e 保证、CELF / CELF++ 的惰性加速，以及反向可达集如何把传播模拟改写成最大覆盖，并串起 RIS、TIM / TIM+、IMM 与 Stop-and-Stare 的采样算法谱系。",
+  "category": "algorithms",
+  "tags": [
+    "影响力最大化",
+    "社交网络",
+    "次模优化",
+    "贪心算法",
+    "反向可达集",
+    "采样算法",
+    "可交互"
+  ],
+  "keywords": [
+    "Influence Maximization",
+    "IM",
+    "IC",
+    "LT",
+    "Independent Cascade",
+    "Linear Threshold",
+    "submodular",
+    "Kempe",
+    "Leskovec",
+    "CELF",
+    "CELF++",
+    "RIS",
+    "TIM",
+    "TIM+",
+    "IMM",
+    "Stop-and-Stare",
+    "SSA",
+    "D-SSA",
+    "RR-set",
+    "Reverse Reachable",
+    "Maximum Coverage",
+    "Borgs",
+    "Tang",
+    "Nguyen",
+    "传播模型",
+    "种子节点",
+    "反向可达覆盖"
+  ],
+  "paper": {
+    "title": "Maximizing the Spread of Influence through a Social Network",
+    "authors": [
+      "David Kempe",
+      "Jon Kleinberg",
+      "Éva Tardos"
+    ],
+    "year": 2003,
+    "venue": "KDD",
+    "url": "https://doi.org/10.1145/956750.956769"
+  },
+  "difficulty": "中等",
+  "status": "已整理",
+  "date": "2026-12-24",
+  "featured": true
+}

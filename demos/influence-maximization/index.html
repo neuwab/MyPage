@@ -1,0 +1,953 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f4f7">
+<title>影响力最大化：从贪心到反向可达集 · 少年游</title>
+<meta name="description" content="影响力最大化：IC / LT 传播模型、次模性与 KMP 贪心的 1−1/e 保证、CELF / CELF++ 惰性加速，以及反向可达集与 RIS、TIM / TIM+、IMM、Stop-and-Stare 采样算法谱系。">
+<link rel="stylesheet" href="../../assets/topnav.css?v=3">
+<style>
+:root{color-scheme:light;--bg:#f2f4f7;--bg2:#e9eef4;--panel:#fff;--panel2:#f7f9fb;--fg:#1d2935;--mut:#64727f;--line:#dbe1e8;--line-strong:#c4cfda;--blue:#2563a8;--cyan:#0e7490;--green:#12805f;--amber:#b45309;--rose:#b42318;--violet:#8a5cc2;--shadow:0 1px 2px rgba(16,24,40,.04),0 12px 34px rgba(16,24,40,.07);--sans:"Noto Sans SC",system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--fs-xs:12px;--fs-sm:13.5px;--fs-base:15px;--fs-md:16px;--fs-lg:21px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10161d;--bg2:#151f29;--panel:#1a232d;--panel2:#202b37;--fg:#e6ecf3;--mut:#95a3b2;--line:#303c4a;--line-strong:#3f4f61;--blue:#72aef0;--cyan:#5ed8d0;--green:#4cc79f;--amber:#e0a94f;--rose:#f27a8f;--violet:#b896ea;--shadow:0 1px 2px rgba(0,0,0,.25),0 10px 28px rgba(0,0,0,.28)}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10161d;--bg2:#151f29;--panel:#1a232d;--panel2:#202b37;--fg:#e6ecf3;--mut:#95a3b2;--line:#303c4a;--line-strong:#3f4f61;--blue:#72aef0;--cyan:#5ed8d0;--green:#4cc79f;--amber:#e0a94f;--rose:#f27a8f;--violet:#b896ea;--shadow:0 1px 2px rgba(0,0,0,.25),0 10px 28px rgba(0,0,0,.28)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:78px}
+body{margin:0;background:radial-gradient(ellipse at 74% -10%,rgba(37,99,168,.12),transparent 42%),var(--bg);color:var(--fg);font:400 var(--fs-base)/1.75 var(--sans);-webkit-font-smoothing:antialiased}
+b,strong{font-weight:700}
+code{font-family:var(--mono)}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,.gnode:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.shell{max-width:1060px;margin:auto;padding:0 24px 56px}
+.topline{position:fixed;top:0;left:0;right:0;height:4px;background:var(--line);z-index:50}
+.topline span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--rose));transition:width .1s linear}
+.mast{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0 12px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:var(--fs-xs);font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.brandmark{width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,var(--blue),var(--rose));display:grid;place-items:center;color:#fff;font:700 12px/1 var(--sans);letter-spacing:.02em}
+.actions{display:flex;gap:8px;flex:none}
+.ghostbtn{border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--fg);padding:6px 11px;font-size:12.5px;white-space:nowrap}
+.hero{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:20px;padding:clamp(22px,4vw,40px);background:linear-gradient(125deg,color-mix(in srgb,var(--blue) 12%,var(--panel)),color-mix(in srgb,var(--rose) 8%,var(--panel)));box-shadow:var(--shadow)}
+.hero:after{content:"";position:absolute;width:380px;height:380px;border:1px solid color-mix(in srgb,var(--blue) 18%,transparent);border-radius:50%;right:-110px;top:-170px;box-shadow:0 0 0 35px color-mix(in srgb,var(--blue) 6%,transparent),0 0 0 75px color-mix(in srgb,var(--blue) 3%,transparent);pointer-events:none}
+.eyebrow{color:var(--blue);font-size:var(--fs-xs);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.hero h1{font-size:clamp(30px,4.4vw,44px);line-height:1.18;letter-spacing:-.03em;margin:10px 0 12px;max-width:760px}
+.hero h1 em{font-style:normal;color:var(--rose)}
+.hero p{color:var(--mut);max-width:720px;margin:0;font-size:var(--fs-base);line-height:1.72}
+.hero-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.chip{border:1px solid var(--line);background:var(--panel2);padding:4px 10px;border-radius:999px;color:var(--mut);font-size:12.5px}
+.chip strong{color:var(--fg)}
+.thesis{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 0}
+.thesis article{padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.thesis small{display:block;color:var(--mut);font-size:var(--fs-xs);font-weight:600;letter-spacing:.03em;margin-bottom:3px}
+.thesis strong{display:block;font-size:14.5px;line-height:1.6}
+.callout{border:1px solid color-mix(in srgb,var(--amber) 38%,transparent);background:color-mix(in srgb,var(--amber) 8%,transparent);color:var(--mut);border-radius:10px;padding:10px 13px;font-size:var(--fs-sm);line-height:1.7;margin:16px 0 4px}
+.callout b{color:var(--amber)}
+.lesson{border:1px solid var(--line);border-radius:16px;background:var(--panel);margin:14px 0;padding:clamp(16px,2.3vw,24px);box-shadow:var(--shadow);scroll-margin-top:82px}
+.lesson-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:6px}
+.num{flex:0 0 34px;height:34px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;color:var(--rose);font-family:var(--mono);font-weight:700;font-size:var(--fs-sm)}
+.lesson h2{font-size:var(--fs-lg);line-height:1.4;margin:0 0 3px}
+.subtitle{display:block;color:var(--mut);font-size:var(--fs-sm);line-height:1.6;margin-top:3px}
+.desc{color:var(--mut);margin:10px 0 12px;font-size:var(--fs-base);line-height:1.75}
+.desc strong,.lesson p strong{color:var(--fg)}
+.thesisline{margin:6px 0 12px;padding:9px 14px;border-left:3px solid var(--rose);background:color-mix(in srgb,var(--rose) 7%,transparent);border-radius:0 10px 10px 0;font-size:16.5px;font-weight:700;line-height:1.6}
+.thesisline em{font-style:normal;color:var(--rose)}
+.formula{border:1px solid var(--line);background:var(--bg2);border-radius:10px;padding:10px 13px;margin:12px 0;font-family:var(--mono);font-size:var(--fs-sm);overflow-x:auto;white-space:pre-wrap;word-break:break-word;line-height:1.7}
+.formula.center{text-align:center}
+.formula .comment{display:block;color:var(--mut);font:400 var(--fs-sm)/1.65 var(--sans);margin-top:6px;white-space:normal}
+.two-col,.alglist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.minicard,.alg{border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:13px 14px;min-width:0}
+.minicard h3,.alg h3{margin:0 0 4px;font-size:var(--fs-md);line-height:1.45}
+.minicard p,.alg p{margin:0;color:var(--mut);font-size:var(--fs-sm);line-height:1.68}
+.alg-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:5px}
+.alg .meta{font-family:var(--mono);font-size:var(--fs-xs);color:var(--mut)}
+.lab-title{font-size:var(--fs-md);margin:20px 0 4px;line-height:1.45}
+.lab-note{font-size:var(--fs-xs);color:var(--mut);line-height:1.65;margin:8px 2px 0}
+.lab-grid,.rr-wrap{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(270px,.84fr);gap:12px;align-items:start;margin-top:12px}
+.viz,.tool-panel{border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:12px;min-width:0}
+.tool-panel{font-size:var(--fs-sm)}
+.graph{display:block;width:100%;height:auto;overflow:visible}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:8px;font-size:var(--fs-xs);color:var(--mut);line-height:1.6}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.gedge{fill:none;stroke:var(--line-strong);stroke-width:1.5;opacity:.72}
+.gedge.hot{stroke:var(--blue);stroke-width:2.4;opacity:1}
+.gedge.rose{stroke:var(--rose);stroke-width:2.4;opacity:1}
+.gnode{cursor:pointer;outline:none}
+.gnode circle{fill:var(--panel);stroke:var(--line-strong);stroke-width:2;transition:fill .2s,stroke .2s}
+.gnode text{font:700 13px var(--sans);fill:var(--fg);text-anchor:middle;dominant-baseline:central;pointer-events:none;user-select:none}
+.gnode:hover circle{stroke:var(--mut)}
+.gnode.hit circle{fill:color-mix(in srgb,var(--blue) 16%,var(--panel));stroke:var(--blue)}
+.gnode.hit text{fill:var(--blue)}
+.gnode.active circle{fill:color-mix(in srgb,var(--blue) 16%,var(--panel));stroke:var(--blue)}
+.gnode.active text{fill:var(--blue)}
+.gnode.target circle{stroke:var(--amber);stroke-width:3}
+.gnode.target text{fill:var(--amber)}
+.gnode.seed circle{fill:var(--rose);stroke:var(--rose)}
+.gnode.seed text{fill:#fff}
+.gnode.seed.active circle{fill:var(--rose);stroke:var(--rose)}
+.gnode.seed.active text{fill:#fff}
+.gnode.seed.target circle{fill:var(--rose);stroke:#f2c14e;stroke-width:3.4}
+.gnode.seed.target text{fill:#fff}
+.gnode.seed.hit circle{fill:var(--rose);stroke:var(--rose)}
+.gnode.seed.hit text{fill:#fff}
+.seg{display:inline-flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:3px;margin-bottom:10px}
+.seg button{border:0;background:transparent;color:var(--mut);padding:4px 11px;border-radius:7px;font-size:12.5px;line-height:1.5}
+.seg button.active{background:var(--fg);color:var(--panel);font-weight:600}
+.btnrow{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:9px;padding:6px 11px;font-size:12.5px;line-height:1.5}
+.btn:hover{border-color:var(--line-strong)}
+.btn.pri{border-color:var(--rose);background:var(--rose);color:#fff;font-weight:600}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.readout{margin-top:4px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:1px dashed var(--line);padding:6px 0;font-size:13px}
+.row:last-child{border-bottom:0}
+.row span{color:var(--mut)}
+.row b{font-family:var(--mono);font-weight:600;text-align:right;word-break:break-word}
+.row b.sans{font-family:var(--sans);font-weight:700}
+.hint{font-size:var(--fs-xs);color:var(--mut);line-height:1.65;margin:8px 0 0}
+.rank{display:flex;flex-direction:column;gap:5px;margin:8px 0}
+.rankrow{display:flex;align-items:center;gap:8px;font-size:12.5px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+.nbadge{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:7px;background:var(--bg2);border:1px solid var(--line);font-family:var(--mono);font-weight:700;font-size:12px;color:var(--fg)}
+.gain{margin-left:auto;font-family:var(--mono);font-weight:600}
+.dimbox{border:1px dashed var(--line-strong);border-radius:10px;padding:8px 10px;margin-top:10px;font-size:12.5px;color:var(--mut);line-height:1.75}
+.dimbox b{color:var(--fg)}
+.dimrow{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.control{margin:8px 0}
+.control label{display:flex;justify-content:space-between;gap:10px;align-items:baseline;color:var(--mut);font-size:13px;margin-bottom:3px}
+.control output{font-family:var(--mono);color:var(--fg);font-weight:700}
+.control input[type=range]{width:100%;accent-color:var(--rose)}
+.rr-list{max-height:190px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin-top:8px;padding:4px}
+.rr-row{display:flex;gap:8px;align-items:baseline;font-size:12.5px;padding:4px 6px;border-radius:6px;line-height:1.55;border-left:3px solid transparent}
+.rr-row.covered{background:color-mix(in srgb,var(--green) 8%,transparent);border-left-color:var(--green)}
+.rr-idx{font-family:var(--mono);font-size:12px;color:var(--mut);flex:0 0 34px}
+.rr-target{font-family:var(--mono);font-size:12px;color:var(--amber);flex:0 0 36px}
+.rr-nodes{font-family:var(--mono);font-size:12px;word-break:break-word}
+.rr-nodes b{color:var(--rose);font-weight:700}
+.rr-empty{font-size:12.5px;color:var(--mut);padding:8px 6px}
+.barline{height:7px;border-radius:999px;background:var(--line);overflow:hidden;margin:6px 0 2px}
+.barline i{display:block;height:100%;width:0;background:var(--green);transition:width .2s}
+.subtle{border:1px dashed var(--line-strong);border-radius:10px;padding:10px 13px;margin:12px 0;font-size:var(--fs-sm);line-height:1.7;color:var(--mut)}
+.subtle b{color:var(--fg)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg2);margin:12px 0}
+.data-table{width:100%;border-collapse:collapse;font-size:13px;min-width:700px}
+.data-table th,.data-table td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.data-table tr:last-child td{border-bottom:0}
+.data-table th{color:var(--mut);font-size:var(--fs-xs);font-weight:700;letter-spacing:.02em;white-space:nowrap;background:var(--panel)}
+.data-table td{background:var(--panel)}
+.data-table td b{color:var(--fg)}
+.data-table .num-cell{font-family:var(--mono);white-space:nowrap}
+.data-table tr.heur td{color:var(--mut);background:var(--panel2)}
+.data-table tr.heur td b{color:var(--mut);font-weight:600}
+.data-table tr.ref td{background:var(--panel2);color:var(--mut)}
+.heur-tag{display:inline-block;font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:0 6px;line-height:1.6}
+.foot{color:var(--mut);font-size:var(--fs-xs);line-height:1.7;text-align:center;margin:24px 0 0;padding-top:14px;border-top:1px solid var(--line)}
+@media(max-width:820px){.two-col,.alglist,.thesis,.lab-grid,.rr-wrap{grid-template-columns:1fr}.shell{padding-left:16px;padding-right:16px}}
+@media(max-width:540px){body{font-size:14.5px}.hero h1{font-size:29px}.lesson h2{font-size:19px}.thesisline{font-size:15.5px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media print{.topline,.mast,.topnav,.actions,.seg,.btnrow,.control input,.ghostbtn{display:none!important}body{background:#fff;color:#111}.shell{max-width:none;padding:0}.lesson,.hero{box-shadow:none;break-inside:avoid;background:#fff;color:#111}.viz,.tool-panel,.minicard,.alg,.formula,.rr-list{background:#f7f7f7;color:#111}}
+</style>
+</head>
+<body>
+<div class="topline"><span id="progress"></span></div>
+<div class="shell">
+<header class="mast">
+  <div class="brand"><span class="brandmark">IM</span><span>Influence Maximization <b>· 影响力最大化</b></span></div>
+  <div class="actions"><button class="ghostbtn" onclick="window.print()" type="button">打印 / 导出 PDF</button></div>
+</header>
+
+<section class="hero" id="top">
+  <div class="eyebrow">Influence Maximization · Submodular Greedy · Reverse Reachable Sets</div>
+  <h1>影响力最大化：<em>从贪心到反向可达集</em></h1>
+  <p>给定一张社交网络和 k 个初始种子，怎样让期望被影响的人最多？这件事只有两个真正核心的想法：用<strong>次模性</strong>换来贪心的 1−1/e 保证；用<strong>反向可达集</strong>把传播模拟改写成最大覆盖。</p>
+  <div class="hero-meta">
+    <span class="chip"><strong>IC / LT</strong> 两种经典模型</span>
+    <span class="chip"><strong>1 − 1/e</strong> 贪心近似</span>
+    <span class="chip"><strong>RR-set</strong> 最大覆盖</span>
+    <span class="chip"><strong>近线性</strong> 期望时间</span>
+    <span class="chip"><strong>12</strong> 节点可交互图</span>
+  </div>
+  <div class="thesis">
+    <article><small>贪心 · Kempe–Kleinberg–Tardos，KDD 2003</small><strong>σ(S) 单调且次模，所以每轮选边际增益最大的节点，就有 1−1/e 的近似保证。</strong></article>
+    <article><small>反向可达 · RIS 2014 → IMM 2015 → Stop-and-Stare 2016</small><strong>不再反复模拟传播：采样随机目标的反向可达集，选 k 个节点覆盖尽量多的集合。</strong></article>
+  </div>
+  <div class="callout"><b>范围说明：</b>本页只讨论 IC / LT 下的经典算法主线：贪心、CELF / CELF++，以及反向可达采样家族 RIS、TIM / TIM+、IMM、Stop-and-Stare / SSA / D-SSA。Degree Discount、MIA / PMIA、IRIE、SimPath 等工程启发式只在速查表一笔带过，不设章节也不参与对比。</div>
+</section>
+
+<nav class="topnav" aria-label="章节导航">
+  <a href="#problem">01 问题</a>
+  <a href="#greedy">02 贪心与 CELF</a>
+  <a href="#rr">03 反向可达</a>
+  <a href="#lineage">04 采样谱系</a>
+  <a href="#lab">05 对比实验室</a>
+  <a href="#table">06 速查表</a>
+</nav>
+
+<section class="lesson" id="problem">
+  <div class="lesson-head"><div class="num">01</div><div><h2>问题：选 k 个种子，让期望影响最大</h2><div class="subtitle">Influence Maximization · Independent Cascade / Linear Threshold</div></div></div>
+  <div class="thesisline">难在「期望」二字：一次传播容易模拟，但要优化的是所有随机结果的平均。</div>
+  <p class="desc">给定有向图 <strong>G = (V, E)</strong>、传播模型和预算 k，选一个大小为 k 的种子集合 S，最大化期望被激活的节点数 σ(S)：</p>
+  <div class="formula center">σ(S) = Σ<sub>v∈V</sub> Pr[v 被 S 激活]&nbsp;&nbsp;&nbsp;&nbsp;S* = argmax<sub>|S| ≤ k</sub> σ(S)</div>
+  <div class="two-col">
+    <div class="minicard"><h3>IC · 独立级联</h3><p>每个刚被激活的节点 u，以独立概率 p<sub>uv</sub> 尝试激活每个未激活的出邻居 v。每个节点只激活一次，适合「一次转发 / 一次推荐」的传播。本页交互的默认模型。</p></div>
+    <div class="minicard"><h3>LT · 线性阈值</h3><p>每个节点 v 有一个阈值 θ<sub>v</sub>；当已激活入邻居的边权之和 ≥ θ<sub>v</sub> 时，v 被激活。适合「多个人共同影响才做决定」的场景。</p></div>
+    <div class="minicard"><h3>为什么难</h3><p>在 IC / LT 下求最优种子集是 <strong>NP-hard</strong>；而对给定的 S 精确计算 σ(S) 在 IC 下也是 #P-hard。所以精确解只适合极小图，实用算法都围绕近似与估计展开。</p></div>
+    <div class="minicard"><h3>单调 + 次模</h3><p>σ(S) 单调不减且次模：S ⊆ T 时，再往集合里加同一个节点 v 带来的边际增益只会变小：</p><div class="formula" style="margin:8px 0 0">σ(S∪{v}) − σ(S) ≥ σ(T∪{v}) − σ(T)</div></div>
+  </div>
+  <p class="lab-note">本页 12 节点图：边权 p<sub>uv</sub> 用于 IC 的传播概率；切到 LT 时把同一批边权当作权重，阈值统一取 0.40。交互图是示意用小图，便于手算与对照算法。</p>
+</section>
+
+<section class="lesson" id="greedy">
+  <div class="lesson-head"><div class="num">02</div><div><h2>贪心：用次模性换来 1−1/e</h2><div class="subtitle">KMP Greedy · CELF / CELF++ · lazy evaluation</div></div></div>
+  <div class="thesisline">不要求全局最优：每轮贪心地选边际增益最大的节点，就已经有约 63% 的最优保证。</div>
+  <p class="desc"><strong>Kempe–Kleinberg–Tardos 贪心</strong>（KDD 2003）：重复 k 轮，每一轮把当前边际增益最大的节点加入种子集。次模性保证这个看似朴素的过程达到 (1−1/e) 近似。</p>
+  <div class="formula">S ← ∅
+for t = 1 … k:
+    v* ← argmax<sub>v ∉ S</sub> [ σ(S ∪ {v}) − σ(S) ]
+    S ← S ∪ {v*}
+<span class="comment">保证：σ(S<sub>greedy</sub>) ≥ (1 − 1/e) · σ(S*) ≈ 0.632 · σ(S*)（模拟估计足够准时以高概率成立）</span></div>
+  <p class="desc">朴素实现每轮都要对所有未选节点重新估计边际增益：第 1 轮 |V| 次，第 2 轮 |V|−1 次……但 <strong>CELF</strong>（Leskovec 等，KDD 2007）注意到：种子集变大时，任何节点的边际增益只会下降，所以上一轮算出的增益是这一轮的<strong>上界</strong>。把候选按缓存增益放进最大堆，每次只重算堆顶；当堆顶更新后的增益仍然 ≥ 次大缓存上界时，它就可以直接入选。结果与暴力贪心完全一致，只是少算很多。<strong>CELF++</strong>（Goyal 等，2011）在这个框架上继续减少重算。</p>
+  <div class="formula">CELF 的核心循环（惰性求值）
+堆里每个节点存上次算出的边际增益（上界）
+loop:
+    取出缓存增益最大的节点 v
+    if v 本轮已经更新过:  选择 v，加入 S，break
+    按当前 S 重算 v 的边际增益，更新上界，放回堆
+<span class="comment">次模性保证缓存增益不会低估；只有堆顶值得重算。结果与朴素贪心相同。</span></div>
+
+  <h3 class="lab-title">实验 A · 传播、期望与下一位种子</h3>
+  <p class="lab-note">点击节点切换种子；「传播一次」用新鲜随机数展示一次传播，下方面板用固定的 300 张 live-edge 图估计期望与边际增益。切换 IC / LT 可以对比随机传播与阈值传播。</p>
+  <div class="lab-grid">
+    <div class="viz">
+      <svg class="graph" id="graphA" role="img" aria-label="12 节点有向图，可点击节点选择种子并观察 IC 或 LT 传播"></svg>
+      <div class="legend"><span><i style="background:var(--rose)"></i>种子</span><span><i style="background:var(--blue)"></i>被激活</span><span><i style="background:var(--line-strong)"></i>未激活</span></div>
+      <p class="hint" id="a-single">—</p>
+    </div>
+    <div class="tool-panel">
+      <div class="seg" id="a-model"><button type="button" data-model="ic" class="active">IC 随机级联</button><button type="button" data-model="lt">LT 阈值传播</button></div>
+      <div class="btnrow"><button type="button" class="btn pri" id="a-run">▶ 传播一次</button><button type="button" class="btn" id="a-greedy">贪心加入下一颗</button><button type="button" class="btn" id="a-clear">清空种子</button></div>
+      <div class="readout">
+        <div class="row"><span>当前种子</span><b class="sans" id="a-seeds">—</b></div>
+        <div class="row"><span id="a-est-label">期望传播（300 样本）</span><b id="a-est">—</b></div>
+      </div>
+      <p class="hint" style="margin-bottom:2px">边际增益前 3 名（相对当前种子集）</p>
+      <div class="rank" id="a-rank"></div>
+      <div class="dimbox" id="a-dim"></div>
+    </div>
+  </div>
+  <p class="lab-note">IC 的「期望传播」与「边际增益」用同一批 300 张随机 live-edge 图估计，因此次模性在面板里严格成立；「传播一次」则每次重新随机。LT 在固定阈值下是确定性的。</p>
+</section>
+
+<section class="lesson" id="rr">
+  <div class="lesson-head"><div class="num">03</div><div><h2>反向可达集：把传播模拟改写成最大覆盖</h2><div class="subtitle">Live-edge sampling · Reverse Reachable set · Maximum Coverage</div></div></div>
+  <div class="thesisline">不要为每个候选种子反复模拟传播；反过来采样随机目标，看<em>谁能到达它</em>。</div>
+  <p class="desc">以 IC 为例。想象先把每条边按概率 p<sub>uv</sub> 随机保留或删除，得到一张 <strong>live-edge 图</strong>；在这张图上，种子集合 S 能影响到的节点就是它能到达的节点。现在做一个对偶动作：</p>
+  <div class="formula">采样一个反向可达集 RR(u)：
+1. 均匀随机选一个目标节点 u
+2. 对每条边按 p<sub>uv</sub> 独立决定保留 / 删除，得到 live-edge 图
+3. 从 u 出发沿反向边走 BFS：所有能到达 u 的节点构成 RR(u)
+<span class="comment">关键等价：Pr[ RR(u) ∩ S ≠ ∅ ] = E[σ(S)] / n</span></div>
+  <p class="desc">也就是说，一个节点集合 S 命中随机 RR 集的概率，正好等于它的期望影响力除以 n。独立采样 θ 个 RR 集后，估计影响力变成「S 覆盖了多少个 RR 集」，选种子变成<strong>最大覆盖</strong>：</p>
+  <div class="formula center">f(S) = (1/θ) · Σ<sub>i=1..θ</sub> 1[ S ∩ RR<sub>i</sub> ≠ ∅ ]&nbsp;&nbsp;≈&nbsp;&nbsp;E[σ(S)] / n</div>
+  <p class="desc">最大覆盖的目标函数也是单调次模的，所以对 RR 集做贪心覆盖同样有 (1−1/e) 近似；再用 Chernoff 界控制采样误差到 ε、失败概率 δ，就得到 <strong>(1−1/e−ε)</strong> 的近似保证，同时避免了对每个候选种子反复做 Monte Carlo 传播。在 LT 下也有对应的 live-edge 构造，RR 框架同样适用。</p>
+
+  <h3 class="lab-title">实验 B · 采样 RR 集并做最大覆盖</h3>
+  <p class="lab-note">点击「采样」生成随机 live-edge 图并做反向 BFS；右侧实时展示集合列表与贪心最大覆盖选出的 k 个种子。当前样本高亮在图上（金色是目标节点，蓝色是反向可达节点与边）。</p>
+  <div class="rr-wrap">
+    <div class="viz">
+      <svg class="graph" id="graphRR" role="img" aria-label="12 节点有向图，展示当前采样的反向可达集、目标节点与最大覆盖选出的种子"></svg>
+      <div class="legend"><span><i style="background:var(--rose)"></i>贪心选出的种子</span><span><i style="background:var(--blue)"></i>当前 RR 集</span><span><i style="background:var(--amber)"></i>当前目标 u</span><span><i style="background:var(--line-strong)"></i>不在 RR 集</span></div>
+      <p class="hint" id="rr-current">—</p>
+    </div>
+    <div class="tool-panel">
+      <div class="btnrow"><button type="button" class="btn pri" id="rr-one">采样 1 个 RR 集</button><button type="button" class="btn" id="rr-twenty">再采 20 个</button><button type="button" class="btn" id="rr-reset">清空重来</button></div>
+      <div class="control"><label for="rr-k">最大覆盖选 k 个种子 <output id="rr-k-out">3</output></label><input id="rr-k" type="range" min="1" max="5" step="1" value="3"></div>
+      <div class="readout">
+        <div class="row"><span>已采样 RR 集 θ</span><b id="rr-count">0</b></div>
+        <div class="row"><span>贪心选出的种子</span><b class="sans" id="rr-seed">—</b></div>
+        <div class="row"><span>被覆盖的 RR 集</span><b id="rr-cov">—</b></div>
+        <div class="row"><span>RR 估计影响力</span><b id="rr-est">—</b></div>
+        <div class="row"><span>真实传播（500 次均值）</span><b id="rr-true">—</b></div>
+      </div>
+      <div class="barline"><i id="rr-bar"></i></div>
+      <div class="rr-list" id="rr-list"><div class="rr-empty">还没有采样。点击上方按钮开始。</div></div>
+    </div>
+  </div>
+  <p class="lab-note">列表里绿色左边线表示该 RR 集已被当前 k 个种子覆盖。RR 估计使用有限样本，和真实传播会有采样误差；真实传播是用另一批 500 张独立 live-edge 图评估的。另外，在同一批 RR 集上挑种子会让估计偏乐观（样本内偏差），这正是为什么严格的采样算法要用更紧的界和停止条件来控制 θ。</p>
+
+  <div class="subtle"><b>还差最后一块：θ 取多少？</b> 采样太少，估计不准；采样太多，浪费时间。固定一个经验 θ 不是终点——「采样多少、何时停止、如何证明已经够准」正是下一节采样算法谱系的演进主线。</div>
+</section>
+
+<section class="lesson" id="lineage">
+  <div class="lesson-head"><div class="num">04</div><div><h2>采样算法谱系：RIS → TIM / TIM+ → IMM → Stop-and-Stare</h2><div class="subtitle">同一个 RR-set 贪心内核，不同的采样数与停止条件</div></div></div>
+  <div class="thesisline">它们共用「RR 集 + 最大覆盖贪心」；真正的差别只在采多少、何时停、怎么证明够了。</div>
+  <div class="alglist">
+    <article class="alg">
+      <div class="alg-head"><h3>RIS</h3><span class="meta">Borgs et al. · SODA 2014</span></div>
+      <p>第一个反向可达采样框架：采样 θ 个 RR 集，在集合上做最大覆盖贪心，并用 Chernoff 界把误差控制在 ε、失败概率 δ 内。近线性期望时间达到 (1−1/e−ε) 近似。奠基性强，但常数偏大，实际实现通常偏慢。</p>
+    </article>
+    <article class="alg">
+      <div class="alg-head"><h3>TIM / TIM+</h3><span class="meta">Tang et al. · SIGMOD 2014</span></div>
+      <p>TIM 先用少量 RR 集上的覆盖贪心得到最优值的估计，再据此收紧需要采样的 θ；TIM+ 进一步用更紧的二项分布界替换保守的 Chernoff 界，减少样本数，同时保持同样的近似保证，把 RR 方法推进到实用。</p>
+    </article>
+    <article class="alg">
+      <div class="alg-head"><h3>IMM</h3><span class="meta">Tang et al. · SIGMOD 2015</span></div>
+      <p>不再只依赖静态的 Chernoff 界：用鞅（martingale）置信序列决定何时停止采样，让样本复杂度接近理论下界，同时保持 (1−1/e−ε) 保证。常被当作强基线。</p>
+    </article>
+    <article class="alg">
+      <div class="alg-head"><h3>Stop-and-Stare / SSA / D-SSA</h3><span class="meta">Nguyen et al. · SIGMOD 2016</span></div>
+      <p>不预先固定 θ，而是边采样边验证：按批增加 RR 集并检查覆盖估计是否已经满足精度；满足就立刻停（Stop-and-Stare），达到精度即返回。实践上通常运行很快；SSA / D-SSA 是该框架的代表算法。</p>
+    </article>
+  </div>
+  <div class="formula">共同内核
+1. 采样若干随机目标对应的 RR 集
+2. 在 RR 集上做最大覆盖贪心（同样可用 CELF 式惰性加速）
+3. 用采样数与停止条件保证：以至少 1 − δ 的概率，达到 (1 − 1/e − ε) · OPT
+<span class="comment">RIS → TIM / TIM+ → IMM → Stop-and-Stare：从「固定足够大的 θ」到「自适应收紧」再到「边采边验证、够准就停」。</span></div>
+  <p class="lab-note"><b>启发式旁支（不展开）：</b>Degree Discount、MIA / PMIA、IRIE、SimPath 等用度数、最大影响树或路径概率直接近似边际增益。它们工程上常用、速度快，但没有 (1−1/e) 近似保证，因此只作为谱系备注出现在速查表。</p>
+</section>
+
+<section class="lesson" id="lab">
+  <div class="lesson-head"><div class="num">05</div><div><h2>对比实验室：同一张图上的四种实现</h2><div class="subtitle">Greedy · CELF · CELF++ · RR-set Greedy（教学实现）</div></div></div>
+  <div class="thesisline">同一张 12 节点 IC 图、同一批传播样本：看看惰性加速省了多少计算，RR 采样又省掉了多少模拟。</div>
+  <p class="desc">Greedy / CELF / CELF++ 共享同一批 <strong>200 张 live-edge 图</strong>，所以选出的种子完全一致，差别只在候选边际增益的估计次数；RR-set Greedy 使用 <strong>300 个独立采样的 RR 集</strong>，估计值为 12 × 覆盖数 / 300，可能有采样误差。另加一行小图上的<strong>样本池最优</strong>作参照。</p>
+  <div class="btnrow" style="align-items:center"><div class="control" style="flex:1;min-width:180px;margin:0"><label for="cmp-k">种子数 k <output id="cmp-k-out">3</output></label><input id="cmp-k" type="range" min="1" max="5" step="1" value="3"></div><button type="button" class="btn pri" id="cmp-run">重新运行</button></div>
+  <div class="tablewrap">
+    <table class="data-table" id="cmp-table">
+      <thead><tr><th>算法</th><th>选出的种子</th><th>估计 / 真实传播</th><th>候选增益计算</th><th>模拟 / 采样</th><th>耗时</th></tr></thead>
+      <tbody id="cmp-body"><tr><td colspan="6">正在运行…</td></tr></tbody>
+    </table>
+  </div>
+  <p class="lab-note" id="cmp-note"></p>
+</section>
+
+<section class="lesson" id="table">
+  <div class="lesson-head"><div class="num">06</div><div><h2>速查表与一句话</h2><div class="subtitle">Classic algorithms at a glance</div></div></div>
+  <div class="thesisline">次模性保证贪心；反向可达集让这个贪心只靠采样就能运行。其余经典算法，都是围绕「把采样数取紧、把停止条件证对、把重算省掉」做的打磨。</div>
+  <div class="tablewrap">
+    <table class="data-table">
+      <thead><tr><th>算法</th><th>年份 / 会议</th><th>类别</th><th>核心机制</th><th>保证 / 特点</th></tr></thead>
+      <tbody>
+        <tr><td><b>Greedy</b>（Kempe 等）</td><td class="num-cell">2003 · KDD</td><td>贪心</td><td>Monte Carlo 估计边际增益 + 次模性</td><td>(1−1/e) 近似，高概率</td></tr>
+        <tr><td><b>CELF</b></td><td class="num-cell">2007 · KDD</td><td>贪心加速</td><td>lazy evaluation：缓存增益上界，只重算堆顶</td><td>结果与贪心完全一致，少算很多</td></tr>
+        <tr><td><b>CELF++</b></td><td class="num-cell">2011 · WWW</td><td>贪心加速</td><td>在 CELF 框架上继续复用候选顺序、减少重算</td><td>结果与贪心完全一致</td></tr>
+        <tr class="heur"><td><b>Degree Discount</b></td><td class="num-cell">2009 · KDD</td><td><span class="heur-tag">启发式</span></td><td>IC 下按已选种子的邻居折扣度数</td><td>无近似保证，快；仅作备注</td></tr>
+        <tr class="heur"><td><b>MIA / PMIA</b></td><td class="num-cell">2009 / 2010 · KDD</td><td><span class="heur-tag">启发式</span></td><td>最大影响树估计局部传播</td><td>无近似保证；仅作备注</td></tr>
+        <tr class="heur"><td><b>SimPath</b></td><td class="num-cell">2011 · EDBT</td><td><span class="heur-tag">启发式</span></td><td>LT 下的路径概率启发式</td><td>无近似保证；仅作备注</td></tr>
+        <tr class="heur"><td><b>IRIE</b></td><td class="num-cell">2012 · ICDM</td><td><span class="heur-tag">启发式</span></td><td>消息传递 / BP 式影响估计</td><td>无近似保证；仅作备注</td></tr>
+        <tr><td><b>RIS</b></td><td class="num-cell">2014 · SODA</td><td>反向可达</td><td>RR 集采样 + 最大覆盖贪心；Chernoff 界定 θ</td><td>(1−1/e−ε)，近线性期望时间；奠基</td></tr>
+        <tr><td><b>TIM / TIM+</b></td><td class="num-cell">2014 · SIGMOD</td><td>反向可达</td><td>紧化 θ 估计与二项分布界，再做 RR 贪心覆盖</td><td>(1−1/e−ε)，实用化</td></tr>
+        <tr><td><b>IMM</b></td><td class="num-cell">2015 · SIGMOD</td><td>反向可达</td><td>鞅置信序列决定停止采样</td><td>(1−1/e−ε)，样本复杂度近理论下界</td></tr>
+        <tr><td><b>Stop-and-Stare / SSA / D-SSA</b></td><td class="num-cell">2016 · SIGMOD</td><td>反向可达</td><td>边采样边验证，够准就停</td><td>(1−1/e−ε)，实践常最快</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="desc" style="margin-bottom:0"><strong>一句话总结：</strong>IC / LT 下 σ(S) 单调次模，所以贪心有 (1−1/e) 保证；反向可达集用「随机目标 + live-edge 反向 BFS」把期望影响力变成集合命中概率，让同一个贪心可以只靠采样运行；RIS、TIM / TIM+、IMM、Stop-and-Stare 做的都是把这套采样的样本数与停止条件取到最紧。</p>
+</section>
+
+<p class="foot">少年游 · 影响力最大化 · 交互图为 12 节点教学示意，传播估计均带随机采样误差</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var progress = document.getElementById('progress');
+  function onScroll() {
+    if (!progress) return;
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    progress.style.width = (max > 0 ? Math.min(100, (h.scrollTop || window.scrollY) / max * 100) : 0) + '%';
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  onScroll();
+
+  // ---------- graph data ----------
+  var N = 12;
+  var NAMES = 'ABCDEFGHIJKL'.split('');
+  var POS = [[65,75],[195,48],[335,62],[480,72],[78,195],[210,172],[345,188],[500,180],[105,320],[245,305],[385,322],[500,315]];
+  var EDGES = [
+    [0,1,0.40],[0,4,0.35],[1,0,0.25],[1,2,0.30],[1,5,0.40],[2,3,0.35],[2,6,0.40],[2,1,0.20],
+    [3,7,0.40],[3,6,0.25],[4,5,0.40],[4,8,0.40],[5,4,0.25],[5,6,0.30],[5,8,0.35],[5,9,0.30],
+    [6,7,0.35],[6,10,0.40],[6,9,0.20],[7,11,0.40],[8,9,0.40],[9,10,0.35],[9,6,0.20],[10,11,0.40],
+    [10,9,0.20],[11,7,0.20]
+  ];
+  var LT_THRESHOLD = 0.40;
+  var OUT = [], INCOMING = [];
+  for (var i = 0; i < N; i++) { OUT.push([]); INCOMING.push([]); }
+  EDGES.forEach(function (e, idx) {
+    OUT[e[0]].push({ t: e[1], p: e[2], i: idx });
+    INCOMING[e[1]].push({ s: e[0], p: e[2], i: idx });
+  });
+  var HAS_EDGE = {};
+  EDGES.forEach(function (e) { HAS_EDGE[e[0] + '>' + e[1]] = true; });
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  // ---------- IC / LT simulation ----------
+  function icRun(seeds, rng) {
+    var active = {}, waves = [seeds.slice()], waveEdges = [new Set()], usedEdges = {};
+    seeds.forEach(function (s) { active[s] = true; });
+    var frontier = seeds.slice();
+    while (frontier.length) {
+      var next = [], edges = new Set();
+      frontier.forEach(function (u) {
+        OUT[u].forEach(function (e) {
+          if (active[e.t]) return;
+          if (rng() < e.p) { active[e.t] = true; next.push(e.t); edges.add(e.i); usedEdges[e.i] = true; }
+        });
+      });
+      if (next.length) { waves.push(next); waveEdges.push(edges); }
+      frontier = next;
+    }
+    return { active: active, waves: waves, waveEdges: waveEdges, usedEdges: usedEdges };
+  }
+
+  function ltRun(seeds) {
+    var active = {};
+    seeds.forEach(function (s) { active[s] = true; });
+    var waves = [seeds.slice()];
+    while (true) {
+      var cur = {};
+      Object.keys(active).forEach(function (k) { cur[k] = true; });
+      var next = [];
+      for (var v = 0; v < N; v++) {
+        if (cur[v]) continue;
+        var sum = 0;
+        INCOMING[v].forEach(function (e) { if (cur[e.s]) sum += e.p; });
+        if (sum >= LT_THRESHOLD - 1e-9) next.push(v);
+      }
+      if (!next.length) break;
+      next.forEach(function (v) { active[v] = true; });
+      waves.push(next);
+    }
+    return { active: active, waves: waves, waveEdges: [], usedEdges: {} };
+  }
+
+  function sampleWorld(rng) {
+    var adj = [];
+    for (var v = 0; v < N; v++) adj.push([]);
+    EDGES.forEach(function (e) { if (rng() < e[2]) adj[e[0]].push(e[1]); });
+    return adj;
+  }
+
+  function reachSet(adj, seeds) {
+    var seen = {}, stack = [], count = 0;
+    seeds.forEach(function (s) { if (!seen[s]) { seen[s] = true; stack.push(s); count++; } });
+    while (stack.length) {
+      var u = stack.pop();
+      var list = adj[u];
+      for (var k = 0; k < list.length; k++) {
+        var v = list[k];
+        if (!seen[v]) { seen[v] = true; stack.push(v); count++; }
+      }
+    }
+    return seen;
+  }
+
+  function poolSpread(seeds, worlds) {
+    var tot = 0;
+    for (var i = 0; i < worlds.length; i++) {
+      tot += Object.keys(reachSet(worlds[i], seeds)).length;
+    }
+    return tot / worlds.length;
+  }
+
+  // ---------- SVG graph builder ----------
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  function edgeD(s, t) {
+    var x1 = POS[s][0], y1 = POS[s][1], x2 = POS[t][0], y2 = POS[t][1];
+    var dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+    var ux = dx / len, uy = dy / len, px = -uy, py = ux, r = 18.5;
+    if (!HAS_EDGE[t + '>' + s]) {
+      return 'M' + (x1 + ux * r).toFixed(1) + ' ' + (y1 + uy * r).toFixed(1) + ' L' + (x2 - ux * r).toFixed(1) + ' ' + (y2 - uy * r).toFixed(1);
+    }
+    var bend = 18, mx = (x1 + x2) / 2 + px * bend, my = (y1 + y2) / 2 + py * bend;
+    function trim(cx, cy) {
+      var vx = mx - cx, vy = my - cy, l = Math.hypot(vx, vy) || 1;
+      return [cx + vx / l * r, cy + vy / l * r];
+    }
+    var a = trim(x1, y1), b = trim(x2, y2);
+    return 'M' + a[0].toFixed(1) + ' ' + a[1].toFixed(1) + ' Q' + mx.toFixed(1) + ' ' + my.toFixed(1) + ' ' + b[0].toFixed(1) + ' ' + b[1].toFixed(1);
+  }
+
+  function buildGraph(svg, prefix) {
+    var colors = { base: '#93a5b7', blue: '#2563a8', rose: '#b42318', amber: '#b45309' };
+    var defs = '<defs>';
+    Object.keys(colors).forEach(function (name) {
+      defs += '<marker id="' + prefix + '-' + name + '" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">' +
+        '<path d="M0 0 L10 5 L0 10 z" fill="' + colors[name] + '"/></marker>';
+    });
+    defs += '</defs>';
+    svg.setAttribute('viewBox', '0 0 560 380');
+    svg.innerHTML = defs + '<g class="edges"></g><g class="nodes"></g>';
+    var edgesG = svg.querySelector('.edges');
+    var nodesG = svg.querySelector('.nodes');
+    var paths = EDGES.map(function (e) {
+      var p = document.createElementNS(SVGNS, 'path');
+      p.setAttribute('d', edgeD(e[0], e[1]));
+      p.setAttribute('class', 'gedge');
+      p.setAttribute('marker-end', 'url(#' + prefix + '-base)');
+      edgesG.appendChild(p);
+      return p;
+    });
+    var nodes = NAMES.map(function (name, v) {
+      var g = document.createElementNS(SVGNS, 'g');
+      g.setAttribute('class', 'gnode');
+      g.setAttribute('tabindex', '0');
+      g.setAttribute('role', 'button');
+      g.setAttribute('aria-label', '节点 ' + name);
+      var c = document.createElementNS(SVGNS, 'circle');
+      c.setAttribute('cx', POS[v][0]); c.setAttribute('cy', POS[v][1]); c.setAttribute('r', '18');
+      var t = document.createElementNS(SVGNS, 'text');
+      t.setAttribute('x', POS[v][0]); t.setAttribute('y', POS[v][1]);
+      t.textContent = name;
+      g.appendChild(c); g.appendChild(t);
+      nodesG.appendChild(g);
+      return g;
+    });
+    return { prefix: prefix, paths: paths, nodes: nodes, svg: svg };
+  }
+
+  function setNodeClasses(graph, classes) {
+    graph.nodes.forEach(function (g, v) { g.setAttribute('class', 'gnode' + (classes[v] ? ' ' + classes[v] : '')); });
+  }
+
+  function setEdgeClasses(graph, states) {
+    graph.paths.forEach(function (p, i) {
+      var c = states[i] || '';
+      p.setAttribute('class', 'gedge' + (c ? ' ' + (c === 'rose' ? 'rose' : 'hot') : ''));
+      p.setAttribute('marker-end', 'url(#' + graph.prefix + '-' + (c || 'base') + ')');
+    });
+  }
+
+  // ---------- Experiment A: propagation, marginal gains, submodularity ----------
+  var graphA = buildGraph(document.getElementById('graphA'), 'ga');
+  var A = { model: 'ic', seeds: new Set([0]), active: new Set(), usedEdges: {}, anim: null, pool: [], top: null };
+  (function () {
+    var rng = mulberry32(20261224);
+    for (var k = 0; k < 300; k++) A.pool.push(sampleWorld(rng));
+  })();
+
+  function ltCount(seedsArr) { return Object.keys(ltRun(seedsArr).active).length; }
+  function labSpread(seedsArr) { return A.model === 'ic' ? poolSpread(seedsArr, A.pool) : ltCount(seedsArr); }
+  function seedLetters(set) {
+    var arr = Array.from(set).sort(function (a, b) { return a - b; });
+    return arr.length ? arr.map(function (v) { return NAMES[v]; }).join(' ') : '空集';
+  }
+
+  function renderAGraph(activeSet, usedEdges) {
+    var classes = [];
+    for (var v = 0; v < N; v++) {
+      var cls = [];
+      if (A.seeds.has(v)) cls.push('seed');
+      if (activeSet && activeSet[v]) cls.push('active');
+      classes.push(cls.join(' '));
+    }
+    setNodeClasses(graphA, classes);
+    var edgeStates = [];
+    for (var i = 0; i < EDGES.length; i++) edgeStates.push(usedEdges && usedEdges[i] ? 'blue' : '');
+    setEdgeClasses(graphA, edgeStates);
+  }
+
+  function updateSingleText(count) {
+    document.getElementById('a-single').textContent = '本次传播覆盖 ' + count + ' / ' + N + ' 个节点' + (A.model === 'lt' ? '（LT 在固定阈值下是确定性的）' : '（每次点击都重新随机）');
+  }
+
+  function runA(animate) {
+    clearTimeout(A.anim);
+    var seedsArr = Array.from(A.seeds).sort(function (a, b) { return a - b; });
+    var run = A.model === 'ic' ? icRun(seedsArr, Math.random) : ltRun(seedsArr);
+    if (!animate) {
+      A.active = run.active; A.usedEdges = run.usedEdges;
+      renderAGraph(run.active, run.usedEdges);
+      updateSingleText(Object.keys(run.active).length);
+      return;
+    }
+    var show = {};
+    seedsArr.forEach(function (s) { show[s] = true; });
+    renderAGraph(show, {});
+    updateSingleText(seedsArr.length);
+    var wave = 1, used = {};
+    if (run.waves.length <= 1) {
+      renderAGraph(run.active, run.usedEdges);
+      updateSingleText(Object.keys(run.active).length);
+      return;
+    }
+    function step() {
+      if (wave >= run.waves.length) { updateSingleText(Object.keys(show).length); return; }
+      run.waves[wave].forEach(function (v) { show[v] = true; });
+      if (run.waveEdges[wave]) run.waveEdges[wave].forEach(function (idx) { used[idx] = true; });
+      renderAGraph(show, used);
+      updateSingleText(Object.keys(show).length);
+      wave++;
+      A.anim = setTimeout(step, 420);
+    }
+    A.anim = setTimeout(step, 300);
+  }
+
+  function updateA() {
+    var seedsArr = Array.from(A.seeds).sort(function (a, b) { return a - b; });
+    var base = labSpread(seedsArr);
+    var cands = [];
+    for (var v = 0; v < N; v++) {
+      if (A.seeds.has(v)) continue;
+      var g = labSpread(seedsArr.concat([v])) - base;
+      cands.push({ v: v, g: g });
+    }
+    cands.sort(function (a, b) { return (b.g - a.g) || (a.v - b.v); });
+    A.top = cands.length ? cands[0].v : null;
+
+    document.getElementById('a-seeds').textContent = seedLetters(A.seeds);
+    document.getElementById('a-est-label').textContent = A.model === 'ic' ? '期望传播（300 样本）' : '确定性传播结果';
+    document.getElementById('a-est').textContent = base.toFixed(2);
+
+    var rankEl = document.getElementById('a-rank');
+    if (!cands.length) {
+      rankEl.innerHTML = '<div class="rankrow">所有节点都已加入种子集</div>';
+    } else {
+      rankEl.innerHTML = cands.slice(0, 3).map(function (c) {
+        return '<div class="rankrow"><span class="nbadge">' + NAMES[c.v] + '</span><span>加入后的边际增益</span><span class="gain">+' + c.g.toFixed(2) + '</span></div>';
+      }).join('');
+    }
+
+    var greedyBtn = document.getElementById('a-greedy');
+    if (A.top === null) {
+      greedyBtn.disabled = true; greedyBtn.textContent = '没有可选节点了';
+    } else {
+      greedyBtn.disabled = false; greedyBtn.textContent = '贪心加入 ' + NAMES[A.top];
+    }
+
+    var dimEl = document.getElementById('a-dim');
+    if (!cands.length) {
+      dimEl.innerHTML = '种子集已满，无法继续展示边际增益递减。';
+    } else {
+      var c = cands[0].v;
+      var g1 = labSpread(seedsArr.concat([c])) - base;
+      var html = '<div class="dimrow"><span><b>' + NAMES[c] + '</b> 加入当前 S</span><span class="gain">+' + g1.toFixed(2) + '</span></div>';
+      if (cands.length >= 2) {
+        var d = cands[1].v;
+        var baseD = labSpread(seedsArr.concat([d]));
+        var g2 = labSpread(seedsArr.concat([c, d])) - baseD;
+        html += '<div class="dimrow"><span><b>' + NAMES[c] + '</b> 加入 S ∪ {' + NAMES[d] + '}</span><span class="gain">+' + g2.toFixed(2) + '</span></div>';
+        html += '<div style="padding-top:3px">后者 ≤ 前者：集合越大，再加同一个节点带来的增量只会更小。</div>';
+      } else {
+        html += '<div style="padding-top:3px">只剩一个候选节点，暂时无可对比的次优项。</div>';
+      }
+      dimEl.innerHTML = html;
+    }
+  }
+
+  function toggleSeed(v) {
+    if (A.seeds.has(v)) A.seeds.delete(v); else A.seeds.add(v);
+    updateA();
+    runA(false);
+  }
+
+  graphA.nodes.forEach(function (g, v) {
+    g.addEventListener('click', function () { toggleSeed(v); });
+    g.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggleSeed(v); }
+    });
+  });
+
+  document.querySelectorAll('#a-model button').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (btn.dataset.model === A.model) return;
+      A.model = btn.dataset.model;
+      document.querySelectorAll('#a-model button').forEach(function (b) { b.classList.toggle('active', b === btn); });
+      updateA();
+      runA(false);
+    });
+  });
+  document.getElementById('a-run').addEventListener('click', function () { runA(true); });
+  document.getElementById('a-greedy').addEventListener('click', function () {
+    if (A.top === null) return;
+    A.seeds.add(A.top);
+    updateA();
+    runA(false);
+  });
+  document.getElementById('a-clear').addEventListener('click', function () {
+    A.seeds.clear();
+    updateA();
+    runA(false);
+  });
+
+  updateA();
+  runA(false);
+
+  // ---------- Experiment B: RR sets and maximum coverage ----------
+  var graphRR = buildGraph(document.getElementById('graphRR'), 'gr');
+  var RR_TRUTH = (function () {
+    var rng = mulberry32(987654321), arr = [];
+    for (var i = 0; i < 500; i++) arr.push(sampleWorld(rng));
+    return arr;
+  })();
+  var RR = { sets: [], current: null, k: 3, cap: 200, rng: mulberry32(314159) };
+
+  function sampleRRWithRng(rng) {
+    var kept = EDGES.map(function (e) { return rng() < e[2]; });
+    var target = Math.floor(rng() * N);
+    var seen = {}; seen[target] = true;
+    var stack = [target], treeEdges = new Set();
+    while (stack.length) {
+      var v = stack.pop();
+      INCOMING[v].forEach(function (e) {
+        if (kept[e.i] && !seen[e.s]) {
+          seen[e.s] = true; stack.push(e.s); treeEdges.add(e.i);
+        }
+      });
+    }
+    var nodes = new Set(Object.keys(seen).map(Number));
+    return { target: target, nodes: nodes, kept: kept, treeEdges: treeEdges };
+  }
+
+  function greedyCoverage(sets, k) {
+    var chosen = [], covered = {};
+    for (var t = 0; t < k; t++) {
+      var best = -1, bg = -1;
+      for (var v = 0; v < N; v++) {
+        if (chosen.indexOf(v) !== -1) continue;
+        var cnt = 0;
+        for (var i = 0; i < sets.length; i++) {
+          if (!covered[i] && sets[i].nodes.has(v)) cnt++;
+        }
+        if (cnt > bg) { bg = cnt; best = v; }
+      }
+      if (best === -1 || bg <= 0) break;
+      chosen.push(best);
+      for (var j = 0; j < sets.length; j++) if (sets[j].nodes.has(best)) covered[j] = true;
+    }
+    return { chosen: chosen, covered: covered, cov: Object.keys(covered).length };
+  }
+
+  function renderRR(scrollEnd) {
+    var theta = RR.sets.length;
+    var listEl = document.getElementById('rr-list');
+    var countEl = document.getElementById('rr-count');
+    var seedEl = document.getElementById('rr-seed');
+    var covEl = document.getElementById('rr-cov');
+    var estEl = document.getElementById('rr-est');
+    var trueEl = document.getElementById('rr-true');
+    var barEl = document.getElementById('rr-bar');
+    var curEl = document.getElementById('rr-current');
+    var oneBtn = document.getElementById('rr-one');
+    var twentyBtn = document.getElementById('rr-twenty');
+    oneBtn.disabled = theta >= RR.cap;
+    twentyBtn.disabled = theta >= RR.cap;
+
+    if (!theta) {
+      countEl.textContent = '0';
+      seedEl.textContent = '—'; covEl.textContent = '—'; estEl.textContent = '—'; trueEl.textContent = '—';
+      barEl.style.width = '0%';
+      curEl.textContent = '还没有采样。点击右侧按钮开始生成 RR 集。';
+      listEl.innerHTML = '<div class="rr-empty">还没有采样。点击上方按钮开始。</div>';
+      setNodeClasses(graphRR, []);
+      setEdgeClasses(graphRR, []);
+      return;
+    }
+
+    var result = greedyCoverage(RR.sets, RR.k);
+    var chosenSet = {};
+    result.chosen.forEach(function (v) { chosenSet[v] = true; });
+    var est = N * result.cov / theta;
+    var trueSpread = poolSpread(result.chosen, RR_TRUTH);
+
+    countEl.textContent = String(theta);
+    seedEl.textContent = result.chosen.length ? result.chosen.map(function (v) { return NAMES[v]; }).join(' ') : '—';
+    covEl.textContent = result.cov + ' / ' + theta;
+    estEl.textContent = est.toFixed(2);
+    trueEl.textContent = trueSpread.toFixed(2);
+    barEl.style.width = (theta ? (result.cov / theta * 100) : 0).toFixed(1) + '%';
+
+    var cur = RR.current || RR.sets[theta - 1];
+    var curNodes = Array.from(cur.nodes).sort(function (a, b) { return a - b; });
+    curEl.textContent = '当前样本 #' + theta + ' · 随机目标 ' + NAMES[cur.target] + ' · RR 集 = {' + curNodes.map(function (v) { return NAMES[v]; }).join(', ') + '}，大小 ' + curNodes.length;
+
+    var classes = [];
+    for (var v = 0; v < N; v++) {
+      var cls = [];
+      if (cur.nodes.has(v)) cls.push('hit');
+      if (chosenSet[v]) cls.push('seed');
+      if (v === cur.target) cls.push('target');
+      classes.push(cls.join(' '));
+    }
+    setNodeClasses(graphRR, classes);
+    var edgeStates = [];
+    for (var e = 0; e < EDGES.length; e++) edgeStates.push(cur.treeEdges.has(e) ? 'blue' : '');
+    setEdgeClasses(graphRR, edgeStates);
+
+    var rows = [];
+    for (var i = 0; i < theta; i++) {
+      var st = RR.sets[i];
+      var letters = Array.from(st.nodes).sort(function (a, b) { return a - b; }).map(function (v) {
+        return chosenSet[v] ? '<b>' + NAMES[v] + '</b>' : NAMES[v];
+      }).join(' ');
+      rows.push('<div class="rr-row' + (result.covered[i] ? ' covered' : '') + '"><span class="rr-idx">#' + (i + 1) + '</span><span class="rr-target">→ ' + NAMES[st.target] + '</span><span class="rr-nodes">' + letters + '</span></div>');
+    }
+    listEl.innerHTML = rows.join('');
+    if (scrollEnd) listEl.scrollTop = listEl.scrollHeight;
+  }
+
+  function addRRSamples(count) {
+    var added = 0;
+    while (added < count && RR.sets.length < RR.cap) {
+      var st = sampleRRWithRng(RR.rng);
+      RR.sets.push(st);
+      RR.current = st;
+      added++;
+    }
+    renderRR(true);
+  }
+
+  document.getElementById('rr-one').addEventListener('click', function () { addRRSamples(1); });
+  document.getElementById('rr-twenty').addEventListener('click', function () { addRRSamples(20); });
+  document.getElementById('rr-reset').addEventListener('click', function () {
+    RR.sets = []; RR.current = null;
+    RR.rng = mulberry32(((Date.now() & 0x7fffffff) ^ ((Math.random() * 1e9) | 0)) | 0);
+    renderRR(false);
+  });
+  document.getElementById('rr-k').addEventListener('input', function () {
+    RR.k = Number(this.value);
+    document.getElementById('rr-k-out').textContent = String(RR.k);
+    renderRR(false);
+  });
+
+  // initial state: 80 RR sets so the estimate is already reasonably stable
+  addRRSamples(80);
+
+  // ---------- Experiment C: comparison lab ----------
+  var CMP_R = 200, CMP_THETA = 300, CMP_TRUTH_N = 1000;
+  var CMP_WORLDS = (function () {
+    var rng = mulberry32(424242), arr = [];
+    for (var i = 0; i < CMP_R; i++) arr.push(sampleWorld(rng));
+    return arr;
+  })();
+  var CMP_TRUTH = (function () {
+    var rng = mulberry32(777001), arr = [];
+    for (var i = 0; i < CMP_TRUTH_N; i++) arr.push(sampleWorld(rng));
+    return arr;
+  })();
+
+  function naiveGreedy(k, worlds) {
+    var S = [], evals = 0, calls = 0;
+    for (var t = 0; t < k; t++) {
+      var base = poolSpread(S, worlds); calls++;
+      var best = -1, bg = -Infinity;
+      for (var v = 0; v < N; v++) {
+        if (S.indexOf(v) !== -1) continue;
+        var g = poolSpread(S.concat([v]), worlds) - base; calls++; evals++;
+        if (g > bg + 1e-12) { bg = g; best = v; }
+      }
+      S.push(best);
+    }
+    return { seeds: S, est: poolSpread(S, worlds), evals: evals, calls: calls };
+  }
+
+  function lazyGreedy(k, worlds, variant) {
+    var S = [], evals = 0, calls = 0, items = [];
+    for (var v0 = 0; v0 < N; v0++) {
+      var g0 = poolSpread([v0], worlds); calls++; evals++;
+      items.push({ v: v0, g: g0, stamp: 0 });
+    }
+    for (var t = 1; t <= k; t++) {
+      var base = poolSpread(S, worlds); calls++;
+      while (items.length) {
+        var idx = 0;
+        for (var i = 1; i < items.length; i++) {
+          if (items[i].g > items[idx].g + 1e-12 || (Math.abs(items[i].g - items[idx].g) <= 1e-12 && items[i].v < items[idx].v)) idx = i;
+        }
+        var it = items[idx];
+        if (it.stamp === t) { S.push(it.v); items.splice(idx, 1); break; }
+        var g = poolSpread(S.concat([it.v]), worlds) - base; calls++; evals++;
+        it.g = g; it.stamp = t;
+        if (variant === 'celfpp' && g <= 1e-12 && items.length > (k - S.length)) items.splice(idx, 1);
+      }
+    }
+    return { seeds: S, est: poolSpread(S, worlds), evals: evals, calls: calls };
+  }
+
+  function bruteOptimal(k, worlds) {
+    var bestSeeds = [], bestEst = -Infinity, combos = 0, cur = [];
+    function rec(start, need) {
+      if (need === 0) {
+        var sp = poolSpread(cur, worlds); combos++;
+        if (sp > bestEst + 1e-12) { bestEst = sp; bestSeeds = cur.slice(); }
+        return;
+      }
+      for (var v = start; v <= N - need; v++) {
+        cur.push(v); rec(v + 1, need - 1); cur.pop();
+      }
+    }
+    rec(0, k);
+    return { seeds: bestSeeds, est: bestEst, evals: combos, calls: combos };
+  }
+
+  function rrGreedyCompare(k, theta, rng) {
+    var sets = [];
+    for (var i = 0; i < theta; i++) sets.push(sampleRRWithRng(rng));
+    var res = greedyCoverage(sets, k);
+    return { seeds: res.chosen, est: N * res.cov / theta, cov: res.cov, theta: theta };
+  }
+
+  function timed(fn) {
+    var t0 = performance.now();
+    var r = fn();
+    r.ms = performance.now() - t0;
+    return r;
+  }
+
+  function lettersOf(seeds) {
+    return seeds.length ? seeds.map(function (v) { return NAMES[v]; }).join(' ') : '—';
+  }
+
+  function runCompare(k) {
+    var R = CMP_R;
+    document.getElementById('cmp-k-out').textContent = String(k);
+    var g1 = timed(function () { return naiveGreedy(k, CMP_WORLDS); });
+    var g2 = timed(function () { return lazyGreedy(k, CMP_WORLDS, 'celf'); });
+    var g3 = timed(function () { return lazyGreedy(k, CMP_WORLDS, 'celfpp'); });
+    var g4 = timed(function () { return rrGreedyCompare(k, CMP_THETA, mulberry32(20261224 + k * 17)); });
+    var opt = timed(function () { return bruteOptimal(k, CMP_WORLDS); });
+
+    function trueOf(seeds) { return poolSpread(seeds, CMP_TRUTH); }
+    var rows = [
+      { name: '朴素 Greedy', r: g1, true: trueOf(g1.seeds), evals: String(g1.evals), sims: (g1.calls * R).toLocaleString(), cls: '' },
+      { name: 'CELF', r: g2, true: trueOf(g2.seeds), evals: String(g2.evals), sims: (g2.calls * R).toLocaleString(), cls: '' },
+      { name: 'CELF++（教学简化）', r: g3, true: trueOf(g3.seeds), evals: String(g3.evals), sims: (g3.calls * R).toLocaleString(), cls: '' },
+      { name: 'RR-set Greedy', r: g4, true: trueOf(g4.seeds), evals: '—', sims: g4.theta + ' 个 RR 集', cls: '' },
+      { name: '样本池最优（参照）', r: opt, true: trueOf(opt.seeds), evals: opt.calls + ' 组合', sims: (opt.calls * R).toLocaleString(), cls: 'ref' }
+    ];
+    document.getElementById('cmp-body').innerHTML = rows.map(function (row) {
+      return '<tr class="' + row.cls + '"><td><b>' + row.name + '</b></td>' +
+        '<td class="num-cell">' + lettersOf(row.r.seeds) + '</td>' +
+        '<td class="num-cell">' + row.r.est.toFixed(2) + ' / ' + row.true.toFixed(2) + '</td>' +
+        '<td class="num-cell">' + row.evals + '</td>' +
+        '<td class="num-cell">' + row.sims + '</td>' +
+        '<td class="num-cell">' + row.r.ms.toFixed(1) + ' ms</td></tr>';
+    }).join('');
+    document.getElementById('cmp-note').textContent = 'Greedy / CELF / CELF++ 共用同一批 ' + R + ' 张 live-edge 图，因此三者选出的种子一致；RR-set 使用 ' + CMP_THETA + ' 个独立采样的 RR 集，估计值为 12 × 覆盖数 / ' + CMP_THETA + '，可能有采样误差。真实传播用另外 ' + CMP_TRUTH_N + ' 张独立图评估。耗时是当前浏览器中 JS 的实际毫秒数，只作量级参考；CELF++ 为教学简化实现，在小图上节省不一定明显。';
+  }
+
+  document.getElementById('cmp-k').addEventListener('input', function () {
+    document.getElementById('cmp-k-out').textContent = this.value;
+  });
+  document.getElementById('cmp-k').addEventListener('change', function () { runCompare(Number(this.value)); });
+  document.getElementById('cmp-run').addEventListener('click', function () { runCompare(Number(document.getElementById('cmp-k').value)); });
+  runCompare(3);
+})();
+</script>
+<script src="../../assets/topnav.js?v=3"></script>
+</body>
+</html>

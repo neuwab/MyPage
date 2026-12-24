@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="影响力最大化示意：社交网络中被选中的种子节点通过连边扩散，以及一个被反向可达集覆盖的目标节点">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eef4fb"/>
+      <stop offset=".55" stop-color="#e2ebf5"/>
+      <stop offset="1" stop-color="#d7e3f0"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".3" cy=".28" r=".55">
+      <stop offset="0" stop-color="#c23b55" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#c23b55" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx=".82" cy=".72" r=".5">
+      <stop offset="0" stop-color="#2563a8" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#2563a8" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#2b587f" stroke-opacity=".1"/>
+    </pattern>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2563a8"/>
+    </marker>
+    <marker id="arR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#c23b55"/>
+    </marker>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <rect width="800" height="450" fill="url(#grid)"/>
+  <rect width="800" height="450" fill="url(#glow)"/>
+  <rect width="800" height="450" fill="url(#glow2)"/>
+
+  <text x="44" y="52" fill="#2563a8" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="14" font-weight="700" letter-spacing="2.6">INFLUENCE MAXIMIZATION</text>
+  <text x="44" y="96" fill="#152a38" font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="35" font-weight="700">选对种子，让影响扩散</text>
+  <text x="44" y="128" fill="#4d6478" font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="17">贪心 · 次模性 · 反向可达集与最大覆盖</text>
+
+  <g font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="15" font-weight="700">
+    <rect x="44" y="158" width="150" height="34" rx="17" fill="#2563a8" fill-opacity=".1" stroke="#2563a8" stroke-opacity=".35"/>
+    <text x="119" y="180" text-anchor="middle" fill="#1d4f86">1 − 1/e 近似</text>
+    <rect x="204" y="158" width="176" height="34" rx="17" fill="#c23b55" fill-opacity=".09" stroke="#c23b55" stroke-opacity=".35"/>
+    <text x="292" y="180" text-anchor="middle" fill="#9f2d45">反向可达集 · RR-set</text>
+    <rect x="390" y="158" width="140" height="34" rx="17" fill="#12805f" fill-opacity=".09" stroke="#12805f" stroke-opacity=".35"/>
+    <text x="460" y="180" text-anchor="middle" fill="#0e6a4f">近线性时间</text>
+  </g>
+
+  <!-- network -->
+  <g stroke-linecap="round">
+    <path d="M462 252 L540 214" stroke="#c23b55" stroke-width="2.4" opacity=".8" marker-end="url(#arR)"/>
+    <path d="M540 214 L628 246" stroke="#2563a8" stroke-width="2.2" opacity=".75" marker-end="url(#ar)"/>
+    <path d="M540 214 L572 320" stroke="#2563a8" stroke-width="2" opacity=".55" marker-end="url(#ar)"/>
+    <path d="M462 252 L520 338" stroke="#c23b55" stroke-width="2.2" opacity=".65" marker-end="url(#arR)"/>
+    <path d="M520 338 L572 320" stroke="#2563a8" stroke-width="2" opacity=".55" marker-end="url(#ar)"/>
+    <path d="M628 246 L700 312" stroke="#2563a8" stroke-width="2.2" opacity=".7" marker-end="url(#ar)"/>
+    <path d="M572 320 L700 312" stroke="#2563a8" stroke-width="2.2" opacity=".7" marker-end="url(#ar)"/>
+    <path d="M628 246 L700 196" stroke="#7c93a8" stroke-width="1.6" stroke-dasharray="5 5" opacity=".7"/>
+    <path d="M520 338 L470 385" stroke="#7c93a8" stroke-width="1.6" stroke-dasharray="5 5" opacity=".6"/>
+    <path d="M572 320 L610 390" stroke="#7c93a8" stroke-width="1.6" stroke-dasharray="5 5" opacity=".55"/>
+  </g>
+
+  <!-- target halo and reverse-reachable dashed arc -->
+  <circle cx="700" cy="312" r="30" fill="#b45309" fill-opacity=".1"/>
+  <circle cx="700" cy="312" r="24" fill="none" stroke="#b45309" stroke-width="2.4" stroke-dasharray="5 4"/>
+  <circle cx="700" cy="196" r="16" fill="#f8fafc" stroke="#9fb0c2" stroke-width="2"/>
+  <circle cx="470" cy="385" r="14" fill="#f8fafc" stroke="#9fb0c2" stroke-width="2"/>
+  <circle cx="610" cy="390" r="12" fill="#f8fafc" stroke="#9fb0c2" stroke-width="2"/>
+
+  <!-- reached nodes -->
+  <g>
+    <circle cx="540" cy="214" r="19" fill="#dce9f8" stroke="#2563a8" stroke-width="2.4"/>
+    <circle cx="628" cy="246" r="19" fill="#dce9f8" stroke="#2563a8" stroke-width="2.4"/>
+    <circle cx="572" cy="320" r="19" fill="#dce9f8" stroke="#2563a8" stroke-width="2.4"/>
+  </g>
+  <!-- seed nodes -->
+  <g>
+    <circle cx="462" cy="252" r="26" fill="#c23b55" fill-opacity=".14"/>
+    <circle cx="462" cy="252" r="20" fill="#c23b55" stroke="#9f2d45" stroke-width="2.4"/>
+    <circle cx="520" cy="338" r="23" fill="#c23b55" fill-opacity=".12"/>
+    <circle cx="520" cy="338" r="18" fill="#c23b55" stroke="#9f2d45" stroke-width="2.4"/>
+  </g>
+  <g font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700" font-size="14" fill="#fff" text-anchor="middle">
+    <text x="462" y="257">S</text>
+    <text x="520" y="343">S</text>
+  </g>
+  <g font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700" font-size="13" fill="#1d4f86" text-anchor="middle">
+    <text x="540" y="219">B</text>
+    <text x="628" y="251">C</text>
+    <text x="572" y="325">D</text>
+  </g>
+  <text x="700" y="317" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700" font-size="13" fill="#8f4307" text-anchor="middle">u</text>
+  <text x="700" y="355" font-family="system-ui,'PingFang SC','Microsoft YaHei',sans-serif" font-size="13" fill="#7a5320" text-anchor="middle">随机目标</text>
+
+  <text x="44" y="428" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="13" fill="#557087">Pr[ RR(u) ∩ S ≠ ∅ ] = E[σ(S)] / n</text>
+</svg>

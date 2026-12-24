@@ -14,7 +14,7 @@ window.__ALGO_DATA__ = {
       "name": "算法与理论",
       "description": "经典算法、复杂度、矩阵与流算法，以及可交互的数学证明。",
       "color": "#2563a8",
-      "count": 1
+      "count": 2
     },
     {
       "id": "machine-learning",
@@ -60,6 +60,70 @@ window.__ALGO_DATA__ = {
     }
   ],
   "items": [
+    {
+      "slug": "influence-maximization",
+      "title": "影响力最大化：从贪心到反向可达集",
+      "subtitle": "次模贪心 · CELF / CELF++ · RR-set 采样谱系",
+      "summary": "给定社交网络与 k 个种子，如何让期望被影响的人最多？从 IC / LT 传播模型与次模性出发，讲清 KMP 贪心的 1−1/e 保证、CELF / CELF++ 的惰性加速，以及反向可达集如何把传播模拟改写成最大覆盖，并串起 RIS、TIM / TIM+、IMM 与 Stop-and-Stare 的采样算法谱系。",
+      "category": "algorithms",
+      "tags": [
+        "影响力最大化",
+        "社交网络",
+        "次模优化",
+        "贪心算法",
+        "反向可达集",
+        "采样算法",
+        "可交互"
+      ],
+      "keywords": [
+        "Influence Maximization",
+        "IM",
+        "IC",
+        "LT",
+        "Independent Cascade",
+        "Linear Threshold",
+        "submodular",
+        "Kempe",
+        "Leskovec",
+        "CELF",
+        "CELF++",
+        "RIS",
+        "TIM",
+        "TIM+",
+        "IMM",
+        "Stop-and-Stare",
+        "SSA",
+        "D-SSA",
+        "RR-set",
+        "Reverse Reachable",
+        "Maximum Coverage",
+        "Borgs",
+        "Tang",
+        "Nguyen",
+        "传播模型",
+        "种子节点",
+        "反向可达覆盖"
+      ],
+      "paper": {
+        "title": "Maximizing the Spread of Influence through a Social Network",
+        "authors": [
+          "David Kempe",
+          "Jon Kleinberg",
+          "Éva Tardos"
+        ],
+        "year": 2003,
+        "venue": "KDD",
+        "url": "https://doi.org/10.1145/956750.956769"
+      },
+      "difficulty": "中等",
+      "status": "已整理",
+      "date": "2026-12-24",
+      "featured": true,
+      "entry": "demos/influence-maximization/index.html",
+      "cover": "demos/influence-maximization/cover.svg",
+      "categoryName": "算法与理论",
+      "searchText": "influence-maximization 影响力最大化：从贪心到反向可达集 次模贪心 · celf / celf++ · rr-set 采样谱系 给定社交网络与 k 个种子，如何让期望被影响的人最多？从 ic / lt 传播模型与次模性出发，讲清 kmp 贪心的 1−1/e 保证、celf / celf++ 的惰性加速，以及反向可达集如何把传播模拟改写成最大覆盖，并串起 ris、tim / tim+、imm 与 stop-and-stare 的采样算法谱系。 algorithms 算法与理论 影响力最大化 社交网络 次模优化 贪心算法 反向可达集 采样算法 可交互 influence maximization im ic lt independent cascade linear threshold submodular kempe leskovec celf celf++ ris tim tim+ imm stop-and-stare ssa d-ssa rr-set reverse reachable maximum coverage borgs tang nguyen 传播模型 种子节点 反向可达覆盖 maximizing the spread of influence through a social network david kempe jon kleinberg éva tardos 2003 kdd 中等 已整理 2026-12-24"
+    },
     {
       "slug": "artexpot-honeypots",
       "title": "ArtexPot 蜜罐图鉴：七种反制剧本",
@@ -608,6 +672,7 @@ window.__ALGO_DATA__ = {
     "供应链",
     "信息论",
     "反制",
+    "反向可达集",
     "可交互",
     "回测",
     "图嵌入",
@@ -615,14 +680,17 @@ window.__ALGO_DATA__ = {
     "字节码",
     "对比学习",
     "度量学习",
+    "影响力最大化",
     "损失函数",
     "推理优化",
     "文本表示",
+    "次模优化",
     "流算法",
     "深度学习",
     "目标检测",
     "矩阵 Sketching",
     "矩阵分解",
+    "社交网络",
     "红蓝对抗",
     "综述",
     "自然语言处理",
@@ -634,18 +702,20 @@ window.__ALGO_DATA__ = {
     "词嵌入",
     "误差界",
     "负采样",
+    "贪心算法",
     "过拟合",
     "运行时安全",
     "配对交易",
+    "采样算法",
     "量化",
     "金融量化",
     "风险管理"
   ],
   "stats": {
-    "items": 10,
+    "items": 11,
     "categories": 7,
     "categoriesUsed": 5,
-    "tags": 55,
-    "lastUpdated": "2026-12-23"
+    "tags": 61,
+    "lastUpdated": "2026-12-24"
   }
 };
