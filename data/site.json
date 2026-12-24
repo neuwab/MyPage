@@ -50,6 +50,12 @@
       "color": "#c2410c"
     },
     {
+      "id": "search-retrieval",
+      "name": "搜索与检索",
+      "description": "倒排索引、BM25、向量检索与 ANN 索引、Learning to Rank 与网页排名。",
+      "color": "#4338ca"
+    },
+    {
       "id": "other",
       "name": "其他",
       "description": "暂时未归类或跨学科的想法、实验与摘录。",

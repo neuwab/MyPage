@@ -58,6 +58,13 @@
       "count": 3
     },
     {
+      "id": "search-retrieval",
+      "name": "搜索与检索",
+      "description": "倒排索引、BM25、向量检索与 ANN 索引、Learning to Rank 与网页排名。",
+      "color": "#4338ca",
+      "count": 1
+    },
+    {
       "id": "other",
       "name": "其他",
       "description": "暂时未归类或跨学科的想法、实验与摘录。",
@@ -122,6 +129,66 @@
       "cover": "demos/low-rank-approximation/cover.svg",
       "categoryName": "算法与理论",
       "searchText": "low-rank-approximation 低秩近似：用秩 r 抓住矩阵的主干 svd · eckart–young · 能量谱 · 随机 svd 的直觉 矩阵的秩到底是什么？为什么截断 svd 是 frobenius 范数下最优的秩 r 近似？从秩一外积、svd 的旋转-缩放-旋转几何、能量谱与误差公式，到拖动秩 r 看矩阵重构，再用三步讲清随机 svd。 algorithms 算法与理论 低秩近似 svd 矩阵分解 pca 随机算法 线性代数 可交互 low-rank approximation svd singular value decomposition eckart-young eckart-young-mirsky truncated svd rank energy spectrum frobenius norm spectral norm pca randomized svd halko martinsson tropp golub-kahan jacobi svd 矩阵分解 低秩 奇异值 降维 压缩 finding structure with randomness: probabilistic algorithms for constructing approximate matrix decompositions nathan halko per-gunnar martinsson joel a. tropp 2011 siam review 入门 已整理 2026-12-24"
+    },
+    {
+      "slug": "inverted-index-bm25",
+      "title": "倒排索引与 BM25：搜索引擎的第一课",
+      "subtitle": "倒排表 · TF-IDF · BM25 · 排序评价 MAP / NDCG",
+      "summary": "搜索引擎怎样从海量文档里瞬间找出相关结果？从正排与倒排、posting list 与查询处理，到 TF-IDF 与 BM25 的词频饱和、文档长度归一化，再用小型语料库亲手调 k1 / b 看排名变化。",
+      "category": "search-retrieval",
+      "tags": [
+        "信息检索",
+        "倒排索引",
+        "BM25",
+        "TF-IDF",
+        "搜索引擎",
+        "排序评价",
+        "可交互"
+      ],
+      "keywords": [
+        "Information Retrieval",
+        "Inverted Index",
+        "Posting List",
+        "TF-IDF",
+        "BM25",
+        "Okapi BM25",
+        "BM25F",
+        "WAND",
+        "Block-Max WAND",
+        "DAAT",
+        "TAAT",
+        "Positional Index",
+        "Phrase Query",
+        "NDCG",
+        "MAP",
+        "MRR",
+        "Learning to Rank",
+        "倒排索引",
+        "正排索引",
+        "词频",
+        "逆文档频率",
+        "文档长度归一化",
+        "搜索引擎",
+        "信息检索"
+      ],
+      "paper": {
+        "title": "The Probabilistic Relevance Framework: BM25 and Beyond",
+        "authors": [
+          "Stephen Robertson",
+          "Hugo Zaragoza"
+        ],
+        "year": 2009,
+        "venue": "Foundations and Trends in Information Retrieval",
+        "url": "https://doi.org/10.1561/1500000019"
+      },
+      "difficulty": "入门",
+      "status": "已整理",
+      "date": "2026-12-24",
+      "featured": true,
+      "entry": "demos/inverted-index-bm25/index.html",
+      "cover": "demos/inverted-index-bm25/cover.svg",
+      "categoryName": "搜索与检索",
+      "searchText": "inverted-index-bm25 倒排索引与 bm25：搜索引擎的第一课 倒排表 · tf-idf · bm25 · 排序评价 map / ndcg 搜索引擎怎样从海量文档里瞬间找出相关结果？从正排与倒排、posting list 与查询处理，到 tf-idf 与 bm25 的词频饱和、文档长度归一化，再用小型语料库亲手调 k1 / b 看排名变化。 search-retrieval 搜索与检索 信息检索 倒排索引 bm25 tf-idf 搜索引擎 排序评价 可交互 information retrieval inverted index posting list tf-idf bm25 okapi bm25 bm25f wand block-max wand daat taat positional index phrase query ndcg map mrr learning to rank 倒排索引 正排索引 词频 逆文档频率 文档长度归一化 搜索引擎 信息检索 the probabilistic relevance framework: bm25 and beyond stephen robertson hugo zaragoza 2009 foundations and trends in information retrieval 入门 已整理 2026-12-24"
     },
     {
       "slug": "collaborative-filtering",
@@ -942,6 +1009,7 @@
     "ALS",
     "ARTEX",
     "ArcFace",
+    "BM25",
     "BPR",
     "CTR 预估",
     "FM",
@@ -953,6 +1021,7 @@
     "PMI",
     "SGD",
     "SVD",
+    "TF-IDF",
     "Transformer",
     "UserCF",
     "VJP",
@@ -968,7 +1037,9 @@
     "人脸识别",
     "低秩近似",
     "供应链",
+    "信息检索",
     "信息论",
+    "倒排索引",
     "协同过滤",
     "反制",
     "反向传播",
@@ -983,8 +1054,10 @@
     "度量学习",
     "影响力最大化",
     "损失函数",
+    "排序评价",
     "推理优化",
     "推荐系统",
+    "搜索引擎",
     "文本表示",
     "次模优化",
     "流算法",
@@ -1023,10 +1096,10 @@
     "风险管理"
   ],
   "stats": {
-    "items": 16,
-    "categories": 8,
-    "categoriesUsed": 6,
-    "tags": 83,
+    "items": 17,
+    "categories": 9,
+    "categoriesUsed": 7,
+    "tags": 89,
     "lastUpdated": "2026-12-24"
   }
 }

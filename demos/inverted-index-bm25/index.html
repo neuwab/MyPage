@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f4f7">
+<title>倒排索引与 BM25：搜索引擎的第一课 · 少年游</title>
+<meta name="description" content="搜索引擎入门：正排与倒排索引、posting list 与位置查询、TF-IDF 与 BM25 打分公式、k1/b 参数直觉、排序评价 MAP/MRR/NDCG；带可查询小语料库的交互实验室。">
+<link rel="stylesheet" href="../../assets/topnav.css?v=3">
+<link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="style.css?v=1">
+<style>
+.querybar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 10px}
+.querybar input{flex:1;min-width:180px;border:1px solid var(--line-strong);border-radius:9px;padding:8px 11px;background:var(--panel);color:var(--fg);font:400 14px var(--sans)}
+.querybar input:focus{outline:2px solid #4338ca;outline-offset:2px}
+.termrow{display:flex;gap:8px;align-items:baseline;border-bottom:1px dashed var(--line);padding:6px 0;font-size:12.5px;flex-wrap:wrap}
+.termrow:last-child{border-bottom:0}
+.termrow .term{font-family:var(--mono);font-weight:700;color:#4338ca;min-width:64px}
+.termrow .post{font-family:var(--mono);color:var(--mut);word-break:break-word}
+.resultrow{padding:8px 0;border-bottom:1px dashed var(--line)}
+.resultrow:last-child{border-bottom:0}
+.resultrow .head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.resultrow .head b{font-family:var(--mono);font-size:13px}
+.resultrow .head span{font-size:12.5px;color:var(--mut)}
+.resultrow p{margin:3px 0 5px;font-size:12.5px;color:var(--mut);line-height:1.6}
+.scorebar{display:flex;gap:3px;height:8px;border-radius:999px;overflow:hidden;background:var(--line);margin-top:3px}
+.scorebar i{display:block;height:100%}
+.doc-tag{display:inline-block;font-family:var(--mono);font-size:11.5px;color:var(--mut);border:1px solid var(--line);border-radius:5px;padding:0 5px;margin-right:5px}
+</style>
+</head>
+<body>
+<div class="topline"><span id="progress"></span></div>
+<div class="shell">
+<header class="mast">
+  <div class="brand"><span class="brandmark">IR</span><span>Information Retrieval <b>· 搜索与检索</b></span></div>
+  <div class="actions"><button class="ghostbtn" onclick="window.print()" type="button">打印 / 导出 PDF</button></div>
+</header>
+
+<section class="hero" id="top">
+  <div class="eyebrow">Search &amp; Retrieval · Inverted Index · BM25</div>
+  <h1>倒排索引与 BM25：<em>搜索引擎的第一课</em></h1>
+  <p>输入一个查询，搜索引擎要在毫秒内从上亿文档里找出最相关的几条。第一步不是模型，而是<strong>数据结构</strong>：把「文档 → 词」反过来存成「词 → 文档列表」；第二步是<strong>打分</strong>：用 TF-IDF 或 BM25 衡量文档与查询的匹配程度。</p>
+  <div class="hero-meta">
+    <span class="chip"><strong>倒排表</strong> 词项 → posting list</span>
+    <span class="chip"><strong>TF-IDF</strong> 词频 × 逆文档频率</span>
+    <span class="chip"><strong>BM25</strong> 词频饱和 + 长度归一</span>
+    <span class="chip"><strong>1</strong> 个交互实验室</span>
+  </div>
+  <div class="thesis">
+    <article><small>倒排索引 · 一句话</small><strong>不为每篇文档保存全文，而是为每个词保存一张「它出现在哪些文档、出现几次、在哪些位置」的列表。</strong></article>
+    <article><small>BM25 · 一句话</small><strong>一个词出现 10 次的贡献不该是 1 次的 10 倍；文档越长，同样词频的含金量越低。BM25 把这两件事写成了公式。</strong></article>
+  </div>
+  <div class="callout"><b>系列位置：</b>「搜索与检索」第一页。下一页向量检索（Annoy / 随机投影树），再下一页 HNSW / IVF-PQ，最后是 Learning to Rank 与 PageRank。本页只把文本检索最根上的「倒排索引 + 打分」讲清。</div>
+</section>
+
+<nav class="topnav" aria-label="章节导航">
+  <a href="#index">01 倒排索引</a>
+  <a href="#score">02 TF-IDF 与 BM25</a>
+  <a href="#lab">03 交互实验室</a>
+  <a href="#eval">04 评价与工程</a>
+  <a href="#cheat">05 速查与自检</a>
+</nav>
+
+<section class="lesson" id="index">
+  <div class="lesson-head"><div class="num">01</div><div><h2>倒排索引：把「文档 → 词」翻过来</h2><div class="subtitle">Inverted index · Posting list · Query processing</div></div></div>
+  <div class="thesisline">正排是「每篇文档里有哪些词」；倒排是「每个词出现在哪些文档里」——查询变成查表，而不是逐篇扫描。</div>
+  <p class="desc">如果按正排存，查询「哪些文档包含 camera」就得把每篇文档都读一遍，再逐篇判断。<strong>倒排索引</strong>反过来为每个词项 <span class="math">t</span> 建一个 <strong>posting list</strong>：记录它出现的文档编号 <span class="math">d</span>、词频 <span class="math">tf_{t,d}</span>，如果需要短语/邻近查询，再记录出现位置。查询时只需取出查询词对应的几条 posting list 并求交集/并集/打分。</p>
+  <div class="formula"><span class="math display">\text{倒排表}:\quad t \longmapsto \big[(d_1,\ tf_{t,d_1},\ \text{pos}_1),\ (d_2,\ tf_{t,d_2},\ \text{pos}_2),\ \dots\big]</span></div>
+  <div class="two-col">
+    <div class="minicard"><h3>建索引的流水线</h3><p>抓取/收集文档 → 分词（tokenize）→ 归一化（转小写、去停用词、词干/词形还原）→ 统计词频与位置 → 按词项排序写入 posting list。中文还需要分词器，这往往比打分更影响效果。</p></div>
+    <div class="minicard"><h3>查询处理</h3><p>布尔查询：posting list 求交（AND）并（OR）；短语查询用位置索引做邻近验证。Top-K 评分有两种遍历方式：<strong>DAAT</strong>（逐文档累加所有词项分数）和 <strong>TAAT</strong>（逐词项累加文档分数）；工业里还会用 <strong>WAND / Block-Max WAND</strong> 跳过不可能进 Top-K 的文档。</p></div>
+    <div class="minicard"><h3>压缩与跳表</h3><p>文档编号按升序存，可改成差值（delta）再用 Varint 编码，省下大量空间；posting list 上每隔 B 条建一个 skip pointer，多词求交时可快速跳过不匹配区间。</p></div>
+    <div class="minicard"><h3>为什么还要位置</h3><p>只存 docID 和 tf 只能做词袋匹配，「machine learning」和「learning machine」无法区分。位置索引记录每个词在文档中的偏移，支持短语查询与邻近度打分（例如首段/标题权重）。</p></div>
+  </div>
+</section>
+
+<section class="lesson" id="score">
+  <div class="lesson-head"><div class="num">02</div><div><h2>TF-IDF 与 BM25：从词频到匹配分</h2><div class="subtitle">Term frequency · Inverse document frequency · BM25</div></div></div>
+  <div class="thesisline">倒排索引解决「找得到」，打分函数解决「哪篇排前面」。BM25 是 TF-IDF 的贝叶斯升级版，也是搜索引擎几十年的默认基线。</div>
+  <p class="desc"><strong>TF-IDF</strong> 的直觉：一个词在文档里出现得越多，越说明文档和它相关（TF）；但一个词在整个语料库里到处都是（如 the、的），区分度就低（IDF）。</p>
+  <div class="formula"><span class="math display">\mathrm{tf}(t,d)=1+\ln\,f(t,d),\qquad \mathrm{idf}(t)=\ln\frac{1+N}{1+df(t)},\qquad
+\text{score}(D,Q)=\sum_{t\in Q}\mathrm{tf}(t,D)\cdot\mathrm{idf}(t).</span></div>
+  <p class="desc">TF-IDF 很好用，但有两个硬伤：① 词频是「无限线性增长」的，一个词出现 100 次的贡献远大于出现 10 次；② 没有显式处理文档长度——长文档天然更容易碰到查询词，需要归一化。BM25（Okapi BM25，Robertson &amp; Zaragoza 2009）把这两点都补上了：</p>
+  <div class="formula"><span class="math display">\mathrm{BM25}(D,Q)=\sum_{t\in Q}\mathrm{idf}(t)\cdot\frac{f(t,D)\,(k_1+1)}{f(t,D)+k_1\big(1-b+b\cdot\frac{|D|}{\mathrm{avgdl}}\big)},\qquad \mathrm{idf}(t)=\ln\left(1+\frac{N-df(t)+0.5}{df(t)+0.5}\right).</span></div>
+  <p class="desc">三个参数/部分各司其职：</p>
+  <div class="two-col">
+    <div class="minicard"><h3>k₁：词频饱和速度</h3><p><span class="math">k_1</span> 控制词频的饱和点。TF 部分随 <span class="math">f(t,D)</span> 单调递增但趋于上限 <span class="math">k_1+1</span>：出现 1 次和 2 次差别大，出现 50 次和 100 次差别很小。常用 <span class="math">k_1\in[1.2,2.0]</span>，典型值 1.5。</p></div>
+    <div class="minicard"><h3>b：文档长度归一化</h3><p><span class="math">b\in[0,1]</span> 控制长度惩罚：<span class="math">b=0</span> 完全不看长度，<span class="math">b=1</span> 完全按 <span class="math">|D|/\mathrm{avgdl}</span> 归一。长文档里命中同一个词更不稀奇，所以被压低；典型值 0.75。</p></div>
+    <div class="minicard"><h3>IDF：稀有度</h3><p>包含该词的文档越少，IDF 越大。BM25 的 IDF 形式保证非负（<span class="math">df\le N</span>）；出现在所有文档里的词几乎贡献 0，非常合理。</p></div>
+    <div class="minicard"><h3>BM25F 与 LTR</h3><p>多字段（标题、正文、锚文本）时可以用 BM25F 对每个字段加权重；再往后，人工公式让位给 Learning to Rank（用特征学习排序），但 BM25 分数至今仍是强特征和强基线。</p></div>
+  </div>
+</section>
+
+<section class="lesson" id="lab">
+  <div class="lesson-head"><div class="num">03</div><div><h2>交互实验室：查一个词，看倒排表与排名</h2><div class="subtitle">Mini search engine: TF-IDF vs BM25</div></div></div>
+  <div class="thesisline">8 篇小文档、3 个查询词：调 <span class="math">k_1</span> 和 <span class="math">b</span>，看排名怎样从「词频狂魔」变成「又准又稳」。</div>
+  <div class="lab-grid">
+    <div class="viz">
+      <div class="querybar"><input id="ir-q" type="text" value="apple phone camera" aria-label="查询词" autocomplete="off"><button type="button" class="btn small" id="ir-clear">清空</button></div>
+      <p class="hint" id="ir-tokens" style="margin-top:0">—</p>
+      <p class="hint" style="margin:8px 0 2px">查询词对应的倒排表（posting list：文档 : 词频）</p>
+      <div id="ir-postings" style="margin-bottom:4px"></div>
+      <p class="hint" style="margin:10px 0 2px">排名结果（按当前模型得分降序）</p>
+      <div id="ir-results"></div>
+    </div>
+    <div class="tool-panel">
+      <div class="btnrow" id="ir-model" style="margin-top:0"><button type="button" class="btn small on" data-model="bm25">BM25</button><button type="button" class="btn small" data-model="tfidf">TF-IDF</button></div>
+      <div class="control"><label for="ir-k1">k₁（词频饱和，BM25 生效）<output id="ir-k1-out">1.50</output></label><input id="ir-k1" type="range" min="0" max="3" step="0.1" value="1.5"></div>
+      <div class="control"><label for="ir-b">b（文档长度归一）<output id="ir-b-out">0.75</output></label><input id="ir-b" type="range" min="0" max="1" step="0.05" value="0.75"></div>
+      <div class="readout">
+        <div class="row"><span>文档数 N</span><b>8</b></div>
+        <div class="row"><span>当前模型</span><b class="sans" id="ir-model-name">BM25</b></div>
+        <div class="row"><span>命中文档数（至少含一个词）</span><b id="ir-hits">—</b></div>
+        <div class="row"><span>Top-1 文档 / 分数</span><b id="ir-top">—</b></div>
+      </div>
+      <p class="hint" id="ir-note">—</p>
+    </div>
+  </div>
+  <p class="lab-note">语料库：8 篇英文短文档，分词规则为小写 + 按非字母数字切分 + 去极短停用词（a/an/the/and/of/to/is/with/in/for/on 等）；查询同规则分词。页面上的 TF-IDF 使用 log 词频 <span class="math">1+\ln f</span> 与平滑 IDF <span class="math">\ln((1+N)/(1+df))</span>；BM25 使用上面的公式。试着把查询改成 <code>apple pie</code>、<code>phone battery</code> 或 <code>camera low light</code> 看看倒排表与排名。</p>
+</section>
+<section class="lesson" id="eval">
+  <div class="lesson-head"><div class="num">04</div><div><h2>评价与工程：排得好不好，怎么量？</h2><div class="subtitle">MAP · MRR · NDCG@K · Tokenization &amp; Index engineering</div></div></div>
+  <div class="thesisline">搜索引擎离线评估的不是「有没有返回」，而是「相关文档有没有排在前面」。</div>
+  <div class="two-col">
+    <div class="minicard"><h3>MAP / MRR</h3><p><strong>Precision@K</strong>：前 K 条里相关文档比例；<strong>MAP</strong> 对每个查询求平均精度 AP 再平均，重视所有相关文档是否靠前；<strong>MRR</strong> 只看第一条相关结果的位置，适合「答案只有一个」的导航类查询。</p></div>
+    <div class="minicard"><h3>NDCG@K</h3><p>给每个结果按相关性分档（0/1/2/3 或 0–5 星），按位置做折扣累加 <span class="math">\sum_{i=1}^K \frac{2^{rel_i}-1}{\log_2(i+1)}</span>，再除以理想排序的 DCG。位置越靠前权重越大，是排序模型（包括 Learning to Rank）最常用的指标。</p></div>
+    <div class="minicard"><h3>分词与归一化决定上限</h3><p>中文分词、词干还原（running→run）、同义词扩展、大小写与全半角；停用词表既不能太大（会误删 <em>to be or not to be</em> 里的信息），也不能不管（浪费 posting list 空间）。索引策略往往比换打分函数收益更大。</p></div>
+    <div class="minicard"><h3>BM25 不是终点</h3><p>BM25 假设词项独立、没有语义；后续可用 query expansion、BM25F 多字段、Learning to Rank 学特征权重。但 BM25 低延迟、可解释、无需训练，至今仍是检索系统默认的第一路召回与强基线。</p></div>
+  </div>
+  <div class="subtle"><b>离线指标之外：</b>搜索是产品问题。还需要看点击率/满意度、延迟（P99）、索引体积、更新时效（新文档多久能被搜到）、以及查询意图：导航（去某个站）、信息（找答案）、事务（买东西）适用的排序目标和展示形态都不同。</div>
+</section>
+
+<section class="lesson" id="cheat">
+  <div class="lesson-head"><div class="num">05</div><div><h2>速查表与两道自检</h2><div class="subtitle">Cheat sheet · Quick checks</div></div></div>
+  <div class="tablewrap">
+    <table class="data-table">
+      <thead><tr><th>组件</th><th>核心内容</th><th>备注</th></tr></thead>
+      <tbody>
+        <tr><td><b>倒排索引</b></td><td class="num-cell">词项 → (docID, tf, positions)</td><td>查询从「扫文档」变「查列表」</td></tr>
+        <tr><td><b>位置索引</b></td><td class="num-cell">记录词在文档中的偏移</td><td>支持短语与邻近查询</td></tr>
+        <tr><td><b>TF-IDF</b></td><td class="num-cell"><span class="math">(1+\ln f)\cdot\ln\frac{1+N}{1+df}</span></td><td>词频无上限、无长度归一</td></tr>
+        <tr><td><b>BM25</b></td><td class="num-cell"><span class="math">\sum_t \mathrm{idf}(t)\frac{f(k_1+1)}{f+k_1(1-b+b|D|/\mathrm{avgdl})}</span></td><td>k₁ 控饱和，b 控长度；典型 1.5 / 0.75</td></tr>
+        <tr><td><b>WAND / Block-Max</b></td><td class="num-cell">用上界剪枝，跳过低分文档</td><td>Top-K 不一定要算完所有文档</td></tr>
+        <tr><td><b>排序指标</b></td><td class="num-cell">MAP / MRR / NDCG@K</td><td>NDCG 考虑相关性分档与位置折扣</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <details class="ex"><summary>1. 查询词 <span class="math">t</span> 出现在全部 N 篇文档里（<span class="math">df=N</span>），它还有区分度吗？BM25 会怎么处理？</summary><div class="ans">没有区分度：BM25 的 <span class="math">\mathrm{idf}=\ln(1+(N-N+0.5)/(N+0.5))=\ln(1+0.5/(N+0.5))\approx 0</span>，对排序几乎没有贡献。这也是停用词往往可以省略的数学原因。</div></details>
+  <details class="ex"><summary>2. 为什么长文档需要 <span class="math">b</span> 做长度归一？如果 <span class="math">b=1</span> 且文档长度是平均的两倍，词频项会被怎样缩放？</summary><div class="ans">长文档里同一个词出现更多次更容易是偶然（因为总词数多），不归一的话长文档会天然占优。当 <span class="math">b=1</span> 时，长度因子 <span class="math">1-b+b|D|/\mathrm{avgdl}=|D|/\mathrm{avgdl}</span>，所以长度为平均两倍的文档，分母中 <span class="math">k_1</span> 项翻倍，相当于把同样的词频压低（更早饱和）。</div></details>
+</section>
+
+<p class="foot">少年游 · 倒排索引与 BM25 · 8 篇教学语料与打分均在本地实时计算</p>
+</div>
+<script src="../../assets/vendor/katex.min.js"></script>
+<script src="../../assets/topnav.js?v=3"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

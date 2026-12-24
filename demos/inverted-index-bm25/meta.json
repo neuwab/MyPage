@@ -1,0 +1,56 @@
+{
+  "slug": "inverted-index-bm25",
+  "title": "倒排索引与 BM25：搜索引擎的第一课",
+  "subtitle": "倒排表 · TF-IDF · BM25 · 排序评价 MAP / NDCG",
+  "summary": "搜索引擎怎样从海量文档里瞬间找出相关结果？从正排与倒排、posting list 与查询处理，到 TF-IDF 与 BM25 的词频饱和、文档长度归一化，再用小型语料库亲手调 k1 / b 看排名变化。",
+  "category": "search-retrieval",
+  "tags": [
+    "信息检索",
+    "倒排索引",
+    "BM25",
+    "TF-IDF",
+    "搜索引擎",
+    "排序评价",
+    "可交互"
+  ],
+  "keywords": [
+    "Information Retrieval",
+    "Inverted Index",
+    "Posting List",
+    "TF-IDF",
+    "BM25",
+    "Okapi BM25",
+    "BM25F",
+    "WAND",
+    "Block-Max WAND",
+    "DAAT",
+    "TAAT",
+    "Positional Index",
+    "Phrase Query",
+    "NDCG",
+    "MAP",
+    "MRR",
+    "Learning to Rank",
+    "倒排索引",
+    "正排索引",
+    "词频",
+    "逆文档频率",
+    "文档长度归一化",
+    "搜索引擎",
+    "信息检索"
+  ],
+  "paper": {
+    "title": "The Probabilistic Relevance Framework: BM25 and Beyond",
+    "authors": [
+      "Stephen Robertson",
+      "Hugo Zaragoza"
+    ],
+    "year": 2009,
+    "venue": "Foundations and Trends in Information Retrieval",
+    "url": "https://doi.org/10.1561/1500000019"
+  },
+  "difficulty": "入门",
+  "status": "已整理",
+  "date": "2026-12-24",
+  "featured": true
+}
