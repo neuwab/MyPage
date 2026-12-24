@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f4f7">
+<title>矩阵求导与反向传播：把梯度算成矩阵 · 少年游</title>
+<meta name="description" content="面向大一新生的矩阵微积分与反向传播专题：微分与迹技巧、分母布局、Linear / ReLU / Softmax-CE 的 VJP、两层 MLP 反向传播、计算图与反向模式自动微分，以及单头注意力。">
+<link rel="stylesheet" href="../../assets/topnav.css?v=3">
+<link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div class="topline"><span id="progress"></span></div>
+<div class="shell">
+<header class="mast">
+  <div class="brand"><span class="brandmark">∂X</span><span>Matrix Calculus <b>· 矩阵求导与反向传播</b></span></div>
+  <div class="actions"><button class="ghostbtn" onclick="window.print()" type="button">打印 / 导出 PDF</button></div>
+</header>
+
+<section class="hero" id="top">
+  <div class="eyebrow">Matrix Calculus · Reverse-Mode Autodiff · Backpropagation</div>
+  <h1>矩阵求导与反向传播：<em>把梯度算成矩阵</em></h1>
+  <p>不用背一墙偏导公式。整个专题只围绕一句话：<strong>反向传播，就是把标量损失对计算图里每个张量做一次 VJP（向量-雅可比积）；矩阵微分和迹技巧，只是把这件事实机械地算出来。</strong></p>
+  <div class="hero-meta">
+    <span class="chip"><strong>大一友好</strong> 从链式法则讲起</span>
+    <span class="chip"><strong>分母布局</strong> 梯度与变量同形</span>
+    <span class="chip"><strong>VJP</strong> 反向模式自动微分</span>
+    <span class="chip"><strong>Softmax + CE</strong> 塌缩成 p − y</span>
+    <span class="chip"><strong>3</strong> 个交互实验</span>
+  </div>
+  <div class="thesis">
+    <article><small>标量链式法则 · 一句话版本</small><strong>不管中间有多少层，损失对某个量的梯度，就是把它后面每一层的“局部导数”按顺序乘起来。</strong></article>
+    <article><small>矩阵版本 · 为什么要反向</small><strong>不显式构造巨大的雅可比矩阵，只从标量损失 $L$ 出发，反向传播一个与每个变量同形的梯度。</strong></article>
+  </div>
+  <div class="callout"><b>读法建议：</b>第 1 节复习标量与向量链式法则，第 2–4 节建立矩阵求导和逐层反向传播，第 5 节解释 PyTorch 的 autograd 到底在做什么，第 6 节把同一套方法用在单头注意力上。公式都可以点开对照交互实验验证。</div>
+</section>
+
+<nav class="topnav" aria-label="章节导航">
+  <a href="#basics">01 预备</a>
+  <a href="#rules">02 求导规则</a>
+  <a href="#layers">03 逐层反向</a>
+  <a href="#graph">04 计算图</a>
+  <a href="#attention">05 注意力</a>
+  <a href="#cheat">06 速查与自检</a>
+</nav>
+
+<section class="lesson" id="basics">
+  <div class="lesson-head"><div class="num">01</div><div><h2>预备：从标量链式法则到“形状要对齐”</h2><div class="subtitle">Derivative · Chain rule · Shapes</div></div></div>
+  <div class="thesisline">先把“函数求导”理解成“小扰动下的线性响应”，后面所有矩阵公式都是这一句话。</div>
+  <p class="desc">高中学过：对一元函数 $y=f(x)$，在 $x$ 附近给一个很小的变化 $dx$，函数值的变化约等于</p>
+  <div class="formula"><span class="math display">df = f'(x)\,dx,\qquad f'(x)=\lim_{h\to 0}\frac{f(x+h)-f(x)}{h}.</span></div>
+  <p class="desc">链式法则说：如果 $y=f(x)$、$z=g(y)$，那么 $z$ 对 $x$ 的变化率是局部变化率相乘：</p>
+  <div class="formula"><span class="math display">\frac{dz}{dx}=\frac{dz}{dy}\cdot\frac{dy}{dx}\qquad\Longleftrightarrow\qquad dz = g'(y)\,f'(x)\,dx.</span></div>
+  <p class="desc">深度学习里，输入是一个<strong>向量</strong>甚至<strong>矩阵</strong>，损失 $L$ 最终是一个<strong>标量</strong>。把上面的话推广：给整个矩阵 $X$ 一个极小的扰动 $dX$，损失的变化近似是 $dX$ 的一个线性函数：</p>
+  <div class="formula"><span class="math display">dL \approx \sum_{i,j} G_{ij}\,dX_{ij} = \langle G, dX\rangle,\qquad G_{ij}=\frac{\partial L}{\partial X_{ij}}.</span></div>
+  <p class="desc">这个系数矩阵 $G$ 就是 $L$ 对 $X$ 的梯度，而且它<strong>和 $X$ 形状完全相同</strong>。记住这一条，后面就不会出现“要不要转置”“这个梯度是行向量还是列向量”的混乱。</p>
+  <div class="two-col">
+    <div class="minicard"><h3>矩阵乘法 &amp; 转置</h3><p>若 $A$ 是 $m\times n$，$B$ 是 $n\times p$，则 $AB$ 是 $m\times p$；$(AB)^\top=B^\top A^\top$。括号里的形状先写在草稿纸上，是检查梯度对不对的最便宜办法。</p></div>
+    <div class="minicard"><h3>内积、Frobenius 范数与迹</h3><p>同形矩阵的内积 $\langle A,B\rangle=\sum_{ij}A_{ij}B_{ij}=\operatorname{tr}(A^\top B)$。迹有循环性质 $\operatorname{tr}(AB)=\operatorname{tr}(BA)$（只要维度能乘），它是矩阵求导里最好用的“搬运工”。</p></div>
+  </div>
+  <div class="subtle"><b>这一节只记三件事：</b>① 导数 = 小扰动下的线性响应；② 链式法则 = 局部响应连乘；③ 梯度与变量同形，$dL=\langle G,dX\rangle$。</div>
+</section>
+
+<section class="lesson" id="rules">
+  <div class="lesson-head"><div class="num">02</div><div><h2>求导规则：用微分和迹把梯度“凑”出来</h2><div class="subtitle">Differential · Trace trick · Denominator layout</div></div></div>
+  <div class="thesisline">不要直接背 $\partial(AXB)/\partial X$；先写 $d$ 的乘积规则，再把 $dL$ 凑成 $\langle G,dX\rangle$。</div>
+  <p class="desc">核心操作只有一步：把 $d(L)$ 写成 $\operatorname{tr}(G^\top dX)$ 的形式，然后直接读出 $G$。这叫做<strong>分母布局</strong>下的梯度约定：$\partial L/\partial X$ 永远与 $X$ 同形。下面几条规则会贯穿整页：</p>
+  <div class="formula"><span class="math display">\begin{aligned}
+d(AXB) &= A\,dX\,B\\
+d(X^\top) &= (dX)^\top\\
+d(X^2) &= X\,dX + dX\,X\\
+d\,\operatorname{tr}(A^\top X) &= \operatorname{tr}(A^\top\,dX) \;\Rightarrow\; G=A\\
+d\,\operatorname{tr}(AB) &= d\,\operatorname{tr}(BA)
+\end{aligned}</span></div>
+  <p class="desc">看两个例子。对 $f(X)=a^\top X b$（$a,b$ 是固定向量），</p>
+  <div class="formula"><span class="math display">df = a^\top dX\,b = \operatorname{tr}(b\,a^\top dX) = \operatorname{tr}\big((ab^\top)^\top dX\big)\;\Rightarrow\;\frac{\partial f}{\partial X}=ab^\top.</span></div>
+  <p class="desc">常见错误是写成 $ba^\top$；只要记住<strong>梯度与 $X$ 同形</strong>并且 $a^\top dX b=\sum_{ij}a_i b_j\,dX_{ij}$，就能立刻检查出来。再看线性层：设 $Y=XW$，上游已知 $G_Y=\partial L/\partial Y$，即 $dL=\operatorname{tr}(G_Y^\top dY)$：</p>
+  <div class="formula"><span class="math display">dY = dX\,W \;\Rightarrow\; dL=\operatorname{tr}(G_Y^\top\,dX\,W)=\operatorname{tr}\big((G_Y W^\top)^\top dX\big)
+\;\Rightarrow\;
+\frac{\partial L}{\partial X}=G_Y W^\top.</span></div>
+  <p class="desc">同理，换成 $dY=X\,dW$ 得 $\partial L/\partial W=X^\top G_Y$；偏置 $Y=XW+\mathbf 1 b^\top$ 的梯度是把 $G_Y$ 按样本维求和，$\partial L/\partial b=\sum_i (G_Y)_i$。这三个式子就是线性层反向传播的全部。</p>
+
+  <h3 class="lab-title">实验 A · 微分 = 线性化</h3>
+  <p class="lab-note">取 $f(X)=\lVert XW-Y\rVert_F^2$（$2\times 2$ 矩阵，$W,Y$ 固定）。给 $X$ 加一个随机方向的扰动 $dX=sD$，比较真实的 $f$ 变化与梯度预测 $\langle G,dX\rangle$。拖动 $s$ 看 $s\to0$ 时线性近似如何精确成立。</p>
+  <div class="lab-grid">
+    <div class="viz">
+      <div class="matgrid">
+        <div class="matbox"><h4>X（可加扰动）<span class="shape">2×2</span></h4><div class="matwrap" id="a-X"></div></div>
+        <div class="matbox"><h4>dX = s · D<span class="shape">2×2</span></h4><div class="matwrap" id="a-dX"></div></div>
+        <div class="matbox"><h4>W（固定）<span class="shape">2×2</span></h4><div class="matwrap" id="a-W"></div></div>
+        <div class="matbox"><h4>梯度 G = 2(XW−Y)Wᵀ<span class="shape">2×2</span></h4><div class="matwrap" id="a-G"></div></div>
+      </div>
+      <p class="hint" id="a-note">—</p>
+    </div>
+    <div class="tool-panel">
+      <div class="control"><label for="a-s">扰动尺度 s <output id="a-s-out">0.001</output></label><input id="a-s" type="range" min="0" max="0.05" step="0.001" value="0.001"></div>
+      <div class="btnrow"><button type="button" class="btn" id="a-dir">换一个扰动方向 D</button><button type="button" class="btn" id="a-resetX">重置 X</button></div>
+      <div class="readout">
+        <div class="row"><span>真实变化 Δf = f(X+dX) − f(X)</span><b id="a-real">—</b></div>
+        <div class="row"><span>线性预测 ⟨G, dX⟩</span><b id="a-pred">—</b></div>
+        <div class="row"><span>残差 |Δf − ⟨G,dX⟩|</span><b id="a-res">—</b></div>
+        <div class="row"><span>残差 / |Δf|</span><b id="a-ratio">—</b></div>
+      </div>
+      <p class="hint">残差是 $o(s)$：$s$ 越小，真实变化越贴近梯度给出的线性预测。这也正是有限差分能估计梯度的原因。</p>
+    </div>
+  </div>
+</section>
+<section class="lesson" id="layers">
+  <div class="lesson-head"><div class="num">03</div><div><h2>逐层反向传播：Linear、ReLU、Softmax + CE</h2><div class="subtitle">VJP rules · Softmax–Cross-Entropy collapse</div></div></div>
+  <div class="thesisline">每一层只需要记住一条 VJP 规则：给它上游梯度 $G_Y$，它还给你 $G_X$。</div>
+  <p class="desc">定义<strong>VJP（vector-Jacobian product，向量-雅可比积）</strong>：若 $Y=F(X)$，已知上游 $G_Y=\partial L/\partial Y$，那么 $G_X=G_Y J_F$（在“梯度与变量同形”的约定下）。实际写反向传播时不需要真的构造雅可比矩阵 $J_F$，只需要会算“$G_Y$ 经过这一层变成什么”。常用规则：</p>
+  <div class="tablewrap">
+    <table class="data-table">
+      <thead><tr><th>前向</th><th>形状</th><th>反向（已知上游 G）</th></tr></thead>
+      <tbody>
+        <tr><td><b>Z = XW + b</b></td><td class="num-cell">X: m×n, W: n×p</td><td><span class="math">G_X=G W^\top,\quad G_W=X^\top G,\quad G_b=\mathrm{colsum}(G)</span></td></tr>
+        <tr><td><b>A = φ(Z)（逐元素）</b></td><td class="num-cell">与 Z 同形</td><td><span class="math">G_Z=G_A\odot\varphi'(Z)</span></td></tr>
+        <tr><td><b>加法 / 残差 Y = A + B</b></td><td class="num-cell">形状相同</td><td><span class="math">G_A=G_Y,\quad G_B=G_Y</span>（多出口则累加）</td></tr>
+        <tr><td><b>ReLU A = max(0, Z)</b></td><td class="num-cell">与 Z 同形</td><td><span class="math">G_Z=G_A\odot\mathbf{1}[Z&gt;0]</span></td></tr>
+        <tr><td><b>P = softmax(Z)（按行）</b></td><td class="num-cell">每行是一个分布</td><td><span class="math">G_Z=P\odot\big(G_P-\mathrm{rowsum}(G_P\odot P)\big)</span></td></tr>
+        <tr><td><b>L = CE(y, P) = −Σ y log P</b></td><td class="num-cell">逐样本标量</td><td><span class="math">G_P=-y/P</span>（逐元素相除）</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class="lab-title">为什么 Softmax + Cross-Entropy 会塌缩成 p − y</h3>
+  <p class="desc">设一行的 logits 是 $z\in\mathbb R^C$，$p_i=\dfrac{e^{z_i}}{\sum_j e^{z_j}}$，真实类别 one-hot 为 $y$（$\sum_i y_i=1$）。Softmax 的雅可比是</p>
+  <div class="formula"><span class="math display">\frac{\partial p_i}{\partial z_j}=p_i(\delta_{ij}-p_j)\quad\Longrightarrow\quad J=\operatorname{diag}(p)-p\,p^\top</span></div>
+  <p class="desc">它的第 $i$ 行只在 $i=j$ 时多一个 $p_i$，本质上就是“$p_i$ 乘上对 $z$ 的线性响应减去自己的期望”。现在看损失 $L=-\sum_i y_i\log p_i$。先把上游梯度 $G_p=-y/p$ 通过 $J$ 做 VJP：</p>
+  <div class="formula"><span class="math display">\begin{aligned}
+G_z = J^\top G_p &= \big(\operatorname{diag}(p)-p p^\top\big)\,(-y/p)\\
+&= -y + p\,(p^\top(y/p))\\
+&= -y + p\sum_i y_i = p - y.
+\end{aligned}</span></div>
+  <p class="desc">$P$ 和 $y$ 逐元素相除再乘回来全部抵消，最后就是极简的 $G_z=p-y$。这也是为什么分类网络最后一层几乎总是 softmax + cross-entropy：计算便宜、数值稳定（工程上会把 softmax 和 CE 合并成 log-sum-exp 一次算完）。</p>
+
+  <p class="desc">把它们串成一个<strong>两层 MLP</strong>（每行是一个样本，$X$ 为 $m\times d$）：</p>
+  <div class="formula"><span class="math display">\begin{aligned}
+Z_1 &= XW_1+b_1, & A_1 &= \mathrm{ReLU}(Z_1),\\
+Z_2 &= A_1W_2+b_2, & P &= \mathrm{softmax}(Z_2),\\
+L &= -\sum_{\text{样本}}\sum_i y_i\log P_i.
+\end{aligned}</span></div>
+  <p class="desc">反向只需从 $G_L=1$ 开始按相反顺序套上面的表：$G_{Z_2}=P-Y$；$G_{W_2}=A_1^\top G_{Z_2}$，$G_{b_2}=\mathrm{colsum}(G_{Z_2})$；$G_{A_1}=G_{Z_2}W_2^\top$；$G_{Z_1}=G_{A_1}\odot\mathbf 1[Z_1&gt;0]$；$G_{W_1}=X^\top G_{Z_1}$，$G_{b_1}=\mathrm{colsum}(G_{Z_1})$。前向时要把 $X,A_1,Z_1,W_2$ 这些中间量缓存下来，反向时直接拿来用。</p>
+
+  <h3 class="lab-title">实验 B · 小黑板 MLP：一步步看梯度流回来</h3>
+  <p class="lab-note">固定一个 3 → 4 → 2 的小网络（ReLU + Softmax + CE），用按钮逐步走完整个反向传播。左边显示当前步骤的矩阵与形状，右边显示这一步的 VJP 规则。</p>
+  <div class="lab-grid">
+    <div class="viz">
+      <div class="btnrow" style="margin-top:0"><button type="button" class="btn" id="m-prev">← 上一步</button><button type="button" class="btn pri" id="m-next">下一步 →</button><button type="button" class="btn" id="m-reset">回到起点</button></div>
+      <p class="hint" id="m-step" style="margin:4px 0 6px">—</p>
+      <div class="matgrid" id="m-mats"></div>
+      <p class="hint" id="m-shape"></p>
+    </div>
+    <div class="tool-panel">
+      <div class="readout">
+        <div class="row"><span>当前步骤</span><b class="sans" id="m-title">—</b></div>
+        <div class="row"><span>输入形状</span><b id="m-from">—</b></div>
+        <div class="row"><span>输出形状</span><b id="m-to">—</b></div>
+      </div>
+      <div class="formula" id="m-rule" style="margin:10px 0 0"><span class="math display"></span></div>
+      <p class="hint" id="m-explain"></p>
+      <p class="hint" id="m-p">—</p>
+      <p class="hint" id="m-j">—</p>
+    </div>
+  </div>
+  <p class="lab-note">这个实验与实验 A 互相印证：梯度就是每一步的局部线性响应，只不过链式法则把它沿网络一层层乘起来。</p>
+</section>
+
+<section class="lesson" id="graph">
+  <div class="lesson-head"><div class="num">04</div><div><h2>计算图与反向模式：为什么只算一次就够</h2><div class="subtitle">Computational graph · VJP · Reverse-mode autodiff</div></div></div>
+  <div class="thesisline">前向是“算出一个标量损失”；反向是“沿图逆序，把每个节点的上游梯度做一次 VJP”。</div>
+  <p class="desc">把任意复杂的网络写成一张<strong>有向无环计算图</strong>：节点是张量或运算，边是数据依赖。前向按拓扑序算每个节点并缓存输出；反向按拓扑逆序，把每个节点收到的上游梯度经它自己的 VJP 传给输入，如果某个节点有多个消费者（fan-out），就把各条路径传回来的梯度<strong>累加</strong>。</p>
+  <div class="pseudo">Backward(graph, loss):
+  G[loss] ← 1
+  for node in reverseTopologicalOrder(graph):
+      if node is leaf or G[node] is unset: continue
+      for (input, vjp) in node.inputs:
+          G[input] ← G[input] + vjp(G[node])   // 多出口自动累加
+  return G for all parameters and inputs</div>
+  <p class="desc">几个最容易忽略、但写代码一定会遇到的细节：</p>
+  <div class="two-col">
+    <div class="minicard"><h3>广播（broadcast）要反着求和</h3><p>前向若把形状 $(m,n)$ 的矩阵加到一个 $(1,n)$ 的行向量上，反向传回行向量时要把第一维的梯度<strong>求和压回去</strong>；否则形状对不上。</p></div>
+    <div class="minicard"><h3>多出口（fan-out）要累加</h3><p>同一个变量 $X$ 被两处使用，$L=L_1(X)+L_2(X)$，则 $G_X=G_{X\leftarrow1}+G_{X\leftarrow2}$。反向代码里对应的是 `grad += ...`，不是赋值。</p></div>
+    <div class="minicard"><h3>反向模式 vs 前向模式</h3><p>反向模式一次反向就能得到标量 $L$ 对所有参数的梯度，代价约等于常数倍前向；前向模式（JVP）需要按输入维数多次才能得到全部偏导。深度学习参数多、输出是标量，所以默认用反向模式。</p></div>
+    <div class="minicard"><h3>不显式构造雅可比</h3><p>显式构造 $J=\partial Y/\partial X$ 往往有 $O(n^2)$ 甚至更高存储；VJP 只做“$G_Y$ 左乘局部雅可比”，把矩阵乘法和逐元素操作融合起来。</p></div>
+  </div>
+  <p class="desc">PyTorch / TensorFlow 等框架的自动微分（autograd）本质上就是把「每个算子的 VJP 规则」写进计算图，然后在 `.backward()` 时执行上面的循环；这和数值有限差分不同，它得到的是精确到浮点误差的解析梯度。</p>
+</section>
+<section class="lesson" id="attention">
+  <div class="lesson-head"><div class="num">05</div><div><h2>综合案例：单头注意力的反向传播</h2><div class="subtitle">Scaled dot-product attention · 同一套 VJP 规则</div></div></div>
+  <div class="thesisline">注意力没有新数学：只是矩阵乘法、按行 softmax 和逐元素缩放串起来，再让 $X$ 的梯度从三条支路累加回来。</div>
+  <p class="desc">设输入 $X$ 是 $m\times d$ 的序列表示，$W_Q,W_K,W_V$ 都是 $d\times d_k$ 的投影矩阵（为简洁省略多头与偏置）：</p>
+  <div class="formula"><span class="math display">\begin{aligned}
+Q&=XW_Q,\quad K=XW_K,\quad V=XW_V,\\
+S&=\frac{QK^\top}{\sqrt{d_k}},\qquad
+P=\mathrm{softmax}(S)\ \text{（按行）},\\
+O&=PV.
+\end{aligned}</span></div>
+  <p class="desc">假设后续网络已经给了 $G_O=\partial L/\partial O$（形状 $m\times d_k$）。先走两条最简单的乘法支路：</p>
+  <div class="formula"><span class="math display">G_P = G_O V^\top,\qquad G_V = P^\top G_O.</span></div>
+  <p class="desc">$O=PV$ 里的乘法规则和线性层完全一样，只是这次 $P$ 和 $V$ 都在求梯度。接着穿过按行 softmax。每一行 $i$ 都是一个独立的小 softmax，所以可以直接套第 3 节的 VJP 公式（每行自己做一次）：</p>
+  <div class="formula"><span class="math display">G_S = P\odot\Big(G_P-\mathrm{rowsum}(G_P\odot P)\Big).</span></div>
+  <p class="desc">再穿过缩放点积 $S=QK^\top/\sqrt{d_k}$：把常数 $1/\sqrt{d_k}$ 当作系数，$QK^\top$ 的乘法规则给出</p>
+  <div class="formula"><span class="math display">G_Q=\frac{1}{\sqrt{d_k}}\,G_S K,\qquad
+G_K=\frac{1}{\sqrt{d_k}}\,G_S^\top Q.</span></div>
+  <p class="desc">最后回到三个投影矩阵与输入 $X$：</p>
+  <div class="formula"><span class="math display">\begin{aligned}
+G_{W_Q}&=X^\top G_Q,\quad &G_{W_K}&=X^\top G_K,\quad &G_{W_V}&=X^\top G_V,\\
+G_X&=G_QW_Q^\top+G_KW_K^\top+G_VW_V^\top. &&
+\end{aligned}</span></div>
+  <p class="desc">注意最后一行：$X$ 同时进了三条支路，所以它的梯度是<strong>三项相加</strong>——这就是第 4 节说的 fan-out 累加。只要形状对齐（$G_Q,G_K,G_V$ 都是 $m\times d_k$，$W_Q^\top$ 是 $d_k\times d$，加起来是 $m\times d$），每一步都只是机械地套同一张 VJP 规则表。</p>
+</section>
+
+<section class="lesson" id="cheat">
+  <div class="lesson-head"><div class="num">06</div><div><h2>速查表、常见坑与三道自检</h2><div class="subtitle">Cheat sheet · Pitfalls · Quick checks</div></div></div>
+  <div class="thesisline">看到任意损失：先写成 $dL=\operatorname{tr}(G^\top dY)$，从后往前代微分，形状对上就基本不会错。</div>
+  <div class="tablewrap">
+    <table class="data-table">
+      <thead><tr><th>前向</th><th>反向（已知上游 G）</th><th>备注</th></tr></thead>
+      <tbody>
+        <tr><td><b>Y = AX</b></td><td class="num-cell"><span class="math">G_X=A^\top G</span></td><td>左乘</td></tr>
+        <tr><td><b>Y = XB</b></td><td class="num-cell"><span class="math">G_X=G B^\top,\ G_B=X^\top G</span></td><td>右乘</td></tr>
+        <tr><td><b>Y = AXB</b></td><td class="num-cell"><span class="math">G_X=A^\top G B^\top</span></td><td>两边夹</td></tr>
+        <tr><td><b>Y = φ(X)（逐元素）</b></td><td class="num-cell"><span class="math">G_X=G\odot\varphi'(X)</span></td><td>Hadamard 积</td></tr>
+        <tr><td><b>ReLU</b></td><td class="num-cell"><span class="math">G_X=G\odot\mathbf 1[X&gt;0]</span></td><td>负半轴梯度为 0</td></tr>
+        <tr><td><b>Sigmoid</b></td><td class="num-cell"><span class="math">G_X=G\odot \sigma(X)(1-\sigma(X))</span></td><td>逐元素</td></tr>
+        <tr><td><b>P = softmax(Z)</b></td><td class="num-cell"><span class="math">G_Z=P\odot(G_P-\mathrm{rowsum}(G_P\odot P))</span></td><td>按行 softmax</td></tr>
+        <tr><td><b>L = CE(y,P)</b></td><td class="num-cell"><span class="math">G_P=-y/P</span>；与 softmax 合并后 <span class="math">G_Z=P-y</span></td><td>最常用组合</td></tr>
+        <tr><td><b>y = x·1ᵀ + b（广播）</b></td><td class="num-cell"><span class="math">G_x=G\odot\ldots</span>（沿广播轴求和）</td><td>把形状压回原样</td></tr>
+        <tr><td><b>L = ||Y||²_F / 2</b></td><td class="num-cell"><span class="math">G_Y=Y</span></td><td>最小二乘热身</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="two-col">
+    <div class="minicard"><h3>常见坑</h3><p>① 忘记梯度要与变量同形；② 矩阵乘法顺序写反（$G_Y W^\top$ 与 $W^\top G_Y$ 不是一回事）；③ 多出口没有累加；④ 广播维度没有求和压回；⑤ 逐元素运算用了普通矩阵乘法；⑥ 在 softmax 后再套一层 CE 的 $y/p$ 却忘了 softmax 的雅可比；⑦ 有限差分步长选得太小（舍入误差）或太大（截断误差）。</p></div>
+    <div class="minicard"><h3>练习方法：梯度检查</h3><p>解析梯度写完，用一个极小 $\varepsilon$ 做中心差分：<span class="math">\hat G_{ij}=\dfrac{f(X+\varepsilon E_{ij})-f(X-\varepsilon E_{ij})}{2\varepsilon}</span>，和解析梯度比较最大绝对误差。实验 C 就是这件事。</p></div>
+  </div>
+
+  <h3 class="lab-title">实验 C · 有限差分梯度检查</h3>
+  <p class="lab-note">取 $f(W)=\sum_{ij}\log\!\big(1+(XW-Y)_{ij}^2\big)$（$2\times2$ 矩阵，非线性所以能看出截断误差）。令 $R=XW-Y$，解析梯度是 $G=2X^\top\!\big(R/(1+R^2)\big)$（逐元素运算）。用中心差分估计每个元素并与解析梯度比较；拖动 $\log_{10}\varepsilon$，观察误差先降后升的「V 形」曲线。</p>
+  <div class="lab-grid">
+    <div class="viz">
+      <svg id="g-chart" viewBox="0 0 560 280" role="img" aria-label="有限差分误差随步长变化的曲线" style="width:100%;height:auto;display:block"></svg>
+      <p class="hint" id="g-note">—</p>
+    </div>
+    <div class="tool-panel">
+      <div class="control"><label for="g-eps">log₁₀(ε) <output id="g-eps-out">−4</output></label><input id="g-eps" type="range" min="-10" max="-1" step="0.25" value="-4"></div>
+      <div class="readout">
+        <div class="row"><span>ε</span><b id="g-e">—</b></div>
+        <div class="row"><span>最大绝对误差</span><b id="g-maxerr">—</b></div>
+        <div class="row"><span>当前步长的最大误差</span><b id="g-cur">—</b></div>
+      </div>
+      <div class="matgrid">
+        <div class="matbox"><h4>解析梯度 G<span class="shape">2×2</span></h4><div class="matwrap" id="g-analytic"></div></div>
+        <div class="matbox"><h4>差分估计 Ĝ<span class="shape">2×2</span></h4><div class="matwrap" id="g-numeric"></div></div>
+      </div>
+      <p class="hint">误差的两股来源：ε 大时截断误差 $\approx O(\varepsilon^2)$ 主导；ε 太小时浮点舍入误差 $\approx O(\epsilon_{\text{mach}}/\varepsilon)$ 反弹。中心差分的最优步长通常在 $10^{-5}$ 附近。</p>
+    </div>
+  </div>
+
+  <h3 class="lab-title">三道自检</h3>
+  <details class="ex"><summary>1. 对 $f(X)=a^\top X b$，写出 $\partial f/\partial X$，并说明为什么不是 $ba^\top$。</summary><div class="ans">$G=ab^\top$。因为 $df=\sum_{ij}a_i dX_{ij} b_j=\langle ab^\top,dX\rangle$，且 $G$ 必须与 $X$ 同形；$ba^\top$ 形状不对（除非 $a,b$ 同维且恰好对称，也不保证相等）。</div></details>
+  <details class="ex"><summary>2. 两层 MLP 中若去掉 ReLU（变成纯线性），反向传播的 $G_{W_1}$ 会变成什么？</summary><div class="ans">$G_{Z_1}=G_{A_1}=G_{Z_2}W_2^\top$，没有逐元素 mask；继续 $G_{W_1}=X^\top G_{Z_1}$。可以发现整个网络等价于一个线性变换，深度退化，这解释了为什么需要非线性激活。</div></details>
+  <details class="ex"><summary>3. 如果去掉 softmax 的分母，直接对未归一化 logits 用 MSE，会少了哪一项？</summary><div class="ans">少了 softmax 的雅可比项 $-p\,p^\top$：此时 $\partial L/\partial z$ 只含逐元素的 $\partial L/\partial p\cdot p$，不再有“减去自己的期望” $-\sum_j G_{p_j}p_i p_j$。这也是 CE + softmax 推导更干净、训练更稳定的原因之一。</div></details>
+</section>
+
+<p class="foot">少年游 · 矩阵求导与反向传播 · 公式由本地 KaTeX 渲染，交互全部在本地计算</p>
+</div>
+<script src="../../assets/vendor/katex.min.js"></script>
+<script src="../../assets/topnav.js?v=3"></script>
+<script src="app-core.js?v=1"></script>
+<script src="lab-diff.js?v=1"></script>
+<script src="lab-gradcheck.js?v=1"></script>
+<script src="lab-mlp.js?v=1"></script>
+</body>
+</html>

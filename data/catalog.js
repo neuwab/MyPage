@@ -21,7 +21,7 @@ window.__ALGO_DATA__ = {
       "name": "机器学习",
       "description": "表示学习、负采样、对比学习与相关算法，连接 NLP 与多模态。",
       "color": "#8a5cc2",
-      "count": 4
+      "count": 5
     },
     {
       "id": "computer-vision",
@@ -123,6 +123,60 @@ window.__ALGO_DATA__ = {
       "cover": "demos/influence-maximization/cover.svg",
       "categoryName": "算法与理论",
       "searchText": "influence-maximization 影响力最大化：从贪心到反向可达集 次模贪心 · celf / celf++ · rr-set 采样谱系 给定社交网络与 k 个种子，如何让期望被影响的人最多？从 ic / lt 传播模型与次模性出发，讲清 kmp 贪心的 1−1/e 保证、celf / celf++ 的惰性加速，以及反向可达集如何把传播模拟改写成最大覆盖，并串起 ris、tim / tim+、imm 与 stop-and-stare 的采样算法谱系。 algorithms 算法与理论 影响力最大化 社交网络 次模优化 贪心算法 反向可达集 采样算法 可交互 influence maximization im ic lt independent cascade linear threshold submodular kempe leskovec celf celf++ ris tim tim+ imm stop-and-stare ssa d-ssa rr-set reverse reachable maximum coverage borgs tang nguyen 传播模型 种子节点 反向可达覆盖 maximizing the spread of influence through a social network david kempe jon kleinberg éva tardos 2003 kdd 中等 已整理 2026-12-24"
+    },
+    {
+      "slug": "matrix-backprop",
+      "title": "矩阵求导与反向传播：把梯度算成矩阵",
+      "subtitle": "从标量链式法则到 VJP · 迹技巧 · Softmax-CE · 计算图",
+      "summary": "面向大一新生的矩阵微积分与反向传播专题：用微分与迹技巧统一矩阵求导，推导 Linear、ReLU、Softmax + Cross-Entropy 的 VJP，完整走通两层 MLP 的反向传播，并从计算图解释反向模式自动微分与单头注意力。",
+      "category": "machine-learning",
+      "tags": [
+        "矩阵求导",
+        "反向传播",
+        "自动微分",
+        "深度学习",
+        "链式法则",
+        "VJP",
+        "可交互"
+      ],
+      "keywords": [
+        "Matrix Calculus",
+        "Backpropagation",
+        "VJP",
+        "JVP",
+        "reverse-mode autodiff",
+        "Jacobian",
+        "trace trick",
+        "denominator layout",
+        "Softmax",
+        "Cross-Entropy",
+        "MLP",
+        "Self-Attention",
+        "矩阵微积分",
+        "梯度检查",
+        "有限差分",
+        "反向模式",
+        "计算图",
+        "链式法则"
+      ],
+      "paper": {
+        "title": "The Matrix Calculus You Need For Deep Learning",
+        "authors": [
+          "Terence Parr",
+          "Jeremy Howard"
+        ],
+        "year": 2018,
+        "venue": "arXiv:1802.01528",
+        "url": "https://arxiv.org/abs/1802.01528"
+      },
+      "difficulty": "入门",
+      "status": "已整理",
+      "date": "2026-12-24",
+      "featured": true,
+      "entry": "demos/matrix-backprop/index.html",
+      "cover": "demos/matrix-backprop/cover.svg",
+      "categoryName": "机器学习",
+      "searchText": "matrix-backprop 矩阵求导与反向传播：把梯度算成矩阵 从标量链式法则到 vjp · 迹技巧 · softmax-ce · 计算图 面向大一新生的矩阵微积分与反向传播专题：用微分与迹技巧统一矩阵求导，推导 linear、relu、softmax + cross-entropy 的 vjp，完整走通两层 mlp 的反向传播，并从计算图解释反向模式自动微分与单头注意力。 machine-learning 机器学习 矩阵求导 反向传播 自动微分 深度学习 链式法则 vjp 可交互 matrix calculus backpropagation vjp jvp reverse-mode autodiff jacobian trace trick denominator layout softmax cross-entropy mlp self-attention 矩阵微积分 梯度检查 有限差分 反向模式 计算图 链式法则 the matrix calculus you need for deep learning terence parr jeremy howard 2018 arxiv:1802.01528 入门 已整理 2026-12-24"
     },
     {
       "slug": "artexpot-honeypots",
@@ -659,6 +713,7 @@ window.__ALGO_DATA__ = {
     "SGD",
     "SVD",
     "Transformer",
+    "VJP",
     "YOLO",
     "pickle",
     "word2vec",
@@ -672,6 +727,7 @@ window.__ALGO_DATA__ = {
     "供应链",
     "信息论",
     "反制",
+    "反向传播",
     "反向可达集",
     "可交互",
     "回测",
@@ -690,9 +746,11 @@ window.__ALGO_DATA__ = {
     "目标检测",
     "矩阵 Sketching",
     "矩阵分解",
+    "矩阵求导",
     "社交网络",
     "红蓝对抗",
     "综述",
+    "自动微分",
     "自然语言处理",
     "蜜罐",
     "表示学习",
@@ -709,13 +767,14 @@ window.__ALGO_DATA__ = {
     "采样算法",
     "量化",
     "金融量化",
+    "链式法则",
     "风险管理"
   ],
   "stats": {
-    "items": 11,
+    "items": 12,
     "categories": 7,
     "categoriesUsed": 5,
-    "tags": 61,
+    "tags": 66,
     "lastUpdated": "2026-12-24"
   }
 };

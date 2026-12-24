@@ -1,0 +1,50 @@
+{
+  "slug": "matrix-backprop",
+  "title": "矩阵求导与反向传播：把梯度算成矩阵",
+  "subtitle": "从标量链式法则到 VJP · 迹技巧 · Softmax-CE · 计算图",
+  "summary": "面向大一新生的矩阵微积分与反向传播专题：用微分与迹技巧统一矩阵求导，推导 Linear、ReLU、Softmax + Cross-Entropy 的 VJP，完整走通两层 MLP 的反向传播，并从计算图解释反向模式自动微分与单头注意力。",
+  "category": "machine-learning",
+  "tags": [
+    "矩阵求导",
+    "反向传播",
+    "自动微分",
+    "深度学习",
+    "链式法则",
+    "VJP",
+    "可交互"
+  ],
+  "keywords": [
+    "Matrix Calculus",
+    "Backpropagation",
+    "VJP",
+    "JVP",
+    "reverse-mode autodiff",
+    "Jacobian",
+    "trace trick",
+    "denominator layout",
+    "Softmax",
+    "Cross-Entropy",
+    "MLP",
+    "Self-Attention",
+    "矩阵微积分",
+    "梯度检查",
+    "有限差分",
+    "反向模式",
+    "计算图",
+    "链式法则"
+  ],
+  "paper": {
+    "title": "The Matrix Calculus You Need For Deep Learning",
+    "authors": [
+      "Terence Parr",
+      "Jeremy Howard"
+    ],
+    "year": 2018,
+    "venue": "arXiv:1802.01528",
+    "url": "https://arxiv.org/abs/1802.01528"
+  },
+  "difficulty": "入门",
+  "status": "已整理",
+  "date": "2026-12-24",
+  "featured": true
+}
