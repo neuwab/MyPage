@@ -1,0 +1,1293 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>数字水印植入：从像素到 token · 少年游</title>
+<meta name="description" content="一份关于数字水印植入的交互式教程：传统水印（LSB、DCT/DWT/SVD、扩频、QIM、深度学习）与面向大模型的水印（KGW 绿名单、无偏/多比特/多用户、水印注入、Agent 行为水印），含 3 个交互实验与完整延伸阅读。">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../../assets/topnav.css?v=3">
+<style>
+/* ============================================================
+   数字水印植入 tutorial · 少年游展品样式
+   - 复用站点 CSS 变量与 page guide 的字号档位（12 / 13.5 / 15 / 16 / 21 / xl）
+   - 浅色 / 深色自动 + [data-theme] 手动
+   ============================================================ */
+:root {
+  color-scheme: light;
+  --bg: #f2f4f7;
+  --bg2: #e9eef4;
+  --panel: #ffffff;
+  --panel2: #f7f9fb;
+  --fg: #1d2935;
+  --mut: #64727f;
+  --line: #dbe1e8;
+  --a: #2563a8;
+  --b: #12805f;
+  --e: #b42318;
+  --amber: #b45309;
+  --cyan: #0e7490;
+  --ac-soft: #e7effa;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 12px 34px rgba(16, 24, 40, .07);
+  --sans: "Noto Sans SC", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --fs-xs: 12px;
+  --fs-sm: 13.5px;
+  --fs-base: 15px;
+  --fs-md: 16px;
+  --fs-lg: 21px;
+  --fs-xl: clamp(30px, 4.4vw, 44px);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #10161d;
+    --bg2: #151f29;
+    --panel: #1a232d;
+    --panel2: #202b37;
+    --fg: #e6ecf3;
+    --mut: #95a3b2;
+    --line: #303c4a;
+    --a: #72aef0;
+    --b: #4cc79f;
+    --e: #f27a8f;
+    --amber: #e0a94f;
+    --cyan: #5ed8d0;
+    --ac-soft: #1c3045;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .25), 0 10px 28px rgba(0, 0, 0, .28);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #10161d;
+  --bg2: #151f29;
+  --panel: #1a232d;
+  --panel2: #202b37;
+  --fg: #e6ecf3;
+  --mut: #95a3b2;
+  --line: #303c4a;
+  --a: #72aef0;
+  --b: #4cc79f;
+  --e: #f27a8f;
+  --amber: #e0a94f;
+  --cyan: #5ed8d0;
+  --ac-soft: #1c3045;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .25), 0 10px 28px rgba(0, 0, 0, .28);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 78px; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: var(--fs-base)/1.75 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--a); text-decoration: none; }
+a:hover { text-decoration: underline; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid var(--e);
+  outline-offset: 2px;
+}
+
+/* ---------- 进度条 ---------- */
+.topline { position: fixed; left: 0; right: 0; top: 0; height: 4px; background: var(--line); z-index: 60; }
+.topline span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--a), var(--e)); transition: width .1s linear; }
+
+/* ---------- 页面容器 ---------- */
+.shell { max-width: 1040px; margin: 0 auto; padding: 0 24px 56px; }
+
+/* ---------- hero ---------- */
+.hero {
+  position: relative;
+  overflow: hidden;
+  margin: 22px 0 12px;
+  padding: clamp(22px, 4vw, 38px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background:
+    linear-gradient(125deg, color-mix(in srgb, var(--a) 12%, var(--panel)), color-mix(in srgb, var(--e) 8%, var(--panel)) 70%, var(--panel));
+  box-shadow: var(--shadow);
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  width: 380px;
+  height: 380px;
+  right: -110px;
+  top: -180px;
+  border: 1px solid color-mix(in srgb, var(--e) 16%, transparent);
+  border-radius: 50%;
+  box-shadow: 0 0 0 35px color-mix(in srgb, var(--e) 6%, transparent), 0 0 0 75px color-mix(in srgb, var(--e) 3%, transparent);
+  pointer-events: none;
+}
+.hero > * { position: relative; z-index: 1; }
+.eyebrow { color: var(--e); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.hero h1 { margin: 10px 0; font-size: var(--fs-xl); line-height: 1.16; letter-spacing: -.02em; max-width: 720px; }
+.hero h1 em { font-style: normal; color: var(--e); }
+.hero .lead { max-width: 720px; margin: 0; color: var(--mut); font-size: var(--fs-base); }
+.hero-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.chip { display: inline-flex; align-items: center; gap: 3px; border: 1px solid var(--line); background: var(--panel2); padding: 4px 10px; border-radius: 999px; color: var(--mut); font-size: var(--fs-xs); font-weight: 600; }
+.chip strong { color: var(--fg); font-weight: 700; }
+.thesis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.thesis article { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel2); }
+.thesis small { display: block; color: var(--mut); font-size: var(--fs-xs); margin-bottom: 2px; }
+.thesis strong { font-size: var(--fs-sm); line-height: 1.6; }
+.thesis .mono { font-family: var(--mono); font-weight: 700; color: var(--e); }
+
+/* ---------- callout ---------- */
+.callout {
+  margin: 12px 0 16px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--amber) 36%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--amber) 8%, transparent);
+  color: var(--mut);
+  font-size: var(--fs-sm);
+  line-height: 1.75;
+}
+.callout b { color: var(--amber); }
+.callout.info { border-color: color-mix(in srgb, var(--a) 30%, transparent); background: color-mix(in srgb, var(--a) 7%, transparent); }
+.callout.info b { color: var(--a); }
+.callout code, .desc code, .hint code, .minicard code, .sheet code, p code, li code, td code, dd code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+}
+
+/* ---------- 章节导语 & topnav ---------- */
+.sectionbar { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin: 24px 0 6px; }
+.sectionbar h2 { margin: 0; font-size: var(--fs-lg); }
+.sectionbar p { margin: 0; color: var(--mut); font-size: var(--fs-xs); }
+
+/* ---------- lesson ---------- */
+.lesson {
+  margin: 14px 0;
+  padding: clamp(16px, 2.4vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  scroll-margin-top: 84px;
+}
+.lesson-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+.num {
+  flex: 0 0 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  display: grid;
+  place-items: center;
+  color: var(--e);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+.lesson-head h2 { margin: 0; font-size: var(--fs-lg); line-height: 1.35; }
+.subtitle { color: var(--mut); font-size: var(--fs-xs); line-height: 1.5; }
+.desc { color: var(--mut); font-size: var(--fs-sm); line-height: 1.75; margin: 6px 0 10px; }
+.lesson h3 { font-size: var(--fs-md); margin: 16px 0 6px; }
+.lesson p { margin: 8px 0; }
+.lesson ul, .lesson ol { margin: 6px 0; padding-left: 22px; font-size: var(--fs-sm); }
+.lesson li { margin: 3px 0; }
+
+.thesisline {
+  margin: 4px 0 10px;
+  padding: 7px 12px;
+  border-left: 3px solid var(--e);
+  border-radius: 0 10px 10px 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--e) 8%, transparent), transparent 75%);
+  font-size: var(--fs-md);
+  font-weight: 700;
+  line-height: 1.6;
+  letter-spacing: -.005em;
+}
+.thesisline em { font-style: normal; color: var(--e); }
+
+/* ---------- 网格卡片 ---------- */
+.grid2, .grid3 { display: grid; gap: 10px; margin: 10px 0; }
+.grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.minicard {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel2);
+}
+.minicard .kicker { display: block; color: var(--a); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .04em; }
+.minicard h3 { margin: 2px 0 4px; font-size: var(--fs-md); line-height: 1.4; }
+.minicard p { margin: 0; color: var(--mut); font-size: var(--fs-sm); line-height: 1.7; }
+.minicard ul { margin: 4px 0 0; padding-left: 20px; font-size: var(--fs-sm); }
+.minicard li { margin: 2px 0; }
+
+/* ---------- 表格 ---------- */
+.table-wrap { overflow-x: auto; margin: 8px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; min-width: 520px; font-size: var(--fs-sm); line-height: 1.65; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: var(--bg2); font-size: var(--fs-xs); font-weight: 600; letter-spacing: .02em; white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: color-mix(in srgb, var(--a) 4%, transparent); }
+
+/* ---------- 公式 / 代码 ---------- */
+.formula {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg2);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.codeblock {
+  position: relative;
+  margin: 8px 0;
+  padding: 12px 14px;
+  border: 1px solid #2c3a4a;
+  border-radius: 10px;
+  background: #1d2935;
+  color: #e6ecf3;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.65;
+  overflow-x: auto;
+  white-space: pre;
+}
+.codeblock code { font-family: var(--mono); }
+.codeblock .c { color: #8fa3b8; }
+.codeblock .k { color: #7fd3ff; }
+.codeblock .s { color: #6fe0b0; }
+.codeblock .n { color: #ff9aa8; }
+.codeblock .copy {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  padding: 3px 8px;
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .08);
+  color: #cbd5e1;
+  font: 600 12px/1.4 var(--sans);
+  opacity: .8;
+}
+.codeblock .copy:hover { opacity: 1; }
+
+/* ---------- 流程条 ---------- */
+.flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 10px 0; }
+.flow .step { flex: 1 1 120px; min-width: 110px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); font-size: var(--fs-xs); line-height: 1.55; }
+.flow .step b { display: block; font-size: var(--fs-sm); font-weight: 600; }
+.flow .step span { color: var(--mut); }
+.flow .arr { display: flex; align-items: center; color: var(--a); font-weight: 700; }
+.flow .step.accent { border-color: color-mix(in srgb, var(--a) 45%, var(--line)); background: var(--ac-soft); }
+
+/* ---------- 交互 demo 外壳（内嵌面板） ---------- */
+.demo {
+  margin: 12px 0 4px;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg2);
+}
+.demo-kicker { display: block; color: var(--a); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .04em; }
+.demo h3 { margin: 2px 0 4px; font-size: var(--fs-md); }
+.hint { margin: 0 0 8px; color: var(--mut); font-size: var(--fs-xs); line-height: 1.65; }
+.demo-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.canvas-wrap { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+.canvas-item { display: flex; flex-direction: column; gap: 4px; align-items: center; color: var(--mut); font-size: var(--fs-xs); }
+.canvas-item canvas { width: 128px; height: 128px; border: 1px solid var(--line); border-radius: 8px; image-rendering: pixelated; background: #000; }
+
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: var(--fs-sm); }
+.controls label { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.controls input[type="text"] { width: 110px; height: 32px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: var(--fs-sm); }
+.controls input[type="range"] { accent-color: var(--a); height: 32px; }
+.controls select { height: 32px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: var(--fs-sm); }
+.btn { min-height: 32px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg); font-size: var(--fs-sm); font-weight: 600; line-height: 1.3; }
+.btn:hover { border-color: var(--mut); }
+.btn.pri { border-color: var(--a); background: var(--a); color: #fff; }
+
+.readout { margin-top: 8px; font-size: var(--fs-sm); }
+.readout .row { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+.readout .row:last-child { border-bottom: 0; }
+.readout .k { color: var(--mut); }
+.readout .v { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
+.ok { color: var(--b); }
+.warn { color: var(--e); }
+.mono { font-family: var(--mono); }
+
+/* ---------- QIM 轨道 ---------- */
+.qim-legend { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 2px 0 0; color: var(--mut); font-size: var(--fs-xs); }
+.qim-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.qim-track { position: relative; height: 72px; margin: 2px 4px 0; border-bottom: 1px dashed var(--line); }
+.qim-tick { position: absolute; bottom: 16px; width: 4px; height: 18px; border-radius: 2px; transform: translateX(-50%); background: var(--a); }
+.qim-tick.b1 { background: var(--e); }
+.qim-tick small { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); color: var(--mut); font-family: var(--mono); font-size: var(--fs-xs); white-space: nowrap; }
+.qim-marker { position: absolute; top: 4px; width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 10px solid var(--fg); transform: translateX(-50%); transition: left .15s ease; }
+
+/* ---------- KGW token 格 ---------- */
+.kgw-chips { display: flex; flex-wrap: wrap; gap: 2px; margin: 6px 0; max-height: 72px; overflow: hidden; }
+.kgw-chip { width: 6px; height: 12px; border-radius: 2px; }
+.kgw-chip.g { background: var(--b); }
+.kgw-chip.r { background: color-mix(in srgb, var(--mut) 30%, transparent); }
+
+/* ---------- 延伸阅读 ---------- */
+.refs { list-style: none; margin: 4px 0 0; padding: 0; }
+.refs li { padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: var(--fs-sm); line-height: 1.65; overflow-wrap: anywhere; }
+.refs li:last-child { border-bottom: 0; }
+.refs .venue { display: inline-block; color: var(--a); font-size: var(--fs-xs); font-weight: 700; margin-right: 6px; white-space: nowrap; }
+
+/* ---------- checklist ---------- */
+.checklist { list-style: none; padding-left: 0 !important; }
+.checklist li { padding-left: 1.55em; text-indent: -1.55em; }
+.checklist li::before { content: "☐ "; color: var(--a); }
+
+/* ---------- 页脚 ---------- */
+.page-foot { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--mut); font-size: var(--fs-xs); line-height: 1.7; }
+.page-foot p { margin: 0; }
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 820px) {
+  .thesis, .grid2, .grid3, .demo-grid { grid-template-columns: minmax(0, 1fr); }
+  .shell { padding: 0 16px 44px; }
+  .sectionbar { flex-direction: column; align-items: flex-start; gap: 2px; }
+}
+@media (max-width: 540px) {
+  body { font-size: 14.5px; }
+  .shell { padding: 0 14px 40px; }
+  .hero { padding: 18px 16px; border-radius: 16px; }
+  .lesson { padding: 14px; border-radius: 12px; }
+  .lesson-head h2 { font-size: 19px; }
+  .sectionbar h2 { font-size: 19px; }
+  .lesson-head { gap: 9px; }
+  .num { flex-basis: 28px; height: 28px; }
+  .demo { padding: 10px 10px 12px; }
+  .canvas-item canvas { width: 112px; height: 112px; }
+  .table-wrap { border-radius: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+
+@media print {
+  .topline, .topnav, .copy, .demo .controls, .btn { display: none !important; }
+  body { background: #fff; color: #111; }
+  .shell { max-width: none; padding: 0; }
+  .lesson, .hero { box-shadow: none; background: #fff; color: #111; break-inside: avoid; }
+  .hero::after { display: none; }
+  .demo, .formula, .codeblock, .minicard { background: #f7f7f7; color: #111; }
+  .codeblock { border-color: #ccc; }
+}
+</style>
+</head>
+<body>
+<div class="topline"><span id="progress"></span></div>
+<div class="shell">
+
+<header class="hero" id="top">
+  <div class="eyebrow">AI Security · Watermarking · 1994 → 2026</div>
+  <h1>数字水印植入：<br><em>从像素到 token</em></h1>
+  <p class="lead">
+    水印问题只有两面：<strong>埋进去</strong>（embed）和<strong>找回来</strong>（detect / extract）。
+    本页用一条主线把两代技术串起来——传统水印（LSB、DCT/DWT/SVD、扩频、QIM、深度学习）与面向大模型的水印（KGW 绿名单、无偏/多比特水印、Prompt 水印注入、Agent 行为水印）。
+  </p>
+  <div class="hero-meta">
+    <span class="chip"><strong>3</strong> 个交互实验</span>
+    <span class="chip">传统 1994 →</span>
+    <span class="chip">LLM 2023 →</span>
+    <span class="chip"><strong>40+</strong> 论文</span>
+    <span class="chip"><strong>15+</strong> 开源项目</span>
+  </div>
+  <div class="thesis">
+    <article><small>传统水印在改数值</small><strong>加一点点、改最低位、量化到格点——让 <span class="mono">c′ = c + δ</span></strong></article>
+    <article><small>大模型水印在改采样</small><strong>给 token 的 logit 加偏置，或往 prompt / skill 里注入可验证约定</strong></article>
+  </div>
+</header>
+
+<div class="callout">
+  <b>阅读提示：</b>本页把「水印植入」作为溯源技术来读——先讲清传统水印的通用概念与嵌入方法，再进入 LLM 时代。论文年份 / 会议为公开资料口径，交互演示为<strong>示意数据</strong>（合成图像、模拟 token 序列），用于教学与研究。
+</div>
+
+<div class="sectionbar">
+  <div><h2>阅读路线</h2><p>概念 → 传统水印 → 大模型水印 → 对比 → 实践 → 延伸阅读</p></div>
+</div>
+<nav class="topnav" id="nav" aria-label="章节导航">
+  <a href="#concepts">01 概念</a>
+  <a href="#lsb">02 LSB</a>
+  <a href="#transform">03 变换域</a>
+  <a href="#qim">04 QIM</a>
+  <a href="#deep">05 深度学习</a>
+  <a href="#screen">06 屏幕文档</a>
+  <a href="#eval">07 评估</a>
+  <a href="#llm">08 大模型</a>
+  <a href="#kgw">09 KGW</a>
+  <a href="#llm-adv">10 前沿</a>
+  <a href="#injection">11 注入</a>
+  <a href="#agent">12 Agent</a>
+  <a href="#compare">13 对比</a>
+  <a href="#practice">14 实践</a>
+  <a href="#reading">15 阅读</a>
+  <a href="#glossary">16 术语</a>
+</nav>
+
+<!-- ============================================================ 01 -->
+<section class="lesson" id="concepts">
+  <div class="lesson-head"><div class="num">01</div><div><h2>水印是什么：一条主线，六个指标</h2><div class="subtitle">cover → embed → c′ → channel / attack → detect → audit</div></div></div>
+
+  <p class="desc"><strong>数字水印</strong>（digital watermarking）是把一段与对象或用户绑定的信息（payload）嵌入到载体（cover）中，使它在正常使用链路（压缩、裁剪、截图、转发、改写）之后仍然可以被检测或提取的一种技术。</p>
+
+  <div class="flow" aria-label="水印通用流程">
+    <div class="step"><b>载体 c</b><span>图像 / 音频 / 文档 / 文本 / 模型</span></div>
+    <div class="arr" aria-hidden="true">→</div>
+    <div class="step accent"><b>嵌入 Embed(c, w, k)</b><span>改数值 / 改采样 / 注入</span></div>
+    <div class="arr" aria-hidden="true">→</div>
+    <div class="step"><b>含水印载体 c′</b><span>发布、外发、生成</span></div>
+    <div class="arr" aria-hidden="true">→</div>
+    <div class="step"><b>信道 / 攻击</b><span>JPEG、裁剪、翻拍、改写</span></div>
+    <div class="arr" aria-hidden="true">→</div>
+    <div class="step accent"><b>检测 / 提取</b><span>相关 / 量化 / z 检验</span></div>
+    <div class="arr" aria-hidden="true">→</div>
+    <div class="step"><b>审计库</b><span>ID → 用户 / 时间 / 文件</span></div>
+  </div>
+  <p class="hint">w = payload（水印信息）；k = 密钥（决定嵌入位置 / 伪随机序列 / 采样规则）。</p>
+
+  <h3>六个核心指标</h3>
+  <div class="grid3">
+    <div class="minicard"><span class="kicker">FIDELITY</span><h3>① 不可感知性</h3><p>加水印后载体「看起来 / 听起来 / 读起来」几乎不变。图像看 PSNR / SSIM，文本看困惑度与人工评估。</p></div>
+    <div class="minicard"><span class="kicker">ROBUSTNESS</span><h3>② 鲁棒性</h3><p>经过压缩、裁剪、缩放、旋转、噪声、翻拍、改写后仍能检出。</p></div>
+    <div class="minicard"><span class="kicker">CAPACITY</span><h3>③ 容量</h3><p>能藏多少比特。图像常以 bpp（bit per pixel）计，文本以「每 token 比特」计。</p></div>
+    <div class="minicard"><span class="kicker">BLINDNESS</span><h3>④ 盲提取</h3><p>检测时是否需要原始载体。盲检越强，部署越现实。</p></div>
+    <div class="minicard"><span class="kicker">SECURITY</span><h3>⑤ 安全性</h3><p>不知道密钥的人无法检测、无法伪造、无法移除（至少很难）。</p></div>
+    <div class="minicard"><span class="kicker">COST</span><h3>⑥ 开销</h3><p>嵌入 / 检测的算力与时延，能否接进业务链路（在线生成 / 下载时打标）。</p></div>
+  </div>
+
+  <div class="callout">
+    <b>不可能三角：</b>不可感知性（imperceptibility）、鲁棒性（robustness）、容量（capacity）三者相互拉扯。隐藏得越深 → 越难提取；藏得越多 → 越容易破坏画质 / 文本质量；抗得越强 → 往往越明显。所有水印设计都是在三角里选一个点，并用<strong>密钥、扩频、纠错码</strong>把边界往外推。
+  </div>
+
+  <h3>分类矩阵（读文献时先对号入座）</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>维度</th><th>类别</th><th>含义 / 典型</th></tr></thead>
+      <tbody>
+        <tr><td>可见性</td><td>明水印 / 暗水印（盲水印）</td><td>明：威慑（屏幕斜纹、文档平铺用户名）；暗：取证，肉眼几乎不可见</td></tr>
+        <tr><td>鲁棒性</td><td>鲁棒 / 脆弱 / 半脆弱</td><td>鲁棒：抗压缩裁剪；脆弱：一改就坏，用于完整性认证；半脆弱：区分正常处理与恶意篡改</td></tr>
+        <tr><td>提取方式</td><td>非盲 / 半盲 / 盲</td><td>是否依赖原始载体或原始水印</td></tr>
+        <tr><td>嵌入域</td><td>空域 / 变换域 / 深度模型</td><td>LSB；DCT、DWT、DFT、SVD；端到端神经网络</td></tr>
+        <tr><td>载体</td><td>图像 / 音频 / 视频 / 文本 / 文档 / 屏幕 / 3D / 模型</td><td>本页重点：图像、屏幕 / 文档、LLM 文本</td></tr>
+        <tr><td>用途</td><td>版权 / 认证 / 泄露溯源 / 广播监测</td><td>溯源（tracing / fingerprinting）要求每个用户一份唯一水印</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="thesisline">水印不是加密：它解决「事后归因」，不防「先看到」。</p>
+</section>
+
+<!-- ============================================================ 02 -->
+<section class="lesson" id="lsb">
+  <div class="lesson-head"><div class="num">02</div><div><h2>LSB 空域：改一个 bit</h2><div class="subtitle">Spatial domain · least significant bit · fragile by design</div></div></div>
+
+  <p class="thesisline">空间域水印的全部秘密：<em>只改最低位</em>——也是最容易失效的水印。</p>
+
+  <p class="desc">把像素值写成二进制，把它的<strong>最低位</strong>替换成 payload 的 1 bit：</p>
+  <div class="formula">c′ = (c &amp; 0xFE) | b&nbsp;&nbsp;&nbsp;&nbsp;// b ∈ {0,1}，只改最低位；每个像素 / 通道 1 bit</div>
+  <p class="desc"><strong>特点：</strong>容量大（每个通道 1 bit）、实现极简、PSNR 通常 &gt; 50 dB；但<strong>非常脆弱</strong>——JPEG 压缩、加噪、缩放、裁剪都会毁掉它，也没有抵抗主动攻击的安全性。因此 LSB 更适合隐写 / 完整性校验，<strong>不适合作为「抗传播」的溯源水印</strong>。</p>
+
+  <div class="demo" id="lsb-demo">
+    <span class="demo-kicker">DEMO 01 · LSB</span>
+    <h3>LSB 嵌入：改 1 个 bit 到底有多不可见？</h3>
+    <p class="hint">示意：在 96×96 的灰度渐变图上，把一段 UTF-8 文本的比特写进前 N 个像素的最低有效位（1 bit / 像素）。默认已嵌入 "Hi!"。</p>
+    <div class="demo-grid">
+      <div class="canvas-wrap">
+        <div class="canvas-item"><canvas id="lsb-orig" width="96" height="96" aria-label="原图"></canvas><span>原图 c</span></div>
+        <div class="canvas-item"><canvas id="lsb-wm" width="96" height="96" aria-label="水印图"></canvas><span>水印图 c′</span></div>
+      </div>
+      <div>
+        <div class="controls">
+          <label>payload <input type="text" id="lsb-text" value="Hi!" maxlength="24" aria-label="LSB payload"></label>
+          <button class="btn pri" id="lsb-embed" type="button">嵌入</button>
+          <button class="btn" id="lsb-reset" type="button">重置</button>
+        </div>
+        <div class="readout" id="lsb-readout" aria-live="polite"></div>
+        <p class="hint" style="margin-top:6px">LSB 只改 0/1，所以 PSNR 高得离谱（通常 50+ dB）；但把这张图发给微信 / 存成 JPEG，水印几乎一定没了。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <b>适用 / 不适用：</b>完整性校验、隐写、教学演示 → 可以。要求抗压缩、抗截图、抗翻拍的泄露溯源 → 不行，请继续往下看。
+  </div>
+</section>
+
+<!-- ============================================================ 03 -->
+<section class="lesson" id="transform">
+  <div class="lesson-head"><div class="num">03</div><div><h2>变换域：DCT / DWT / SVD</h2><div class="subtitle">Change mid-frequency coefficients · 盲水印的主力</div></div></div>
+
+  <p class="desc">把图像从像素域变换到频域 / 多分辨率域，<strong>只改中频系数</strong>（视觉上不敏感、又能扛住有损压缩），再用反变换恢复图像。</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>变换</th><th>怎么嵌入</th><th>优点 / 备注</th></tr></thead>
+      <tbody>
+        <tr><td><b>DCT</b>（8×8 块）</td><td>在 8×8 块的 DCT 系数里选中频位置，加性 / 乘性加 <code>α·w</code></td><td>JPEG 本身就在 DCT 域量化 → 中频水印能活过压缩；经典鲁棒水印主力</td></tr>
+        <tr><td><b>DWT</b>（小波）</td><td>多级分解，在 LL / LH 等子带系数里嵌入</td><td>多分辨率、空域局部性好，抗压缩与裁剪能力强</td></tr>
+        <tr><td><b>SVD</b>（奇异值分解）</td><td>对块 / 子带做 SVD，修改奇异值 <code>σ′ = σ + α·w</code></td><td>奇异值稳定，抗几何扰动；常与 DCT/DWT 组合</td></tr>
+        <tr><td><b>DFT / 矩</b></td><td>幅度 / 相位、极谐矩等</td><td>天生适合旋转不变量（RST）</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="desc">最常被引用的组合是 <strong>DWT + DCT + SVD</strong>（例如开源项目 <code>blind_watermark</code> 的思路）：<strong>小波低频子带 → DCT → SVD → 改最大奇异值 → 逆变换回去</strong>。下面是简化示意代码（真实实现要分块、重复嵌入、纠错码、同步头）：</p>
+
+  <pre class="codeblock"><code><span class="c"># 简化示意：DWT → DCT → SVD 的嵌入路径（不是生产代码）</span>
+<span class="k">import</span> cv2, numpy <span class="k">as</span> np, pywt
+
+LL, (LH, HL, HH) = pywt.dwt2(img, <span class="s">"haar"</span>)      <span class="c"># 1. 小波低频子带</span>
+D = cv2.dct(LL.astype(np.float32))                <span class="c"># 2. DCT</span>
+U, S, Vt = np.linalg.svd(D)                      <span class="c"># 3. SVD</span>
+
+S[0] += alpha * (<span class="n">1</span> <span class="k">if</span> bit <span class="k">else</span> <span class="n">-1</span>)                    <span class="c"># 4. 用最大奇异值表达 1 bit</span>
+
+LL_w = cv2.idct(U @ np.diag(S) @ Vt)             <span class="c"># 5. 反变换</span>
+img_w = pywt.idwt2((LL_w, (LH, HL, HH)), <span class="s">"haar"</span>)</code></pre>
+
+  <p class="hint">要点：<strong>选频段</strong>（中频最稳）、<strong>强度 α</strong>（大了明显、小了丢失）、<strong>重复嵌入 + 纠错</strong>（RS/BCH 码）、<strong>感知模型</strong>（按纹理 / 亮度自适应调整 α，即 JND / HVS 掩蔽）。</p>
+</section>
+
+<!-- ============================================================ 04 -->
+<section class="lesson" id="qim">
+  <div class="lesson-head"><div class="num">04</div><div><h2>扩频与 QIM：两条经典鲁棒嵌入范式</h2><div class="subtitle">Spread spectrum（1997）× quantization index modulation（2001）</div></div></div>
+
+  <div class="grid2">
+    <div class="minicard">
+      <span class="kicker">SPREAD SPECTRUM · COX 1997</span>
+      <h3>扩频水印：把能量摊薄</h3>
+      <p>把伪随机序列（由密钥生成）叠加到许多系数上：</p>
+      <div class="formula" style="font-size:12.5px;white-space:normal">c′ᵢ = cᵢ + α · wᵢ</div>
+      <p>检测时和同一伪随机序列做相关：<span class="mono">corr = Σ c′ᵢ·wᵢ</span>。水印能量分散到大量系数里，单个系数改动极小，却能在相关检测中凸显。</p>
+      <p class="hint" style="margin-top:6px">经典代表作：<em>Secure spread spectrum watermarking for multimedia</em>（IEEE TIP 1997，被引 5700+）。</p>
+    </div>
+    <div class="minicard">
+      <span class="kicker">QIM · CHEN &amp; WORNELL 2001</span>
+      <h3>量化索引调制：把 bit 编进「格点」</h3>
+      <p>准备两套错开的量化格点：bit 0 用偶格，bit 1 用奇格（半格偏移）。嵌入 = 把系数<strong>量化到对应格点</strong>；提取 = 看它落在哪种格点上（<strong>盲提取</strong>）。</p>
+      <div class="formula" style="font-size:12.5px;white-space:normal">Q₀: k·Δ &nbsp;&nbsp;|&nbsp;&nbsp; Q₁: k·Δ + Δ/2</div>
+      <p class="hint" style="margin-top:6px">抗加性噪声（噪声 &lt; Δ/4），但不抗幅度缩放（增益攻击）。</p>
+    </div>
+  </div>
+
+  <div class="demo" id="qim-demo">
+    <span class="demo-kicker">DEMO 02 · QIM</span>
+    <h3>QIM：拖动系数，看 bit 怎么被量化进格点</h3>
+    <p class="hint">示意：一维系数 x ∈ [0,1]，Δ = 0.10（每半格 0.05）。偶格 = bit 0，奇格 = bit 1。</p>
+    <div class="qim-legend">
+      <span><i style="background:var(--a)"></i>偶格 → bit 0</span>
+      <span><i style="background:var(--e)"></i>奇格 → bit 1</span>
+      <span>Δ = 0.10</span>
+    </div>
+    <div class="qim-track" id="qim-track" aria-hidden="true"></div>
+    <div class="controls">
+      <label>原始系数 x <input type="range" id="qim-x" min="0" max="1" step="0.01" value="0.37"><span class="mono" id="qim-xv">0.37</span></label>
+      <label>要嵌入的 bit
+        <select id="qim-bit" aria-label="要嵌入的 bit">
+          <option value="0">0</option>
+          <option value="1">1</option>
+        </select>
+      </label>
+    </div>
+    <div class="readout" id="qim-readout" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ============================================================ 05 -->
+<section class="lesson" id="deep">
+  <div class="lesson-head"><div class="num">05</div><div><h2>深度学习水印：让网络自己学怎么藏</h2><div class="subtitle">Encoder → noise layer → decoder · end-to-end</div></div></div>
+
+  <p class="desc"><strong>HiDDeN</strong>（ECCV 2018）开启了端到端路线：编码器 <code>E(I, M) → I_w</code>，中间接一层<strong>可微的噪声层</strong>（模拟 JPEG、裁剪、高斯噪声、丢像素），解码器 <code>D(I_w) → M</code>，整条链路一起训练：</p>
+
+  <div class="flow">
+    <div class="step"><b>Encoder E</b><span>图像 + 消息 → 水印图</span></div>
+    <div class="arr" aria-hidden="true">→</div>
+    <div class="step accent"><b>Noise Layer</b><span>JPEG / 裁剪 / 噪声 / 缩放</span></div>
+    <div class="arr" aria-hidden="true">→</div>
+    <div class="step"><b>Decoder D</b><span>水印图 → 消息</span></div>
+    <div class="arr" aria-hidden="true">→</div>
+    <div class="step"><b>Loss</b><span>BCE(M, M̂) + 感知损失</span></div>
+  </div>
+
+  <ul>
+    <li><strong>StegaStamp / RivaGAN</strong>：图像 / 视频水印的深度版本。</li>
+    <li><strong>Watermark Anything（WAM，ICLR 2025）</strong>：可以<strong>局部</strong>水印、一张图嵌多条消息，抗 inpainting / splicing。</li>
+    <li><strong>InvisMark（WACV 2025）</strong>：面向 AI 图像 provenance 的不可见鲁棒水印。</li>
+    <li><strong>Stable Signature / Tree-Ring</strong>：在扩散模型生成时把水印「长」进图像（潜空间），不是事后打补丁。</li>
+    <li><strong>HiDDeN 类方法</strong>的问题：对未见过的攻击泛化有限；需要 GPU、需要训练数据。</li>
+  </ul>
+</section>
+
+<!-- ============================================================ 06 -->
+<section class="lesson" id="screen">
+  <div class="lesson-head"><div class="num">06</div><div><h2>屏幕与文档：最贴近「溯源反制」的传统场景</h2><div class="subtitle">DLP · screen watermark · screen-shooting · document watermark</div></div></div>
+
+  <div class="grid2">
+    <div class="minicard">
+      <h3>屏幕水印（DLP）</h3>
+      <p><strong>明水印</strong>：桌面 / 窗口最上层平铺「工号 + 时间 + IP」，威慑拍照。／<strong>暗水印</strong>：用极低对比度的点阵 / 字符间距 / 背景纹理编码 ID，截图后用提取器还原。</p>
+      <p>难点：<strong>截图后裁剪 / 压缩 / 缩放</strong>，以及<strong>手机翻拍</strong>（莫尔纹、透视、噪声）。</p>
+      <ul>
+        <li><strong>Screen-Shooting Resilient Watermarking</strong>（TIFS 2018，Fang 等）—— 抗翻拍水印的奠基工作。</li>
+        <li><strong>PIMoG</strong>（ACM MM 2022）—— 翻拍噪声层仿真。</li>
+        <li><strong>mID: Tracing Screen Photos via Moiré Patterns</strong>（USENIX Security 2021）—— 直接用屏幕-相机摩尔纹编码身份，BER 0.2%、ID 准确率 98%。</li>
+        <li><strong>Client-Side Embedding of Screen-Shooting Resilient...</strong>（TIFS 2024）—— 解密即嵌入。</li>
+      </ul>
+    </div>
+    <div class="minicard">
+      <h3>文档水印（外发 / 邮件 / 下载）</h3>
+      <ul>
+        <li><strong>明水印</strong>：页眉页脚、斜向平铺「用户名 + 时间 + UUID」。</li>
+        <li><strong>PDF 隐式</strong>：不可见文本层（渲染模式 3）、白字、极小字号、页外文字、XMP/Info 元数据、微调字距 / 行距。</li>
+        <li><strong>文本内容型</strong>：同义词替换、零宽字符（U+200B / 200C / 200D / FEFF）编码、全半角 / 标点变体。<span class="muted">（复制粘贴能保留，但非常容易清洗）</span></li>
+        <li><strong>注入时机</strong>：服务端渲染 PDF 时注入，或客户端插件在打开 / 打印时叠加。</li>
+      </ul>
+      <p><strong>闭环四件套</strong>：水印 ID ↔ 用户 / 设备 / 时间 / 文件 的审计库 · 提取工具 · 保密密钥 · 合规告知（员工知情、最小必要）。</p>
+    </div>
+  </div>
+
+  <div class="callout">
+    <b>溯源组合拳：</b>明水印（威慑）+ 暗水印（取证）+ 蜜标 / canary token（触发回连）+ 日志审计。只靠水印会被「截图 / 翻拍 / 重压缩 / 清洗」反复削弱，详见下一节。
+  </div>
+</section>
+
+<!-- ============================================================ 07 -->
+<section class="lesson" id="eval">
+  <div class="lesson-head"><div class="num">07</div><div><h2>评估与攻击：怎么判断一个水印「行不行」</h2><div class="subtitle">PSNR / SSIM / BER / robustness / adversarial removal</div></div></div>
+
+  <div class="grid2">
+    <div class="minicard">
+      <h3>常用指标</h3>
+      <div class="formula" style="font-size:12.5px;white-space:normal">PSNR = 10 · log₁₀( 255² / MSE ) dB</div>
+      <p>MSE 是原图与水印图的均方误差。&gt; 40 dB 通常肉眼难辨；LSB 常 &gt; 50 dB。</p>
+      <ul>
+        <li><strong>SSIM</strong>：结构相似度，比 PSNR 更贴近人眼。</li>
+        <li><strong>BER</strong>：提取比特错误率；<strong>bit accuracy</strong> 是它的反面。</li>
+        <li><strong>容量</strong>：bit / 像素（bpp）或 bit / token。</li>
+        <li><strong>检测率 / 虚警率</strong>：比如 TPR@5%FPR。</li>
+      </ul>
+    </div>
+    <div class="minicard">
+      <h3>攻击测试矩阵（缺一不可）</h3>
+      <ul>
+        <li><strong>压缩</strong>：JPEG q=90/70/50、WebP、二次压缩。</li>
+        <li><strong>几何</strong>：缩放、裁剪、旋转、镜像、仿射。</li>
+        <li><strong>信号处理</strong>：加噪、模糊、锐化、亮度 / 对比度。</li>
+        <li><strong>物理</strong>：截屏、翻拍（摩尔纹 / 透视）、打印-扫描。</li>
+        <li><strong>对抗</strong>：水印移除、水印窃取（watermark stealing）、伪造 / 歧义攻击、共谋攻击（collusion）。</li>
+        <li><strong>评估基准</strong>：StirMark、CheckMark；以及各论文自建测试集。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout">
+    <b>要记住的结论：</b>顶会论文反复证明「通用水印不是银弹」——<strong>UnMarker</strong>（S&amp;P 2025）对图像防御性水印做通用攻击、把语义水印检测率打到 43%；<strong>WRATH</strong>（S&amp;P 2026）做到水印无关的黑盒移除 + 伪造；<strong>Evading Watermark-based Detection</strong>（CCS 2023）用不可感知对抗扰动绕过检测。设计溯源方案时必须按<strong>最坏情况</strong>假设水印会被攻击。
+  </div>
+</section>
+
+<!-- ============================================================ 08 -->
+<section class="lesson" id="llm">
+  <div class="lesson-head"><div class="num">08</div><div><h2>大模型水印：在「选词」的那一刻做文章</h2><div class="subtitle">Text is discrete · watermark the sampling distribution, or inject a verifiable convention</div></div></div>
+
+  <p class="desc">传统水印可以给像素加 0.01；<strong>文本是离散的</strong>——你不能把一个 token 加上 0.01。所以 LLM 水印只有两条路：<strong>① 在生成时改下一次 token 的采样分布</strong>（生成时水印），<strong>② 往 prompt / 数据 / 内容里注入可验证的约定</strong>（注入式水印）。</p>
+
+  <h3>为什么需要 LLM 水印</h3>
+  <div class="grid3">
+    <div class="minicard"><span class="kicker">合规</span><h3>来源与法规</h3><p>EU AI Act 等监管要求标注 AI 生成内容；平台需要「是否 AI 生成」的证据。</p></div>
+    <div class="minicard"><span class="kicker">版权</span><h3>版权与滥用</h3><p>模型输出的归属、批量生成内容（垃圾 / 钓鱼）的追责、蒸馏与盗用检测。</p></div>
+    <div class="minicard"><span class="kicker">可追溯</span><h3>不是只有 0/1</h3><p>「哪个用户 / 哪次调用 / 哪个模型写的」——多比特、多用户水印。</p></div>
+  </div>
+
+  <h3>技术分类</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>类别</th><th>核心思想</th><th>代表工作</th></tr></thead>
+      <tbody>
+        <tr><td><b>采样时水印</b>（generation-time）</td><td>用密钥改 logits / 采样规则，检测端做统计检验</td><td>KGW（2023）、Gumbel、DiP、SynthID-Text</td></tr>
+        <tr><td><b>学习式 / 后处理</b></td><td>训练编码器-解码器把签名编进文本，或训练检测器</td><td>REMARK-LLM（USENIX Security 2024）、AWT（S&amp;P 2021）</td></tr>
+        <tr><td><b>注入式</b>（水印注入）</td><td>在 prompt / system prompt / 偏好数据 / skill 中注入可验证信号</td><td>PromptCARE（S&amp;P 2024）、PromptCOS（S&amp;P 2026）、PreferCare（CCS 2025）、SkillCODER（CCS 2026）、ASLang（TDSC 2026）</td></tr>
+        <tr><td><b>行为层</b></td><td>把水印嵌进 agent 的规划决策（工具 / 子目标选择）</td><td>AgentMark（ACL 2026）</td></tr>
+        <tr><td><b>数据 / 模型 / 多模态</b></td><td>数据集版权审计、模型权重、扩散图像、音频</td><td>RAG-WM（CCS 2025）、PathMark（CCS 2026）、DWBench（CCS 2026）、Stable Signature、Tree-Ring、Watermark Anything（ICLR 2025）、Timbre Watermarking（NDSS 2024）</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============================================================ 09 -->
+<section class="lesson" id="kgw">
+  <div class="lesson-head"><div class="num">09</div><div><h2>KGW 绿名单：最经典的 token 采样水印</h2><div class="subtitle">Kirchenbauer et al. 2023 · green list → logit bias → z-score</div></div></div>
+
+  <p class="desc">KGW 水印的思路只有三步：</p>
+  <div class="flow">
+    <div class="step"><b>① 划名单</b><span>用 hash(前一个 token, key) 把词表随机分成 green（γ%）和 red</span></div>
+    <div class="arr" aria-hidden="true">→</div>
+    <div class="step accent"><b>② 加偏置</b><span>green 词的 logit 加 δ，再 softmax 采样</span></div>
+    <div class="arr" aria-hidden="true">→</div>
+    <div class="step"><b>③ 检测</b><span>统计生成文本里 green token 的数量 → z 检验</span></div>
+  </div>
+
+  <div class="formula">z = ( |s|_G − γT ) / √( T·γ·(1−γ) )&nbsp;&nbsp;&nbsp;&nbsp;→ 若 z 超过阈值（常用 4），判定为水印文本</div>
+  <p class="desc">直觉：正常文本里 green token 约占 γ；水印把这个比例「推高」了，文本越长越显著（z 随 √T 增长）。<strong>不需要访问模型</strong>也能检测（只要有 key 和 tokenizer），但「低熵文本」（代码、数学、固定格式）没多少可选词，水印会失效。</p>
+
+  <div class="demo" id="kgw-demo">
+    <span class="demo-kicker">DEMO 03 · KGW</span>
+    <h3>KGW 检测：看绿色 token 比例如何变成 z 分数</h3>
+    <p class="hint">示意：模拟一段长度 T 的 token 序列，绿色格 = 命中 green list。拖动滑块改变「实际绿色比例」——它就是水印强度在检测端的体现。</p>
+    <div class="controls">
+      <label>T（token 数）<input type="range" id="kgw-t" min="50" max="500" step="10" value="200"><span class="mono" id="kgw-tv">200</span></label>
+      <label>γ（绿名单占比）<input type="range" id="kgw-gamma" min="0.1" max="0.5" step="0.05" value="0.25"><span class="mono" id="kgw-gammav">0.25</span></label>
+      <label>p（实际绿色比例）<input type="range" id="kgw-p" min="0.25" max="0.85" step="0.01" value="0.45"><span class="mono" id="kgw-pv">0.45</span></label>
+    </div>
+    <div class="kgw-chips" id="kgw-chips" aria-hidden="true"></div>
+    <div class="readout" id="kgw-readout" aria-live="polite"></div>
+  </div>
+
+  <pre class="codeblock"><code><span class="c"># KGW 水印的极简伪代码（教学用，非生产实现）</span>
+<span class="k">import</span> hashlib, random, math
+
+<span class="k">def</span> green_list(prev_token, key, vocab, gamma):
+    seed = hashlib.sha256(key + prev_token.to_bytes(<span class="n">4</span>, <span class="s">"big"</span>)).digest()
+    rng = random.Random(seed)
+    <span class="k">return</span> set(rng.sample(range(vocab), int(gamma * vocab)))
+
+<span class="k">def</span> detect(tokens, key, vocab, gamma):
+    G = sum(tokens[i] <span class="k">in</span> green_list(tokens[i-<span class="n">1</span>], key, vocab, gamma)
+            <span class="k">for</span> i <span class="k">in</span> range(<span class="n">1</span>, len(tokens)))
+    T = len(tokens) - <span class="n">1</span>
+    z = (G - gamma * T) / math.sqrt(T * gamma * (<span class="n">1</span> - gamma))
+    <span class="k">return</span> z            <span class="c"># z 越大越像水印文本；常用阈值 4</span></code></pre>
+</section>
+
+<!-- ============================================================ 10 -->
+<section class="lesson" id="llm-adv">
+  <div class="lesson-head"><div class="num">10</div><div><h2>从 KGW 到 2026：无偏、多比特、多用户、可验证</h2><div class="subtitle">Unbiased · multi-bit · multi-user · publicly verifiable · removal-resistant</div></div></div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>方向</th><th>解决什么问题</th><th>代表论文（顶会 / 顶刊）</th></tr></thead>
+      <tbody>
+        <tr><td><b>无偏 / 无失真</b></td><td>KGW 会让文本分布偏移（质量下降、易被检测）；希望输出分布与无水印时<b>完全一致</b></td><td>DiP（2024）、Gumbel 采样、PURA（CCS 2026，可证明无偏）</td></tr>
+        <tr><td><b>多比特 / 容量</b></td><td>只判「是不是 AI」不够，要编码用户 ID / 批次</td><td>PURA（36 bits / 200 tokens 91.7% 匹配）、PVMark（USENIX Security 2026）</td></tr>
+        <tr><td><b>多用户 / 自适应</b></td><td>同一模型给很多用户用，要在多次自适应 prompting 下仍可归因到个人 / 合谋群组</td><td><b>Watermarking Language Models for Many Adaptive Users</b>（S&amp;P 2025）</td></tr>
+        <tr><td><b>可公开验证</b></td><td>检测结果要能被第三方验证，又不能泄露密钥</td><td>PVMark（零知识证明，USENIX Security 2026）</td></tr>
+        <tr><td><b>去偏 / 抗移除</b></td><td>水印被改写、翻译、截断、对抗扰动破坏</td><td>REMARK-LLM（USENIX Security 2024）；UnMarker（S&amp;P 2025）；WRATH（S&amp;P 2026）；Removal Attack &amp; Defense（CCS 2025）</td></tr>
+        <tr><td><b>水印注入</b></td><td>prompt / 偏好数据 / skill 的版权与归属</td><td>PromptCARE（S&amp;P 2024）、PreferCare（CCS 2025）、PromptCOS（S&amp;P 2026）、SkillCODER（CCS 2026）、ASLang（TDSC 2026）</td></tr>
+        <tr><td><b>Agent 行为</b></td><td>agent 的规划行为要能归因（不只是输出文本）</td><td>AgentMark（ACL 2026）</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout info">
+    <b>阈值 / 误报常识：</b>z = 4 对应单尾 p ≈ 3×10⁻⁵；如果你要检测几千、几万段文本，阈值要相应提高，否则误报会累积。多比特水印通常还要加纠错码（ECC）与多数投票。
+  </div>
+</section>
+
+<!-- ============================================================ 11 -->
+<section class="lesson" id="injection">
+  <div class="lesson-head"><div class="num">11</div><div><h2>水印注入（Watermark Injection）：给「提示词资产」打标</h2><div class="subtitle">PromptCARE · PromptCOS · PreferCare · SkillCODER · ASLang</div></div></div>
+
+  <p class="desc">这里的「注入」不是 prompt injection 攻击，而是<strong>往被保护的文本资产里注入可验证的水印信号</strong>。它和采样水印的区别：采样水印改的是「模型的输出分布」，注入式水印改的是「证据载体本身」（prompt、数据集、skill、编译产物）。</p>
+
+  <div class="grid2">
+    <div class="minicard">
+      <span class="kicker">PROMPTCARE · S&amp;P 2024</span>
+      <h3>Prompt 版权保护：水印注入 + 验证</h3>
+      <p>第一个 prompt 水印框架。在 prompt 里做<strong>水印注入</strong>，再通过特定 query 做<strong>验证</strong>：如果对方的服务用的是偷来的 prompt，输出里会体现水印信号。适配 prompt 的特性（自然语言、可改写、长度有限）。</p>
+      <p class="hint" style="margin-top:6px">开源代码：grasses/PromptCARE</p>
+    </div>
+    <div class="minicard">
+      <span class="kicker">PROMPTCOS · S&amp;P 2026</span>
+      <h3>只看内容输出的系统提示审计</h3>
+      <p>内容级输出相似度审计；用<strong>循环输出信号</strong>保证稳定性，只注入少量<strong>辅助 token</strong> 编码水印；删掉辅助 token 会造成性能严重退化（抗移除）。</p>
+    </div>
+    <div class="minicard">
+      <span class="kicker">PREFERCARE · CCS 2025</span>
+      <h3>偏好数据集水印注入 + 验证</h3>
+      <p>面向 LLM 对齐用的偏好数据集：风格迁移水印信号 + 双层优化；检测用统计检验，20 次查询即可验证。</p>
+    </div>
+    <div class="minicard">
+      <span class="kicker">SKILLCODER · CCS 2026 / ASLANG · TDSC 2026</span>
+      <h3>Agent Skill 归属 &amp; 编译器级注入</h3>
+      <p><strong>SkillCODER</strong>：把 skill 解析为结构锚点（SkillIR），用 Artifact-Gated Capsule 藏证据，再用<strong>词表纠错码</strong>做买家级指纹。<br><strong>ASLang</strong>：把水印绑定到编译后的 decode 路径（TVM），无需改模型，输出端即可验证。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 12 -->
+<section class="lesson" id="agent">
+  <div class="lesson-head"><div class="num">12</div><div><h2>Agent 行为水印：溯源「智能体」而不是「某段文字」</h2><div class="subtitle">AgentMark（ACL 2026）· plan-level behavioral watermarking</div></div></div>
+
+  <div class="minicard">
+    <span class="kicker">AGENTMARK · ACL 2026 MAIN</span>
+    <h3>把水印嵌进规划决策</h3>
+    <p>内容水印只能归属「输出」，管不到「agent 的高层规划行为」（工具选择、子目标选择）。AgentMark 的做法：</p>
+    <ul>
+      <li>让 agent 输出显式的<strong>行为分布</strong>，用<strong>分布保持的条件采样</strong>嵌入多比特标识；</li>
+      <li>兼容黑盒 API（不需要改模型权重），可与内容层的文本水印叠加；</li>
+      <li>在具身、工具调用、社交环境里验证：多比特容量、部分日志可恢复、效用保持。</li>
+    </ul>
+    <p>意义：当「泄露」变成「某个 agent 做了什么」，溯源对象从「内容」升级为「行为」。这是 2026 年才出现的顶会新方向，也是研究「智能体溯源反制」最值得跟的线。</p>
+  </div>
+</section>
+
+<!-- ============================================================ 13 -->
+<section class="lesson" id="llm-attack">
+  <div class="lesson-head"><div class="num">13</div><div><h2>LLM 水印的攻击与局限（必须正视）</h2><div class="subtitle">Paraphrase · truncation · watermark stealing · low-entropy text · adaptive attacks</div></div></div>
+
+  <div class="grid2">
+    <div class="minicard">
+      <h3>攻击面</h3>
+      <ul>
+        <li><strong>改写 / 润色</strong>：paraphrase、同义替换、回译（翻译到另一种语言再翻回来）。</li>
+        <li><strong>截断</strong>：只保留前几百 token，z 分数随之下降。</li>
+        <li><strong>混合</strong>：把水印文本与人类文本拼接，稀释信号。</li>
+        <li><strong>水印移除 / 窃取</strong>：去水印模型、查询 API 反推密钥（watermark stealing）、蒸馏。</li>
+        <li><strong>低熵内容</strong>：代码、数学、事实性短句——可选 token 太少，水印效果天然弱。</li>
+        <li><strong>自适应攻击</strong>：<em>The Attacker Moves Second</em>（USENIX Security 2026）证明，很多「静态测试 0% 成功率」的防御在自适应攻击下 &gt;90% 失效——水印评估同样要按自适应对手做。</li>
+      </ul>
+    </div>
+    <div class="minicard">
+      <h3>工程与理论局限</h3>
+      <ul>
+        <li><strong>检测需要同模型 / 同 tokenizer / 同 key</strong>，跨模型迁移难。</li>
+        <li><strong>容量极低</strong>：几十 bit 已经不少（PURA: 36 bit / 200 tokens）。</li>
+        <li><strong>误报与置信度</strong>：z 检验依赖文本长度与随机性假设。</li>
+        <li><strong>可公开验证难</strong>：检测器若公开 key 会被用来移除 → 才有 PVMark 这类 ZKP 方案。</li>
+        <li><strong>不是加密</strong>：水印只解决「事后归因」，不防「先看到 / 先使用」。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 14 -->
+<section class="lesson" id="compare">
+  <div class="lesson-head"><div class="num">14</div><div><h2>两代水印对比：一张表看懂</h2><div class="subtitle">Pixels / coefficients ↔ tokens / logits / planning decisions</div></div></div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>维度</th><th>传统水印（图像 / 音频 / 文档）</th><th>大模型水印（LLM / Agent）</th></tr></thead>
+      <tbody>
+        <tr><td>载体信号</td><td>像素、采样点、DCT/DWT 系数</td><td>token、logit 分布、采样随机性、规划决策、prompt/skill</td></tr>
+        <tr><td>嵌入动作</td><td>改数值：LSB / 加性 / 量化（QIM） / 学习式网络</td><td>改采样：绿名单偏置 / 无偏重采样；或「注入」可验证约定</td></tr>
+        <tr><td>不可感知度量</td><td>PSNR、SSIM、LPIPS</td><td>困惑度 / 质量基准 / 人工评测；分布无偏性</td></tr>
+        <tr><td>检测方式</td><td>相关、量化格点、神经网络解码器</td><td>统计检验（z 分数）、预训练检测器、keyed 验证 query</td></tr>
+        <tr><td>容量</td><td>大（bpp 级别，单图可藏几百 bit～KB）</td><td>小（几十 bit / 几百 token 已是好结果）</td></tr>
+        <tr><td>典型攻击</td><td>JPEG、裁剪、旋转、缩放、翻拍、共谋、去除</td><td>改写、回译、截断、混合、去水印、水印窃取</td></tr>
+        <tr><td>检测依赖</td><td>密钥；盲水印可无原图</td><td>密钥 + 同一 tokenizer/model（跨模型难）</td></tr>
+        <tr><td>失效场景</td><td>强压缩 / 翻拍 / 对抗扰动</td><td>低熵文本、短文本、强改写、蒸馏</td></tr>
+        <tr><td>典型开源</td><td>blind_watermark、invisible-watermark、PIMoG</td><td>MarkLLM、PromptCARE、AgentMark、水印模型权重</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout">
+    <b>共同点（跨代不变的 4 件事）：</b>① 都要有<strong>密钥</strong>；② 都受<strong>信噪比</strong>支配（载体越复杂 / 越长，越能藏）；③ 都只能做<strong>概率性检测</strong>（有误报）；④ 都需要<strong>审计库</strong>把 payload 映射到人。所以「水印 + 日志 + 蜜标 + 取证」是一条链，不是单一技术。
+  </div>
+</section>
+
+<!-- ============================================================ 15 -->
+<section class="lesson" id="practice">
+  <div class="lesson-head"><div class="num">15</div><div><h2>工程实践：场景选型 &amp; 开源清单</h2><div class="subtitle">Scenario → method → open source · checklist</div></div></div>
+
+  <h3>场景速查</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>场景</th><th>首选思路</th><th>可用的开源</th></tr></thead>
+      <tbody>
+        <tr><td>图片外发泄露溯源</td><td>DWT-DCT-SVD 盲水印 / 深度学习水印（局部 WAM）</td><td>guofei9987/blind_watermark · ShieldMnt/invisible-watermark · facebookresearch/watermark-anything · microsoft/InvisMark</td></tr>
+        <tr><td>屏幕 / 翻拍泄露</td><td>屏幕暗水印（点阵 / 摩尔纹）+ 翻拍鲁棒水印</td><td>FangHanNUS/PIMoG · Screen-Shooting-Resilient-Watermarking</td></tr>
+        <tr><td>PDF / 图片外发打标</td><td>可见平铺水印 + 元数据 / C2PA</td><td>Vitruves/firemark · contentauth/c2pa-rs</td></tr>
+        <tr><td>LLM 文本来源</td><td>token 采样水印（KGW / 无偏变体）</td><td>THU-BPM/MarkLLM · three_bricks · WaterBench</td></tr>
+        <tr><td>Prompt / Skill 版权</td><td>水印注入 + 验证 query</td><td>grasses/PromptCARE · PromptCOS / SkillCODER 参考实现</td></tr>
+        <tr><td>Agent 行为溯源</td><td>规划行为水印</td><td>Tooooa/AgentMark</td></tr>
+        <tr><td>AIGC 图像 provenance</td><td>扩散生成时水印</td><td>facebookresearch/stable_signature · YuxinWenRick/tree-ring-watermark · facebookresearch/content-seal</td></tr>
+        <tr><td>web 爬虫 / 内容被谁抓走</td><td>canary token（蜜标）</td><td>thinkst/canarytokens</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>落地 checklist</h3>
+  <ul class="checklist">
+    <li><strong>合规先行</strong>：告知员工 / 用户、最小必要；屏幕水印、终端审计都属于个人信息处理。</li>
+    <li><strong>审计库</strong>：水印 ID ↔ 用户 / 设备 / 时间 / 文件（以及哈希）一条不能少。</li>
+    <li><strong>不要只靠一种水印</strong>：明水印（威慑）+ 暗水印（取证）+ 蜜标（触发）+ 日志（审计）多层组合。</li>
+    <li><strong>按最坏情况做攻击测试</strong>：压缩、裁剪、翻拍、改写、去除——并参考 UnMarker / WRATH / The Attacker Moves Second 的评估思路。</li>
+    <li><strong>容量与鲁棒性平衡</strong>：先定「最少需要多少 bit（用户 ID + 时间）」，再选算法，而不是反过来。</li>
+    <li><strong>密钥管理</strong>：嵌入密钥与检测密钥分离；可公开验证的场景考虑 ZKP（PVMark）。</li>
+    <li><strong>可解释的证据链</strong>：提取出的 payload 要能通过哈希 / 时间戳 / 公证成为可用证据。</li>
+  </ul>
+
+  <h3>开源项目（★数 2026-12-29）</h3>
+  <div class="grid2">
+    <div class="minicard">
+      <span class="kicker">传统 / 图像 / 文档</span>
+      <ul>
+        <li><a href="https://github.com/guofei9987/blind_watermark" target="_blank" rel="noopener">guofei9987/blind_watermark</a> ★14.9k — DWT-DCT-SVD 盲水印</li>
+        <li><a href="https://github.com/ShieldMnt/invisible-watermark" target="_blank" rel="noopener">ShieldMnt/invisible-watermark</a> ★2.0k — 图像盲水印库 + CLI</li>
+        <li><a href="https://github.com/facebookresearch/watermark-anything" target="_blank" rel="noopener">facebookresearch/watermark-anything</a> ★1.1k — ICLR 2025 局部多消息水印</li>
+        <li><a href="https://github.com/facebookresearch/content-seal" target="_blank" rel="noopener">facebookresearch/content-seal</a> ★246 — Meta 全模态不可见水印</li>
+        <li><a href="https://github.com/microsoft/InvisMark" target="_blank" rel="noopener">microsoft/InvisMark</a> ★67 — WACV 2025</li>
+        <li><a href="https://github.com/Vitruves/firemark" target="_blank" rel="noopener">Vitruves/firemark</a> ★104 — 图像 / PDF 水印（Rust）</li>
+        <li><a href="https://github.com/contentauth/c2pa-rs" target="_blank" rel="noopener">contentauth/c2pa-rs</a> ★470 — C2PA 内容凭证</li>
+        <li><a href="https://github.com/FangHanNUS/PIMoG-An-Effective-Screen-shooting-Noise-Layer-Simulation-for-Deep-Learning-Based-Watermarking-Netw" target="_blank" rel="noopener">FangHanNUS/PIMoG</a> ★82 — 屏幕翻拍噪声层</li>
+      </ul>
+    </div>
+    <div class="minicard">
+      <span class="kicker">LLM / Agent</span>
+      <ul>
+        <li><a href="https://github.com/THU-BPM/MarkLLM" target="_blank" rel="noopener">THU-BPM/MarkLLM</a> ★1.1k — LLM 水印工具箱</li>
+        <li><a href="https://github.com/facebookresearch/stable_signature" target="_blank" rel="noopener">facebookresearch/stable_signature</a> ★529 — 扩散模型水印</li>
+        <li><a href="https://github.com/YuxinWenRick/tree-ring-watermark" target="_blank" rel="noopener">YuxinWenRick/tree-ring-watermark</a> ★369</li>
+        <li><a href="https://github.com/grasses/PromptCARE" target="_blank" rel="noopener">grasses/PromptCARE</a> ★36 — S&amp;P 2024 水印注入</li>
+        <li><a href="https://github.com/Tooooa/AgentMark" target="_blank" rel="noopener">Tooooa/AgentMark</a> ★103 — ACL 2026 Agent 行为水印</li>
+        <li><a href="https://github.com/facebookresearch/three_bricks" target="_blank" rel="noopener">facebookresearch/three_bricks</a> ★53 · <a href="https://github.com/THU-KEG/WaterBench" target="_blank" rel="noopener">WaterBench</a> ★33</li>
+        <li><a href="https://github.com/thinkst/canarytokens" target="_blank" rel="noopener">thinkst/canarytokens</a> ★2.4k — 蜜标</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout">
+    <b>对照：</b>水印移除工具的热度远高于水印工具（<code>guillaumemeyer/watermarks-remover</code> ★31.4k、<code>wiltodelta/remove-ai-watermarks</code> ★6.9k）——这再次说明水印不是「一劳永逸」的防线，必须与审计 / 蜜标 / 取证组合。
+  </div>
+</section>
+
+<!-- ============================================================ 16 -->
+<section class="lesson" id="reading">
+  <div class="lesson-head"><div class="num">16</div><div><h2>延伸阅读：顶会顶刊清单</h2><div class="subtitle">综述 → 传统经典 → LLM / Agent / 水印注入 · S&amp;P · USENIX Security · CCS · NDSS · TIFS · TDSC</div></div></div>
+
+  <h3>综述 / SoK</h3>
+  <ul class="refs">
+    <li><span class="venue">S&amp;P 2025</span><a href="https://doi.org/10.1109/sp61157.2025.00178" target="_blank" rel="noopener">SoK: Watermarking for AI-Generated Content</a></li>
+    <li><span class="venue">ACM CSUR 2024</span><a href="https://doi.org/10.1145/3691626" target="_blank" rel="noopener">A Survey of Text Watermarking in the Era of Large Language Models</a></li>
+    <li><span class="venue">Neurocomputing 2022</span><a href="https://doi.org/10.1016/j.neucom.2022.02.083" target="_blank" rel="noopener">A comprehensive survey on robust image watermarking</a></li>
+    <li><span class="venue">IEEE INDIN 2005</span><a href="https://doi.org/10.1109/indin.2005.1560462" target="_blank" rel="noopener">A survey of digital image watermarking techniques</a></li>
+    <li><span class="venue">IEEE SPM 2000</span><a href="https://doi.org/10.1109/79.879337" target="_blank" rel="noopener">Watermarking digital image and video data: A state-of-the-art overview</a></li>
+    <li><span class="venue">Proc. IEEE 1999</span><a href="https://doi.org/10.1109/5.771065" target="_blank" rel="noopener">Information hiding — a survey</a></li>
+    <li><span class="venue">CS Review 2024</span><a href="https://doi.org/10.1016/j.cosrev.2024.100662" target="_blank" rel="noopener">Digital image watermarking using deep learning: A survey</a></li>
+    <li><span class="venue">IEEE TCSS 2023</span><a href="https://doi.org/10.1109/tcss.2023.3268950" target="_blank" rel="noopener">Data Hiding With Deep Learning: A Survey Unifying Digital Watermarking and Steganography</a></li>
+    <li><span class="venue">IEEE Access 2018</span><a href="https://doi.org/10.1109/access.2018.2796585" target="_blank" rel="noopener">A Review of Text Watermarking: Theory, Methods, and Applications</a></li>
+    <li><span class="venue">Signal Processing 2016</span><a href="https://doi.org/10.1016/j.sigpro.2016.04.005" target="_blank" rel="noopener">Twenty years of digital audio watermarking — a comprehensive review</a></li>
+    <li><span class="venue">Frontiers 2021</span><a href="https://doi.org/10.3389/fdata.2021.729663" target="_blank" rel="noopener">A Systematic Review on Model Watermarking for Neural Networks</a></li>
+    <li><span class="venue">Neurocomputing 2021</span><a href="https://doi.org/10.1016/j.neucom.2021.07.051" target="_blank" rel="noopener">A survey of Deep Neural Network watermarking techniques</a></li>
+    <li><span class="venue">Information Sciences 2014</span><a href="https://doi.org/10.1016/j.ins.2014.03.118" target="_blank" rel="noopener">A recent survey of reversible watermarking techniques</a></li>
+    <li><span class="venue">ACM CSUR 2007</span><a href="https://doi.org/10.1145/1242471.1242473" target="_blank" rel="noopener">A survey of RST invariant image watermarking algorithms</a></li>
+    <li><span class="venue">EURASIP JASP 2002</span><a href="https://doi.org/10.1155/s1110865702204047" target="_blank" rel="noopener">A Survey of Watermarking Algorithms for Image Authentication</a></li>
+    <li><span class="venue">Information 2020</span><a href="https://doi.org/10.3390/info11020110" target="_blank" rel="noopener">Digital Image Watermarking Techniques: A Review</a></li>
+  </ul>
+
+  <h3>传统经典</h3>
+  <ul class="refs">
+    <li><span class="venue">ICIP 1994</span><a href="https://doi.org/10.1109/icip.1994.413536" target="_blank" rel="noopener">A digital watermark</a></li>
+    <li><span class="venue">IEEE TIP 1997</span><a href="https://doi.org/10.1109/83.650120" target="_blank" rel="noopener">Secure spread spectrum watermarking for multimedia</a></li>
+    <li><span class="venue">IEEE TCAS-II 1998</span><a href="https://doi.org/10.1109/82.718818" target="_blank" rel="noopener">Multiresolution watermarking for digital images</a></li>
+    <li><span class="venue">IEEE TIT 2001</span><a href="https://doi.org/10.1109/18.923725" target="_blank" rel="noopener">Quantization index modulation: a class of provably good methods for digital watermarking and information embedding</a></li>
+    <li><span class="venue">IEEE TMM 2002</span><a href="https://doi.org/10.1109/6046.985560" target="_blank" rel="noopener">An SVD-based watermarking scheme for protecting rightful ownership</a></li>
+    <li><span class="venue">ECCV 2018</span><a href="https://doi.org/10.1007/978-3-030-01267-0_40" target="_blank" rel="noopener">HiDDeN: Hiding Data With Deep Networks</a></li>
+    <li><span class="venue">IEEE TIFS 2018</span><a href="https://doi.org/10.1109/tifs.2018.2878541" target="_blank" rel="noopener">Screen-Shooting Resilient Watermarking</a></li>
+    <li><span class="venue">ACM MM 2022</span><a href="https://doi.org/10.1145/3503161.3548049" target="_blank" rel="noopener">PIMoG: An Effective Screen-shooting Noise-Layer Simulation</a></li>
+    <li><span class="venue">IEEE TIFS 2024</span><a href="https://doi.org/10.1109/tifs.2024.3397043" target="_blank" rel="noopener">Client-Side Embedding of Screen-Shooting Resilient Image Watermarking</a></li>
+    <li><span class="venue">USENIX Sec 2021</span>mID: Tracing Screen Photos via Moiré Patterns</li>
+  </ul>
+
+  <h3>LLM / Agent / 水印注入</h3>
+  <ul class="refs">
+    <li><span class="venue">NeurIPS 2023</span><a href="https://arxiv.org/abs/2301.10226" target="_blank" rel="noopener">A Watermark for Large Language Models</a>（KGW）</li>
+    <li><span class="venue">S&amp;P 2021</span><a href="https://doi.org/10.1109/sp40001.2021.00083" target="_blank" rel="noopener">Adversarial Watermarking Transformer: Towards Tracing Text Provenance with Data Hiding</a></li>
+    <li><span class="venue">USENIX Sec 2024</span><a href="https://arxiv.org/abs/2310.12362" target="_blank" rel="noopener">REMARK-LLM: A Robust and Efficient Watermarking Framework for Generative Large Language Models</a></li>
+    <li><span class="venue">S&amp;P 2024</span><a href="https://doi.org/10.1109/sp54263.2024.00209" target="_blank" rel="noopener">PromptCARE: Prompt Copyright Protection by Watermark Injection and Verification</a></li>
+    <li><span class="venue">S&amp;P 2025</span><a href="https://doi.org/10.1109/sp61157.2025.00084" target="_blank" rel="noopener">Watermarking Language Models for Many Adaptive Users</a></li>
+    <li><span class="venue">S&amp;P 2025</span><a href="https://doi.org/10.1109/sp61157.2025.00005" target="_blank" rel="noopener">UnMarker: A Universal Attack on Defensive Image Watermarking</a></li>
+    <li><span class="venue">CCS 2025</span><a href="https://doi.org/10.1145/3719027.3765223" target="_blank" rel="noopener">PreferCare: Preference Dataset Copyright Protection in LLM Alignment by Watermark Injection and Verification</a></li>
+    <li><span class="venue">USENIX Sec 2026</span><a href="https://arxiv.org/abs/2510.26274" target="_blank" rel="noopener">PVMark: Enabling Public Verifiability for LLM Watermarking Schemes</a></li>
+    <li><span class="venue">S&amp;P 2026</span><a href="https://doi.org/10.1109/sp63933.2026.00197" target="_blank" rel="noopener">WRATH: Turning Watermark Robustness Against Itself via a Watermark-Agnostic Black-Box Invalidation Attack</a></li>
+    <li><span class="venue">S&amp;P 2026</span><a href="https://doi.org/10.1109/sp63933.2026.00142" target="_blank" rel="noopener">PromptCOS: Towards Content-Only System Prompt Copyright Auditing for LLMs</a></li>
+    <li><span class="venue">CCS 2026</span><a href="https://doi.org/10.1145/3830454.3846709" target="_blank" rel="noopener">PURA: Provably Unbiased and Robust Multi-Bit Watermarking for AI-Generated Text Attribution</a></li>
+    <li><span class="venue">CCS 2026</span><a href="https://doi.org/10.1145/3830454.3846644" target="_blank" rel="noopener">SkillCODER: Towards Auditing and Attribution of Copyright Infringement in LLM Agent Skills</a></li>
+    <li><span class="venue">TDSC 2026</span><a href="https://doi.org/10.1109/tdsc.2026.3714372" target="_blank" rel="noopener">ASLang: Compiler-Driven Watermark Injection and Detection for Traceable AI Content Generation</a></li>
+    <li><span class="venue">ACL 2026</span><a href="https://arxiv.org/abs/2601.03294" target="_blank" rel="noopener">AgentMark: Utility-Preserving Behavioral Watermarking for Agents</a></li>
+    <li><span class="venue">ICLR 2025</span><a href="https://arxiv.org/abs/2411.07231" target="_blank" rel="noopener">Watermark Anything with Localized Messages</a></li>
+    <li><span class="venue">WACV 2025</span><a href="https://arxiv.org/abs/2411.07795" target="_blank" rel="noopener">InvisMark: Invisible and Robust Watermarking for AI-generated Image Provenance</a></li>
+    <li><span class="venue">CCS 2026</span><a href="https://doi.org/10.1145/3830454.3846799" target="_blank" rel="noopener">Identifying AI Web Scrapers Using Canary Tokens</a></li>
+  </ul>
+</section>
+
+<!-- ============================================================ 17 -->
+<section class="lesson" id="glossary">
+  <div class="lesson-head"><div class="num">17</div><div><h2>术语表</h2><div class="subtitle">Payload · cover · blind · PSNR · QIM · green list · z-score · watermark injection · provenance</div></div></div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>术语</th><th>解释</th></tr></thead>
+      <tbody>
+        <tr><td><b>payload（载荷）</b></td><td>要藏的信息：用户 ID、时间戳、批次号、文档 ID 等</td></tr>
+        <tr><td><b>cover（载体）</b></td><td>被嵌入水印的原始对象（图像、文本、模型…）</td></tr>
+        <tr><td><b>盲水印 / blind</b></td><td>提取时不需要原始载体</td></tr>
+        <tr><td><b>鲁棒 / 脆弱 / 半脆弱</b></td><td>抗攻击 / 一改就坏（完整性） / 区分正常处理与恶意篡改</td></tr>
+        <tr><td><b>PSNR / SSIM</b></td><td>峰值信噪比 / 结构相似度——图像水印不可感知性的主流指标</td></tr>
+        <tr><td><b>BER / bit accuracy</b></td><td>提取比特错误率 / 正确率</td></tr>
+        <tr><td><b>bpp</b></td><td>bit per pixel，每像素可携带的比特数</td></tr>
+        <tr><td><b>LSB</b></td><td>Least Significant Bit，像素最低有效位</td></tr>
+        <tr><td><b>DCT / DWT / SVD</b></td><td>离散余弦变换 / 离散小波变换 / 奇异值分解</td></tr>
+        <tr><td><b>QIM</b></td><td>Quantization Index Modulation，量化索引调制</td></tr>
+        <tr><td><b>spread spectrum</b></td><td>扩频：用伪随机序列把水印能量摊到许多系数上</td></tr>
+        <tr><td><b>green list / red list</b></td><td>KGW 水印把词表按密钥划分出的「绿名单（可采样）」与「红名单」</td></tr>
+        <tr><td><b>logits</b></td><td>模型在 softmax 前对每个 token 的原始打分</td></tr>
+        <tr><td><b>z 分数</b></td><td>KGW 检测统计量：(观测绿色数 − 期望) / 标准差；越大越像水印</td></tr>
+        <tr><td><b>watermark injection</b></td><td>水印注入：把可验证信号注入 prompt / 数据 / skill / 编译路径，而非改采样</td></tr>
+        <tr><td><b>provenance</b></td><td>来源（出处）信息；C2PA 是内容来源凭证的工业标准</td></tr>
+        <tr><td><b>canary token</b></td><td>蜜标：嵌入唯一 URL / 令牌，被访问时触发回连告警</td></tr>
+        <tr><td><b>paraphrase attack</b></td><td>改写攻击：用同义改写破坏文本水印</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer class="page-foot">
+  <p>数字水印植入 Tutorial · 传统方法 × 大模型时代 · 整理于 2026-12-29<br>内容基于 OpenAlex / arXiv / GitHub 调研（S&amp;P、USENIX Security、CCS、NDSS、TIFS、TDSC 等），仅用于学习与研究。</p>
+</footer>
+
+</div>
+
+<script src="../../assets/topnav.js?v=3"></script>
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- 顶部阅读进度 ---------- */
+  var bar = document.getElementById("progress");
+  function onScroll() {
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    if (bar) bar.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + "%";
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  /* ---------- 代码块复制按钮 ---------- */
+  Array.prototype.forEach.call(document.querySelectorAll(".codeblock"), function (pre) {
+    var code = pre.querySelector("code");
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "copy";
+    btn.textContent = "复制";
+    btn.addEventListener("click", function () {
+      var text = code ? code.innerText : pre.innerText;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          btn.textContent = "已复制";
+          setTimeout(function () { btn.textContent = "复制"; }, 1200);
+        });
+      }
+    });
+    pre.appendChild(btn);
+  });
+
+  function row(k, v) {
+    return '<div class="row"><span class="k">' + k + '</span><span class="v">' + v + "</span></div>";
+  }
+
+  /* ============================================================
+     DEMO 01 · LSB
+     ============================================================ */
+  (function () {
+    var W = 96, H = 96;
+    var base = new Uint8ClampedArray(W * H);
+    for (var y = 0; y < H; y++) {
+      for (var x = 0; x < W; x++) {
+        var v = Math.round(70 + 110 * (x / (W - 1)) + 22 * Math.sin((y / (H - 1)) * Math.PI * 2));
+        base[y * W + x] = Math.max(0, Math.min(255, v));
+      }
+    }
+    var orig = document.getElementById("lsb-orig");
+    var wmCanvas = document.getElementById("lsb-wm");
+    var readout = document.getElementById("lsb-readout");
+    var textInput = document.getElementById("lsb-text");
+    if (!orig || !wmCanvas || !readout) return;
+
+    function paint(canvas, arr) {
+      var ctx = canvas.getContext("2d");
+      var id = ctx.createImageData(W, H);
+      for (var i = 0; i < W * H; i++) {
+        var val = arr[i];
+        id.data[i * 4] = val;
+        id.data[i * 4 + 1] = val;
+        id.data[i * 4 + 2] = val;
+        id.data[i * 4 + 3] = 255;
+      }
+      ctx.putImageData(id, 0, 0);
+    }
+
+    function embed() {
+      var text = (textInput.value || "Hi!").slice(0, 24);
+      var bytes = new TextEncoder().encode(text);
+      var bits = [];
+      for (var i = 0; i < bytes.length; i++) {
+        for (var k = 7; k >= 0; k--) bits.push((bytes[i] >> k) & 1);
+      }
+      if (bits.length > W * H) bits = bits.slice(0, W * H);
+      var wm = base.slice();
+      for (var j = 0; j < bits.length; j++) wm[j] = (wm[j] & 254) | bits[j];
+      paint(wmCanvas, wm);
+      var changed = 0, mse = 0;
+      for (var i2 = 0; i2 < wm.length; i2++) {
+        var d = wm[i2] - base[i2];
+        if (d !== 0) changed++;
+        mse += d * d;
+      }
+      mse /= wm.length;
+      var psnr = mse === 0 ? Infinity : 10 * Math.log10((255 * 255) / mse);
+      readout.innerHTML =
+        row("payload", bytes.length + " B = " + bits.length + " bit") +
+        row("改动像素", changed + " / " + (W * H)) +
+        row("MSE", mse.toFixed(3)) +
+        row("PSNR", isFinite(psnr) ? psnr.toFixed(2) + " dB" : "∞");
+    }
+
+    function reset() {
+      paint(orig, base);
+      paint(wmCanvas, base);
+      readout.innerHTML = row("状态", "已重置 · 原图无水印");
+    }
+
+    var bEmbed = document.getElementById("lsb-embed");
+    var bReset = document.getElementById("lsb-reset");
+    if (bEmbed) bEmbed.addEventListener("click", embed);
+    if (bReset) bReset.addEventListener("click", reset);
+
+    paint(orig, base);
+    embed(); /* 默认状态就有结果，不等用户操作 */
+  })();
+
+  /* ============================================================
+     DEMO 02 · QIM
+     ============================================================ */
+  (function () {
+    var delta = 0.1, N = 20;
+    var track = document.getElementById("qim-track");
+    var xr = document.getElementById("qim-x");
+    var xv = document.getElementById("qim-xv");
+    var bitSel = document.getElementById("qim-bit");
+    var readout = document.getElementById("qim-readout");
+    if (!track || !xr || !bitSel || !readout) return;
+
+    for (var k = 0; k <= N; k++) {
+      var tick = document.createElement("span");
+      tick.className = "qim-tick " + (k % 2 === 0 ? "b0" : "b1");
+      tick.style.left = (k * delta / 2 * 100) + "%";
+      if (k % 4 === 0) {
+        var sm = document.createElement("small");
+        sm.textContent = (k * delta / 2).toFixed(1);
+        tick.appendChild(sm);
+      }
+      track.appendChild(tick);
+    }
+    var marker = document.createElement("span");
+    marker.className = "qim-marker";
+    track.appendChild(marker);
+
+    function update() {
+      var x = parseFloat(xr.value);
+      var bit = parseInt(bitSel.value, 10);
+      xv.textContent = x.toFixed(2);
+      var d = bit === 0 ? 0 : delta / 2;
+      var xw = Math.round((x - d) / delta) * delta + d;
+      xw = Math.max(0, Math.min(1, xw));
+      marker.style.left = (xw * 100) + "%";
+      var extracted = Math.round(xw / (delta / 2)) % 2;
+      var ok = extracted === bit;
+      readout.innerHTML =
+        row("原始系数 x", x.toFixed(2)) +
+        row("嵌入 bit", String(bit)) +
+        row("量化后 x′", xw.toFixed(2)) +
+        row("失真 |x − x′|", Math.abs(xw - x).toFixed(3)) +
+        row("提取 round(x′ / 0.05) mod 2", extracted + (ok ? ' <span class="ok">✓ 正确</span>' : ' <span class="warn">✗ 不一致</span>'));
+    }
+    xr.addEventListener("input", update);
+    bitSel.addEventListener("change", update);
+    update();
+  })();
+
+  /* ============================================================
+     DEMO 03 · KGW
+     ============================================================ */
+  (function () {
+    var tEl = document.getElementById("kgw-t");
+    if (!tEl) return;
+    var tv = document.getElementById("kgw-tv");
+    var gEl = document.getElementById("kgw-gamma");
+    var gv = document.getElementById("kgw-gammav");
+    var pEl = document.getElementById("kgw-p");
+    var pv = document.getElementById("kgw-pv");
+    var chips = document.getElementById("kgw-chips");
+    var readout = document.getElementById("kgw-readout");
+
+    function mulberry32(a) {
+      return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        var t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function update() {
+      var T = parseInt(tEl.value, 10);
+      var gamma = parseFloat(gEl.value);
+      var p = parseFloat(pEl.value);
+      tv.textContent = T;
+      gv.textContent = gamma.toFixed(2);
+      pv.textContent = p.toFixed(2);
+      if (p < gamma) p = gamma;
+      var rnd = mulberry32(1234 + T * 7 + Math.round(gamma * 100) * 13 + Math.round(p * 100) * 17);
+      var G = 0, html = "";
+      for (var i = 0; i < T; i++) {
+        var isG = rnd() < p;
+        if (isG) G++;
+        html += '<span class="kgw-chip ' + (isG ? "g" : "r") + '"></span>';
+      }
+      chips.innerHTML = html;
+      var exp = gamma * T;
+      var sd = Math.sqrt(T * gamma * (1 - gamma));
+      var z = sd > 0 ? (G - exp) / sd : 0;
+      var verdict, cls;
+      if (z > 4) { verdict = "z > 4 → 判为水印文本"; cls = "ok"; }
+      else if (z > 2) { verdict = "2 < z ≤ 4 → 弱信号，不确定"; cls = "warn"; }
+      else { verdict = "z ≤ 2 → 未检出"; cls = ""; }
+      readout.innerHTML =
+        row("绿色 token", G + " / " + T) +
+        row("期望 γT", exp.toFixed(1)) +
+        row("标准差", sd.toFixed(2)) +
+        row("z 分数", z.toFixed(2)) +
+        row("判定", '<span class="' + cls + '">' + verdict + "</span>");
+    }
+    tEl.addEventListener("input", update);
+    gEl.addEventListener("input", update);
+    pEl.addEventListener("input", update);
+    update();
+  })();
+})();
+</script>
+</body>
+</html>
