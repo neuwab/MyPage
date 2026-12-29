@@ -110,3 +110,12 @@ details.ex .ans{color:var(--mut);margin-top:6px;border-top:1px dashed var(--line
 .legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:8px;font-size:var(--fs-xs);color:var(--mut);line-height:1.6}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .legend .ln{display:inline-block;width:14px;height:2px;margin-right:5px;vertical-align:3px}
+
+/* page-guide fixes: brand ellipsis, min 12px labels, unified mono, balanced hero title */
+.brand{min-width:0;white-space:nowrap}
+.brand>span:last-child{overflow:hidden;text-overflow:ellipsis}
+.heat-legend{font-size:var(--fs-xs)}
+.diagram .sub{font-size:var(--fs-xs)}
+.matbox .shape{font-size:var(--fs-xs)}
+.hero h1{text-wrap:balance}
+code,pre,kbd,samp{font-family:var(--mono)}

@@ -181,3 +181,12 @@ details.ex .ans{color:var(--mut);margin-top:6px;border-top:1px dashed var(--line
   .figure,.viz,.tool-panel{background:#f7f7f7;color:#111}
   #mask-canvas{border-color:#bbb}
 }
+
+/* page-guide fixes: brand ellipsis, min 12px labels, unified mono, balanced hero title */
+.brand{min-width:0;white-space:nowrap}
+.brand>span:last-child{overflow:hidden;text-overflow:ellipsis}
+.heat-legend{font-size:var(--fs-xs)}
+.diagram .sub{font-size:var(--fs-xs)}
+.matbox .shape{font-size:var(--fs-xs)}
+.hero h1{text-wrap:balance}
+code,pre,kbd,samp{font-family:var(--mono)}

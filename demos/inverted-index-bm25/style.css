@@ -105,3 +105,12 @@ details.ex .ans{color:var(--mut);margin-top:6px;border-top:1px dashed var(--line
 @media(max-width:540px){body{font-size:14.5px}.hero h1{font-size:29px}.lesson h2{font-size:19px}.thesisline{font-size:15.5px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 @media print{.topline,.mast,.topnav,.actions,.control input,.btnrow,.ghostbtn{display:none!important}body{background:#fff;color:#111}.shell{max-width:none;padding:0}.lesson,.hero{box-shadow:none;break-inside:avoid;background:#fff;color:#111}.viz,.tool-panel,.minicard,.formula{background:#f7f7f7;color:#111}}
+
+/* page-guide fixes: brand ellipsis, min 12px labels, unified mono, balanced hero title */
+.brand{min-width:0;white-space:nowrap}
+.brand>span:last-child{overflow:hidden;text-overflow:ellipsis}
+.heat-legend{font-size:var(--fs-xs)}
+.diagram .sub{font-size:var(--fs-xs)}
+.matbox .shape{font-size:var(--fs-xs)}
+.hero h1{text-wrap:balance}
+code,pre,kbd,samp{font-family:var(--mono)}

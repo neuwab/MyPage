@@ -156,6 +156,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,.gnode:focus-visible{ou
 @media(max-width:540px){body{font-size:14.5px}.hero h1{font-size:29px}.lesson h2{font-size:19px}.thesisline{font-size:15.5px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 @media print{.topline,.mast,.topnav,.actions,.seg,.btnrow,.control input,.ghostbtn{display:none!important}body{background:#fff;color:#111}.shell{max-width:none;padding:0}.lesson,.hero{box-shadow:none;break-inside:avoid;background:#fff;color:#111}.viz,.tool-panel,.minicard,.alg,.formula,.rr-list{background:#f7f7f7;color:#111}}
+
+/* page-guide fixes: brand ellipsis, balanced hero title, unified mono */
+.brand{min-width:0;white-space:nowrap}
+.brand>span:last-child{overflow:hidden;text-overflow:ellipsis}
+.hero h1{text-wrap:balance}
+code,pre,kbd,samp{font-family:var(--mono)}
+
 </style>
 </head>
 <body>

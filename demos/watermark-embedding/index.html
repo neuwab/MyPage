@@ -394,6 +394,13 @@ tbody tr:hover td { background: color-mix(in srgb, var(--a) 4%, transparent); }
   .demo, .formula, .codeblock, .minicard { background: #f7f7f7; color: #111; }
   .codeblock { border-color: #ccc; }
 }
+
+/* page-guide fixes: brand ellipsis, balanced hero title, unified mono */
+.brand{min-width:0;white-space:nowrap}
+.brand>span:last-child{overflow:hidden;text-overflow:ellipsis}
+.hero h1{text-wrap:balance}
+code,pre,kbd,samp{font-family:var(--mono)}
+
 </style>
 </head>
 <body>
