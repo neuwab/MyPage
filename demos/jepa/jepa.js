@@ -181,7 +181,7 @@
         ctx.fillStyle = "rgba(4, 40, 22, 0.92)";
         ctx.fillRect(x + 5, y + 5, 27, 20);
         ctx.fillStyle = "#a7f3d0";
-        ctx.font = "700 15px ui-monospace, Menlo, monospace";
+        ctx.font = '700 15px "JetBrains Mono", ui-monospace, Menlo, monospace';
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText("T" + (idx + 1), x + 18.5, y + 15.5);

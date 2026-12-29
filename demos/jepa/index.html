@@ -322,7 +322,7 @@
         <div class="row"><span>被扣掉的重叠 patch</span><b id="stat-rem">—</b></div>
         <div class="row"><span>target block 数 M</span><b>4</b></div>
       </div>
-      <p class="hint">采样与官方 I-JEPA 掩码生成器一致：4 个 target block（面积 0.15–0.2，长宽比 0.75–1.5，可重叠）；1 个 context block（面积 0.85–1.0，正方形），扣除与 target 的重叠。每次随机，读数随之变化。</p>
+      <p class="hint">采样规则与官方 I-JEPA 掩码生成器一致：4 个 target block（面积 0.15–0.2，长宽比 0.75–1.5，可重叠）；1 个 context block（面积 0.85–1.0，正方形），扣除与 target 的重叠。每次随机，读数随之变化。<br>注：本实验逐图独立采样，没有模拟训练时「同 GPU 内 context mask 截到同一长度」的批处理截断，所以这里的可见 context 平均约 40%–45%，会高于正文 Table 6 报告的约 25%。</p>
     </div>
   </div>
   <p class="lab-note">演示设定：16×16 patch 网格（论文 ViT-H/14 为 patch14@224 → 16×16；ViT-B/16 为 14×14，逻辑相同）。target 要足够大（跨物体）才有语义，context 要足够 informative（空间分散）才推得出来；context 只保留一部分可见 patch，编码因此很省。</p>
@@ -493,6 +493,6 @@
 </div>
 <script src="../../assets/vendor/katex.min.js"></script>
 <script src="../../assets/topnav.js?v=3"></script>
-<script src="jepa.js?v=1"></script>
+<script src="jepa.js?v=2"></script>
 </body>
 </html>

@@ -1263,10 +1263,12 @@ img_w = pywt.idwt2((LL_w, (LH, HL, HH)), <span class="s">"haar"</span>)</code></
       var T = parseInt(tEl.value, 10);
       var gamma = parseFloat(gEl.value);
       var p = parseFloat(pEl.value);
+      /* 实际绿色比例 p 不能低于绿名单占比 γ：同步下限，避免滑块显示与实际模拟不一致 */
+      pEl.min = gamma.toFixed(2);
+      if (p < gamma) { p = gamma; pEl.value = p.toFixed(2); }
       tv.textContent = T;
       gv.textContent = gamma.toFixed(2);
       pv.textContent = p.toFixed(2);
-      if (p < gamma) p = gamma;
       var rnd = mulberry32(1234 + T * 7 + Math.round(gamma * 100) * 13 + Math.round(p * 100) * 17);
       var G = 0, html = "";
       for (var i = 0; i < T; i++) {
