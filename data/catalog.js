@@ -21,7 +21,7 @@ window.__ALGO_DATA__ = {
       "name": "机器学习",
       "description": "表示学习、负采样、对比学习与相关算法，连接 NLP 与多模态。",
       "color": "#8a5cc2",
-      "count": 5
+      "count": 6
     },
     {
       "id": "computer-vision",
@@ -74,6 +74,75 @@ window.__ALGO_DATA__ = {
     }
   ],
   "items": [
+    {
+      "slug": "jepa",
+      "title": "JEPA：在表征空间里预测世界",
+      "subtitle": "联合嵌入预测架构 · I-JEPA 训练模式 · V-JEPA 2-AC 机器人世界模型",
+      "summary": "从 I-JEPA 的嵌入思想与训练模式讲起：不重建像素，只在表征空间里用 context 预测 target block；逐步拆解多块掩码、EMA target encoder 与 L2 损失，附可交互的掩码采样实验室；再延伸到 V-JEPA / V-JEPA 2 与动作条件世界模型：如何用图像目标在潜空间规划，把 JEPA 用到机器人上。",
+      "category": "machine-learning",
+      "tags": [
+        "JEPA",
+        "自监督学习",
+        "表征学习",
+        "世界模型",
+        "机器人",
+        "V-JEPA",
+        "可交互"
+      ],
+      "keywords": [
+        "JEPA",
+        "Joint-Embedding Predictive Architecture",
+        "联合嵌入预测架构",
+        "I-JEPA",
+        "V-JEPA",
+        "V-JEPA 2",
+        "V-JEPA 2-AC",
+        "LeCun",
+        "杨立昆",
+        "杨乐昆",
+        "自监督学习",
+        "表征学习",
+        "表示学习",
+        "预测表征",
+        "EMA target encoder",
+        "多块掩码",
+        "multi-block masking",
+        "world model",
+        "世界模型",
+        "潜空间规划",
+        "latent planning",
+        "MPC",
+        "CEM",
+        "DINO-WM",
+        "LeJEPA",
+        "机器人",
+        "具身智能"
+      ],
+      "paper": {
+        "title": "Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture",
+        "authors": [
+          "Mahmoud Assran",
+          "Quentin Duval",
+          "Ishan Misra",
+          "Piotr Bojanowski",
+          "Pascal Vincent",
+          "Michael Rabbat",
+          "Yann LeCun",
+          "Nicolas Ballas"
+        ],
+        "year": 2023,
+        "venue": "CVPR 2023",
+        "url": "https://arxiv.org/abs/2301.08243"
+      },
+      "difficulty": "进阶",
+      "status": "已整理",
+      "date": "2026-12-29",
+      "featured": true,
+      "entry": "demos/jepa/index.html",
+      "cover": "demos/jepa/cover.svg",
+      "categoryName": "机器学习",
+      "searchText": "jepa jepa：在表征空间里预测世界 联合嵌入预测架构 · i-jepa 训练模式 · v-jepa 2-ac 机器人世界模型 从 i-jepa 的嵌入思想与训练模式讲起：不重建像素，只在表征空间里用 context 预测 target block；逐步拆解多块掩码、ema target encoder 与 l2 损失，附可交互的掩码采样实验室；再延伸到 v-jepa / v-jepa 2 与动作条件世界模型：如何用图像目标在潜空间规划，把 jepa 用到机器人上。 machine-learning 机器学习 jepa 自监督学习 表征学习 世界模型 机器人 v-jepa 可交互 jepa joint-embedding predictive architecture 联合嵌入预测架构 i-jepa v-jepa v-jepa 2 v-jepa 2-ac lecun 杨立昆 杨乐昆 自监督学习 表征学习 表示学习 预测表征 ema target encoder 多块掩码 multi-block masking world model 世界模型 潜空间规划 latent planning mpc cem dino-wm lejepa 机器人 具身智能 self-supervised learning from images with a joint-embedding predictive architecture mahmoud assran quentin duval ishan misra piotr bojanowski pascal vincent michael rabbat yann lecun nicolas ballas 2023 cvpr 2023 进阶 已整理 2026-12-29"
+    },
     {
       "slug": "graph-knn",
       "title": "graph-based kNN：从 NN-Descent 到 HNSW 与 Vamana",
@@ -1282,6 +1351,7 @@ window.__ALGO_DATA__ = {
     "HNSW",
     "IVF-PQ",
     "ItemCF",
+    "JEPA",
     "KV Cache",
     "LSH",
     "LambdaMART",
@@ -1306,6 +1376,7 @@ window.__ALGO_DATA__ = {
     "TF-IDF",
     "Transformer",
     "UserCF",
+    "V-JEPA",
     "VJP",
     "Vamana",
     "YOLO",
@@ -1313,6 +1384,7 @@ window.__ALGO_DATA__ = {
     "kNN 图",
     "pickle",
     "word2vec",
+    "世界模型",
     "乘积量化",
     "交互可视化",
     "交互实验",
@@ -1347,6 +1419,7 @@ window.__ALGO_DATA__ = {
     "推荐系统",
     "搜索引擎",
     "文本表示",
+    "机器人",
     "次模优化",
     "流算法",
     "深度学习",
@@ -1362,7 +1435,9 @@ window.__ALGO_DATA__ = {
     "综述",
     "自动微分",
     "自然语言处理",
+    "自监督学习",
     "蜜罐",
+    "表征学习",
     "表示学习",
     "视觉表征",
     "角度间隔",
@@ -1385,10 +1460,10 @@ window.__ALGO_DATA__ = {
     "风险管理"
   ],
   "stats": {
-    "items": 21,
+    "items": 22,
     "categories": 9,
     "categoriesUsed": 7,
-    "tags": 114,
-    "lastUpdated": "2026-12-24"
+    "tags": 120,
+    "lastUpdated": "2026-12-29"
   }
 };

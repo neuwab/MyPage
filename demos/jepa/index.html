@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f4f7">
+<title>JEPA：在表征空间里预测世界 · 少年游</title>
+<meta name="description" content="JEPA 联合嵌入预测架构：从 I-JEPA 的嵌入思想与训练模式（多块掩码、EMA target encoder、表征空间 L2），到 V-JEPA 2-AC 如何作为动作条件世界模型用于机器人潜空间规划。含可交互的掩码采样实验室。">
+<link rel="stylesheet" href="../../assets/topnav.css?v=3">
+<link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ar-d" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="var(--mut)"/>
+    </marker>
+  </defs>
+</svg>
+
+<div class="topline"><span id="progress"></span></div>
+<div class="shell">
+
+<header class="mast">
+  <div class="brand"><span class="brandmark" style="width:auto;padding:0 7px">JEPA</span><span>JEPA · 联合嵌入预测架构 <b>· 机器学习</b></span></div>
+  <div class="actions"><button class="ghostbtn" onclick="window.print()" type="button">打印 / 导出 PDF</button></div>
+</header>
+
+<section class="hero" id="top">
+  <div class="eyebrow">Machine Learning · Self-Supervised Learning · World Models</div>
+  <h1>JEPA：<em>在表征空间里预测世界</em></h1>
+  <p>JEPA（Joint-Embedding Predictive Architecture，联合嵌入预测架构）的核心只有一句话：<strong>不重建像素，而是在抽象的表征空间里，用一部分输入去预测另一部分输入的表征。</strong> 本页从 I-JEPA（CVPR 2023）的嵌入思想与训练模式讲起，再延伸到 V-JEPA 2-AC 如何把 JEPA 用作机器人可以规划的潜空间世界模型。</p>
+  <div class="hero-meta">
+    <span class="chip"><strong>I-JEPA</strong> CVPR 2023</span>
+    <span class="chip"><strong>4</strong> target + <strong>1</strong> context</span>
+    <span class="chip"><strong>81.1%</strong> IN-1K linear · ViT-H/16@448</span>
+    <span class="chip"><strong>&lt;1200</strong> GPU-hours</span>
+    <span class="chip"><strong>&lt;62 h</strong> DROID → V-JEPA 2-AC</span>
+  </div>
+  <div class="thesis">
+    <article><small>JEPA · 一句话</small><strong>用 context 的表征 sₓ 与条件 z，去预测 target 的表征 sᵧ：损失在 embedding 空间，不可预测的像素细节被自然剔除。</strong></article>
+    <article><small>机器人 · 一句话</small><strong>把「被遮住的块」换成「动作引起的下一状态」，JEPA 就成为世界模型：用图像目标 s_g 在潜空间里规划动作。</strong></article>
+  </div>
+  <div class="callout"><b>阅读路线：</b>§01 为什么需要 JEPA → §02 五个嵌入观念 → §03 I-JEPA 训练模式 → §04 交互实验室（掩码采样）→ §05 V-JEPA → §06 机器人世界模型 → §07 速查与自检。配套论文：<a href="https://arxiv.org/abs/2301.08243">arXiv:2301.08243</a>。</div>
+</section>
+
+<nav class="topnav" aria-label="章节导航">
+  <a href="#why">01 为什么需要 JEPA</a>
+  <a href="#idea">02 嵌入思想</a>
+  <a href="#train">03 训练模式</a>
+  <a href="#lab">04 掩码实验室</a>
+  <a href="#video">05 V-JEPA</a>
+  <a href="#robot">06 机器人</a>
+  <a href="#cheat">07 速查与自检</a>
+</nav>
+
+<!-- ============ 01 ============ -->
+<section class="lesson" id="why">
+  <div class="lesson-head"><div class="num">01</div><div><h2>为什么需要 JEPA：两条旧路线的两难</h2><div class="subtitle">Invariance (JEA) · Generative (MAE) · 能量模型视角</div></div></div>
+  <div class="thesisline">JEA 把好表征定义为「对增强不变」，生成式把它定义为「能重建像素」；JEPA 说：好表征是<em>能在条件下互相预测</em>。</div>
+  <p class="desc">在 I-JEPA 之前，图像自监督学习基本有两条路线。它们各有硬伤，而 JEPA 想同时避开两者的缺点。</p>
+  <div class="two-col">
+    <div class="minicard">
+      <h3>路线 A · 不变性 / 联合嵌入（JEA）</h3>
+      <p><b>SimCLR · BYOL · DINO · iBOT</b>：对同一张图做两次<strong>手工数据增强</strong>（裁剪、缩放、颜色抖动……），拉近两个视图的 embedding。</p>
+      <p>硬伤：把「什么该不变」写死在增强里；每个样本处理多个视图，计算贵；容易<b>塌缩</b>，要靠负样本或 EMA 等技巧防止；图像增强也难以迁到音频。</p>
+    </div>
+    <div class="minicard">
+      <h3>路线 B · 生成式 / 重建</h3>
+      <p><b>MAE · BEiT · data2vec</b>：遮住输入的一部分，让模型<strong>重建</strong>被遮住的像素或 token。</p>
+      <p>硬伤：学到的特征<b>语义层级偏低</b>，linear probe 明显输给不变性方法；在像素空间重建把容量浪费在不可预测的细节上；还需要 decoder。</p>
+    </div>
+  </div>
+  <p class="desc">I-JEPA 的答案：<strong>保留「联合嵌入」的抽象表征，把「重建」换成「预测表征」</strong>——不需要手工增强，也不需要生成像素。</p>
+
+  <h3>能量模型视角：三种架构的区别在「损失定义在哪个空间」</h3>
+  <p class="desc">LeCun 用能量模型（EBM）的语言描述自监督：给「兼容」的输入对低能量，给「不兼容」的输入对高能量。三种架构的差别，在于<b>能量（损失）定义在哪个空间</b>。</p>
+
+  <div class="arch-stack">
+    <figure class="figure">
+      <figcaption><b>(a) Joint-Embedding Architecture（JEA）</b>　两个视图各自编码，拉近 embedding：D(sₓ, sᵧ) 定义在表征空间——但 y 必须靠人工数据增强造出来。</figcaption>
+      <svg class="diagram" viewBox="0 0 760 140" role="img" aria-label="JEA 架构图：两个视图经各自编码器得到 s_x 与 s_y，比较 D(s_x, s_y)">
+        <rect class="bx" x="4" y="18" width="112" height="36" rx="8"/>
+        <text x="60" y="36" dy=".35em">x · 视图 1</text>
+        <path class="ln" d="M116 36 H160"/>
+        <rect class="bx enc" x="160" y="18" width="128" height="36" rx="8"/>
+        <text x="224" y="36" dy=".35em">x-encoder</text>
+        <path class="ln" d="M288 36 H332"/>
+        <rect class="bx emb" x="332" y="18" width="60" height="36" rx="8"/>
+        <text x="362" y="36" dy=".35em">s<tspan class="sub" dy="4">x</tspan></text>
+        <rect class="bx" x="4" y="86" width="112" height="36" rx="8"/>
+        <text x="60" y="104" dy=".35em">y · 视图 2</text>
+        <path class="ln" d="M116 104 H160"/>
+        <rect class="bx enc" x="160" y="86" width="128" height="36" rx="8"/>
+        <text x="224" y="104" dy=".35em">y-encoder</text>
+        <path class="ln" d="M288 104 H332"/>
+        <rect class="bx emb" x="332" y="86" width="60" height="36" rx="8"/>
+        <text x="362" y="104" dy=".35em">s<tspan class="sub" dy="4">y</tspan></text>
+        <path class="ln" d="M392 36 H420 V70 H448"/>
+        <path class="lnj" d="M392 104 H420 V70"/>
+        <rect class="bx loss" x="448" y="52" width="150" height="36" rx="8"/>
+        <text x="523" y="70" dy=".35em">D(s<tspan class="sub" dy="4">x</tspan><tspan dy="-4">, s</tspan><tspan class="sub" dy="4">y</tspan><tspan dy="-4">)</tspan></text>
+      </svg>
+    </figure>
+
+    <figure class="figure">
+      <figcaption><b>(b) Generative Architecture（生成式 / 重建）</b>　解码器以 z 为条件，直接把 x 还原成 y：D(ŷ, y) 定义在输入（像素）空间；z 提供掩码 / 位置等条件。</figcaption>
+      <svg class="diagram" viewBox="0 0 760 140" role="img" aria-label="生成式架构图：x 经 encoder 与 decoder（条件 z）重建 y，在像素空间比较 D(y_hat, y)">
+        <rect class="bx" x="4" y="18" width="112" height="36" rx="8"/>
+        <text x="60" y="36" dy=".35em">x · 可见部分</text>
+        <path class="ln" d="M116 36 H160"/>
+        <rect class="bx enc" x="160" y="18" width="128" height="36" rx="8"/>
+        <text x="224" y="36" dy=".35em">x-encoder</text>
+        <path class="ln" d="M288 36 H332"/>
+        <rect class="bx pred" x="332" y="18" width="128" height="36" rx="8"/>
+        <text x="396" y="36" dy=".35em">decoder</text>
+        <path class="ln" d="M460 36 H508"/>
+        <rect class="bx" x="508" y="18" width="64" height="36" rx="8"/>
+        <text x="540" y="36" dy=".35em">ŷ</text>
+        <path class="ln" d="M572 36 H590 V64 H608"/>
+        <rect class="bx loss" x="608" y="46" width="148" height="36" rx="8"/>
+        <text x="682" y="64" dy=".35em">D(ŷ, y)</text>
+        <rect class="bx pred" x="332" y="86" width="128" height="36" rx="8"/>
+        <text x="396" y="104" dy=".35em" class="ts">z（mask / 位置）</text>
+        <path class="ln" d="M396 86 V54"/>
+        <rect class="bx" x="608" y="96" width="148" height="36" rx="8"/>
+        <text x="682" y="114" dy=".35em">y · 目标信号</text>
+        <path class="ln" d="M682 96 V82"/>
+      </svg>
+    </figure>
+
+    <figure class="figure">
+      <figcaption><b>(c) Joint-Embedding Predictive Architecture（JEPA）</b>　与生成式同构，区别只有一个、也是决定性的：损失定义在 embedding 空间。predictor 以 z 为条件预测 target encoder 输出的 sᵧ。</figcaption>
+      <svg class="diagram" viewBox="0 0 760 160" role="img" aria-label="JEPA 架构图：context 经 x-encoder 得 s_x，predictor 以位置 mask token 为条件预测 s_y，s_y 由 EMA target encoder 输出，二者在表征空间比较">
+        <rect class="bx" x="4" y="14" width="104" height="36" rx="8"/>
+        <text x="56" y="32" dy=".35em">x · 上下文块</text>
+        <path class="ln" d="M108 32 H132"/>
+        <rect class="bx enc" x="132" y="14" width="128" height="36" rx="8"/>
+        <text x="196" y="32" dy=".35em">x-encoder f<tspan class="sub" dy="4">θ</tspan></text>
+        <path class="ln" d="M260 32 H284"/>
+        <rect class="bx emb" x="284" y="14" width="60" height="36" rx="8"/>
+        <text x="314" y="32" dy=".35em">s<tspan class="sub" dy="4">x</tspan></text>
+        <path class="ln" d="M344 32 H368"/>
+        <rect class="bx pred" x="368" y="14" width="140" height="36" rx="8"/>
+        <text x="438" y="32" dy=".35em">predictor g<tspan class="sub" dy="4">φ</tspan></text>
+        <path class="ln" d="M508 32 H532"/>
+        <rect class="bx emb" x="532" y="14" width="68" height="36" rx="8"/>
+        <text x="566" y="32" dy=".35em">ŝ<tspan class="sub" dy="4">y</tspan></text>
+        <path class="ln" d="M600 32 H624"/>
+        <rect class="bx loss" x="624" y="14" width="132" height="36" rx="8"/>
+        <text x="690" y="32" dy=".35em">D(ŝ<tspan class="sub" dy="4">y</tspan><tspan dy="-4">, s</tspan><tspan class="sub" dy="4">y</tspan><tspan dy="-4">)</tspan></text>
+        <rect class="bx pred" x="368" y="74" width="140" height="36" rx="8"/>
+        <text x="438" y="92" dy=".35em" class="ts">z · 位置 mask token</text>
+        <path class="ln" d="M438 74 V50"/>
+        <rect class="bx" x="4" y="112" width="104" height="36" rx="8"/>
+        <text x="56" y="130" dy=".35em">y · 目标块</text>
+        <path class="ln" d="M108 130 H132"/>
+        <rect class="bx enc" x="132" y="112" width="128" height="36" rx="8"/>
+        <text x="196" y="130" dy=".35em">y-encoder (EMA)</text>
+        <path class="ln" d="M260 130 H284"/>
+        <rect class="bx emb" x="284" y="112" width="60" height="36" rx="8"/>
+        <text x="314" y="130" dy=".35em">s<tspan class="sub" dy="4">y</tspan></text>
+        <path class="ln" d="M344 130 H690 V50"/>
+      </svg>
+    </figure>
+  </div>
+
+  <div class="tablewrap">
+    <table class="data-table">
+      <thead><tr><th>三种范式</th><th>学习信号</th><th>需要的数据</th><th>目标空间</th><th>代表方法</th></tr></thead>
+      <tbody>
+        <tr><td><b>JEA（不变性）</b></td><td>两个增强视图 embedding 一致</td><td>多视图 + 手工增强</td><td>表征</td><td>SimCLR / BYOL / DINO / iBOT</td></tr>
+        <tr><td><b>生成式</b></td><td>重建被遮住的像素 / token</td><td>单图 + mask</td><td>像素 / token</td><td>MAE / BEiT / data2vec</td></tr>
+        <tr><td><b>JEPA</b></td><td>预测另一块的表征</td><td>单图 + mask（无增强）</td><td>表征</td><td>I-JEPA / V-JEPA / V-JEPA 2</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="subtle"><b>一句话总结：</b>JEPA 把「预测」从像素空间搬到表征空间——预测目标由网络自己学出来，只保留值得预测的抽象信息。</div>
+</section>
+
+<!-- ============ 02 ============ -->
+<section class="lesson" id="idea">
+  <div class="lesson-head"><div class="num">02</div><div><h2>嵌入思想：JEPA 到底在学什么</h2><div class="subtitle">Predict in representation space · Condition on z · Break symmetry</div></div></div>
+  <div class="thesisline">好表征不是「对增强不变」，而是<em>在给定条件下可互相预测</em>。</div>
+  <p class="desc">I-JEPA 的设计选择看似零散，其实围绕同一套「嵌入哲学」。理解下面五点，就理解了 JEPA 为什么长这样。</p>
+  <ol class="ideas">
+    <li>
+      <h3>表征是预测的「通用语言」</h3>
+      <p>JEPA 不预测 y 本身，而是预测 y-encoder 输出的表征 s<sub>y</sub>。目标由网络自己学出来：什么该保留、什么该丢弃，由编码器和损失共同决定。结果：<b>不可预测的像素细节天然被剔除</b>，模型被迫去学「物体是什么、姿态如何」。</p>
+      <p class="evi">证据 · 同一套 ViT-L/16、ImageNet-1K 1% 线性探针：预测表征 <b>66.9</b> vs 预测像素 <b>40.7</b>（Table 7）。</p>
+    </li>
+    <li>
+      <h3>「可预测性」取代「增强不变性」</h3>
+      <p>JEA 问「同一张图的两个增强视图，embedding 能不能一样？」；JEPA 问「给定 x 和条件 z，能不能预测 y 的表征？」。所以不需要手工增强、多视图或负样本；它的「正样本对」不是增强出来的，而是<b>同一张图里空间上互补的 block</b>。</p>
+    </li>
+    <li>
+      <h3>隐变量 z 吸收不确定性</h3>
+      <p>预测缺失信息本质多解：看到鸟的身体，被遮住的头可能朝左也可能朝右。predictor 显式以额外变量 z 为条件，把不可预测的部分交给 z。I-JEPA 里 z 是<b>共享可学习的 mask token + 位置嵌入</b>；在机器人场景里，z 可以是<b>动作、隐变量或子目标</b>。</p>
+    </li>
+    <li>
+      <h3>塌缩与不对称架构</h3>
+      <p>任何「比较两个 embedding」的方法都面临表征塌缩。JEPA 用架构而非损失项解决：target encoder 不反传梯度，权重 θ̄ 是 context encoder 的 <b>EMA</b>（0.996 → 1.0）；预测由独立、较窄的 <b>predictor</b> 完成；target 是「在 target encoder 输出上取块」而非 mask 输入再编码。</p>
+    </li>
+    <li>
+      <h3>预测任务的粒度定义语义层级</h3>
+      <p>I-JEPA 把 masking 当作核心超参数：target 块要足够大、足够多，context 要足够 informative 且空间分散。小块可以靠局部纹理猜出来；大块跨越物体，迫使模型理解物体级结构；再大则 context 推不出来。</p>
+      <p class="evi">证据 · target scale：0.075–0.2 → 19.2；0.15–0.2 → 54.2；0.2–0.3 → 33.6（Table 8，ViT-B/16 · 300 ep · 1% linear probe）。</p>
+    </li>
+  </ol>
+  <div class="callout"><b>一句话收束：</b>把 JEPA 看成一个<b>条件能量模型</b>——能量 E(x, y, z) 低 ⇔ predictor 能从 x、z 准确预测 y 的表征。表征空间、条件预测、不对称架构、掩码粒度，都服务于这一个目标。</div>
+</section>
+
+<!-- ============ 03 ============ -->
+<section class="lesson" id="train">
+  <div class="lesson-head"><div class="num">03</div><div><h2>训练模式：I-JEPA 的一步一步</h2><div class="subtitle">Context encoder · Predictor · EMA target encoder · L2 loss</div></div></div>
+  <div class="thesisline">一次前向只看<em>一张图、一个视图</em>：整图编码出 target，只把可见的 context patches 送进 context encoder，predictor 在表征空间里「填」被遮住的块。</div>
+  <p class="desc">I-JEPA 用 Vision Transformer（ViT）把 JEPA 落到图像上。四个角色分工如下——没有 decoder、没有负样本、没有对比项。</p>
+  <div class="tablewrap">
+    <table class="data-table">
+      <thead><tr><th>角色</th><th>网络</th><th>输入 / 输出</th><th>是否反传</th></tr></thead>
+      <tbody>
+        <tr><td><b>context encoder f<sub>θ</sub></b></td><td>ViT</td><td>只编码可见 context patches → s<sub>x</sub></td><td>是（梯度更新 θ）</td></tr>
+        <tr><td><b>predictor g<sub>φ</sub></b></td><td>窄 ViT</td><td>s<sub>x</sub> + 位置 mask token → ŝ<sub>y</sub></td><td>是（梯度更新 φ）</td></tr>
+        <tr><td><b>target encoder f<sub>θ̄</sub></b></td><td>ViT（同架构）</td><td>整图 → patch 级表征 s<sub>y</sub></td><td>否；θ̄ 是 θ 的 EMA</td></tr>
+        <tr><td><b>损失</b></td><td>—</td><td>预测与 target 表征的平均 L2</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>训练循环：五步</h3>
+  <ol class="steplist">
+    <li><b>造 target 视图。</b>整图切 patch → target encoder f<sub>θ̄</sub> 输出每个 patch 的表征 s<sub>y</sub>。<span class="muted">注意：target encoder 看的是完整图像，之后才在输出上取块。</span></li>
+    <li><b>采掩码。</b>独立采 4 个 target block + 1 个 context block，并从 context 中扣除与任何 target 重叠的 patch。</li>
+    <li><b>编码 context。</b>只有可见 context patches 进入 context encoder → s<sub>x</sub>。论文报告平均约 25% 的 patch 可见（Table 6），编码很省。</li>
+    <li><b>预测。</b>对每个 target block i：predictor g<sub>φ</sub>(s<sub>x</sub>, mask tokens of B<sub>i</sub>) → ŝ<sub>y</sub><sup>(i)</sup>，在块内每个 patch 位置给出预测。</li>
+    <li><b>损失与更新。</b>预测表征与 target 表征的 L2；反向传播只更新 θ 和 φ；最后 θ̄ ← τθ̄ + (1−τ)θ，τ 从 0.996 线性增到 1.0。</li>
+  </ol>
+
+  <div class="formula"><span class="math display">\mathcal L(\theta,\phi)=\frac{1}{M}\sum_{i=1}^{M}\sum_{j\in B_i}\left\|\hat{s}_{y,j}-s_{y,j}\right\|_2^2,\qquad \bar{\theta}\leftarrow\tau\bar{\theta}+(1-\tau)\theta</span></div>
+  <p class="desc">其中 s<sub>y</sub> = f<sub>θ̄</sub>(y) 在块 B<sub>i</sub> 上取值（stop-grad），ŝ<sub>y</sub><sup>(i)</sup> = g<sub>φ</sub>(s<sub>x</sub>, {m<sub>j</sub>})，m<sub>j</sub> 为共享可学习向量 + 位置嵌入。</p>
+
+  <h3>默认设置与关键细节</h3>
+  <div class="tablewrap">
+    <table class="data-table">
+      <thead><tr><th>项目</th><th>设置</th></tr></thead>
+      <tbody>
+        <tr><td><b>target blocks</b></td><td>M = 4，scale U(0.15, 0.2)，aspect ratio U(0.75, 1.5)，可互相重叠</td></tr>
+        <tr><td><b>context block</b></td><td>1 个，scale U(0.85, 1.0)，正方形；减去与 target 的重叠</td></tr>
+        <tr><td><b>优化器</b></td><td>AdamW，batch 2048；lr 1e-4 → 1e-3（前 15 ep warmup）→ cosine → 1e-6；weight decay 0.04 → 0.4</td></tr>
+        <tr><td><b>EMA momentum</b></td><td>0.996 → 1.0 线性增加</td></tr>
+        <tr><td><b>预训练</b></td><td>300 epochs（ViT-H/14）；ViT-B/L/16 为 600 epochs</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="subtle"><b>关键细节：</b>target 是在 <b>target encoder 的输出上取块</b>，不是先 mask 输入再编码——这样 target 表征带完整图像上下文，语义更强（Table 11：67.3 vs 56.1）。另外，把 predictor 输出解码回像素可见：不同随机种子下一致的是高层部件与姿态，变化的是精确细节与背景——它在预测「位置的分布」，不是做像素补全。</div>
+
+  <h3>伪代码</h3>
+  <pre class="pseudo"><span class="k">for</span> image <span class="k">in</span> loader:                      <span class="c"># 单视图；无数据增强</span>
+    s_y = <span class="fn">target_encoder</span>(image)          <span class="c"># f_θ̄：整图 → patch 表征</span>
+    ctx_mask, tgt_masks = <span class="fn">sample_masks</span>()   <span class="c"># 1 context + 4 target blocks</span>
+    s_x = <span class="fn">context_encoder</span>(image[ctx_mask]) <span class="c"># 只编码可见 patch</span>
+    loss = 0
+    <span class="k">for</span> B <span class="k">in</span> tgt_masks:
+        s_hat = <span class="fn">predictor</span>(s_x, mask_tokens[B], positions[B])
+        loss += <span class="fn">mean_squared_error</span>(s_hat, s_y[B])
+    loss = loss / <span class="fn">len</span>(tgt_masks)
+    loss.<span class="fn">backward</span>()                        <span class="c"># 只更新 θ, φ</span>
+    <span class="fn">ema_update</span>(target_encoder, context_encoder)  <span class="c"># θ̄ ← τθ̄+(1−τ)θ</span></pre>
+
+  <h3>消融：为什么是这些设计</h3>
+  <p class="desc">统一口径：ViT-B/16 预训练 300 epoch → ImageNet-1K 仅用 1% 标签做 linear probe（Top-1 %），Table 6–10；「预测空间」一行来自 Table 7（ViT-L/16），「mask 在哪」一行来自 Table 11（ViT-H/16）。</p>
+  <div class="tablewrap">
+    <table class="data-table">
+      <thead><tr><th>消融</th><th>设置 → Top-1</th><th>结论</th></tr></thead>
+      <tbody>
+        <tr><td><b>预测空间</b></td><td>表征空间 <b>66.9</b> vs 像素空间 40.7</td><td>表征目标才是语义的来源</td></tr>
+        <tr><td><b>掩码策略</b></td><td>multi-block <b>54.2</b>；单 block 20.2；random 17.6；rasterized 15.5</td><td>多块掩码是关键</td></tr>
+        <tr><td><b>target 大小</b></td><td>0.15–0.2 → <b>54.2</b>；0.075–0.2 → 19.2；0.2–0.3 → 33.6</td><td>太小可猜、太大推不出来</td></tr>
+        <tr><td><b>target 数量</b></td><td>4 → <b>54.2</b>；3 → 48.5；2 → 22.0；1 → 9.0</td><td>多预测几个块</td></tr>
+        <tr><td><b>context 大小</b></td><td>0.85–1.0 → <b>54.2</b>；0.40–1.0 → 31.2</td><td>context 要足够 informative</td></tr>
+        <tr><td><b>mask 在哪</b></td><td>target encoder 输出 <b>67.3</b> vs 输入 56.1</td><td>目标要看完整图像再取块</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>结果速览</h3>
+  <div class="stats-grid">
+    <div class="stat-card"><b>81.1</b><span>ViT-H/16 @448 · ImageNet-1K linear probe（300 ep）</span></div>
+    <div class="stat-card"><b>79.3</b><span>ViT-H/14 · linear probe（300 ep）</span></div>
+    <div class="stat-card"><b>&lt;1200</b><span>GPU-hours 预训练 ViT-H/14（16×A100，&lt;72 h）</span></div>
+    <div class="stat-card"><b>5×</b><span>收敛所需迭代数约为 MAE 的 1/5</span></div>
+  </div>
+  <p class="desc">对比：MAE ViT-H/14 跑 1600 epoch 得 77.2；data2vec ViT-L/16 1600 epoch 77.3；用了手工增强多视图的 iBOT ViT-L/16（250 ep）为 81.0——I-JEPA 用 300 epoch、无增强、单视图就追平了它。低层任务（CLEVR 计数 86.7、深度预测 72.4）也超过 DINO / iBOT：不变性方法偏全局特征，JEPA 保留了局部细节。</p>
+</section>
+
+<!-- ============ 04 ============ -->
+<section class="lesson" id="lab">
+  <div class="lesson-head"><div class="num">04</div><div><h2>交互实验室 · 采一次 I-JEPA 的多块掩码</h2><div class="subtitle">4 target blocks · 1 context block · 16×16 patches</div></div></div>
+  <div class="thesisline">点「重新采样」：<em>亮色</em>是进入 context encoder 的可见 patch，<em>绿框</em>是要预测表征的 target block。</div>
+  <div class="lab-grid">
+    <div class="viz">
+      <canvas id="mask-canvas" width="360" height="360" role="img" aria-label="I-JEPA 多块掩码采样示意图：亮色为可见 context patch，绿框为 target block"></canvas>
+      <div class="legend">
+        <span><i class="sw-ctx"></i>context 可见 patch</span>
+        <span><i class="sw-mask"></i>被遮住 / 不参与编码</span>
+        <span><i class="sw-tgt"></i>target block（要预测其表征）</span>
+      </div>
+    </div>
+    <div class="tool-panel">
+      <div class="btnrow" style="margin-top:0">
+        <button type="button" class="btn pri" id="mask-resample">重新采样掩码</button>
+      </div>
+      <div class="readout" aria-live="polite">
+        <div class="row"><span>可见 context patch</span><b id="stat-ctx">—</b></div>
+        <div class="row"><span>target 区域（并集）</span><b id="stat-tgt">—</b></div>
+        <div class="row"><span>被扣掉的重叠 patch</span><b id="stat-rem">—</b></div>
+        <div class="row"><span>target block 数 M</span><b>4</b></div>
+      </div>
+      <p class="hint">采样与官方 I-JEPA 掩码生成器一致：4 个 target block（面积 0.15–0.2，长宽比 0.75–1.5，可重叠）；1 个 context block（面积 0.85–1.0，正方形），扣除与 target 的重叠。每次随机，读数随之变化。</p>
+    </div>
+  </div>
+  <p class="lab-note">演示设定：16×16 patch 网格（论文 ViT-H/14 为 patch14@224 → 16×16；ViT-B/16 为 14×14，逻辑相同）。target 要足够大（跨物体）才有语义，context 要足够 informative（空间分散）才推得出来；context 只保留一部分可见 patch，编码因此很省。</p>
+</section>
+
+<!-- ============ 05 ============ -->
+<section class="lesson" id="video">
+  <div class="lesson-head"><div class="num">05</div><div><h2>从 I-JEPA 到 V-JEPA：把配方搬到视频</h2><div class="subtitle">I-JEPA (2023) → V-JEPA (2024) → V-JEPA 2 (2025)</div></div></div>
+  <div class="thesisline">目标函数始终只有一个：<em>预测表征</em>。变的只是 mask 从 2D 块变成时空块、数据从图像变成视频。</div>
+  <p class="desc">JEPA 的配方不依赖图像特有的东西：把时间轴加上去、把 mask 换成时空上的 3D 块，就成了视频版 V-JEPA。</p>
+  <div class="tablewrap">
+    <table class="data-table">
+      <thead><tr><th>版本</th><th>数据 / 规模</th><th>关键结果（冻结骨干）</th></tr></thead>
+      <tbody>
+        <tr><td><b>I-JEPA</b><br><span class="n">CVPR 2023</span></td><td>ImageNet-1K；ViT-H/14 300 ep</td><td>IN-1K linear <b>81.1</b>（ViT-H/16@448）；16×A100 &lt;72 h</td></tr>
+        <tr><td><b>V-JEPA</b><br><span class="n">2024</span></td><td>200 万视频；ViT-H/16</td><td>K400 <b>81.9</b> · SSv2 <b>72.2</b> · IN-1K <b>77.9</b></td></tr>
+        <tr><td><b>V-JEPA 2</b><br><span class="n">2025</span></td><td>100 万+ 小时互联网视频</td><td>SSv2 <b>77.3</b> · EK-100 39.7 R@5；+8B LLM：PerceptionTest 84.0 · TempCompass 76.9</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="desc">视频版改了什么？把「空间上被遮住的块」换成<b>时空上的 3D 块（空间 × 时间一起遮）</b>，目标仍是 target encoder 在表征空间里的输出——训练循环完全同构。</p>
+  <div class="subtle"><b>V-JEPA 2-AC：</b>在 V-JEPA 2 之后，用不到 62 小时 DROID 机器人视频后训练出<strong>动作条件世界模型</strong>；在 Franka 机械臂上零样本做 pick &amp; place（§06）。V-JEPA 2.1（2026）继续研究 dense features。</div>
+</section>
+
+<!-- ============ 06 ============ -->
+<section class="lesson" id="robot">
+  <div class="lesson-head"><div class="num">06</div><div><h2>和机器人结合：JEPA 作为世界模型</h2><div class="subtitle">World model · Action-conditioned predictor · Latent planning (MPC)</div></div></div>
+  <div class="thesisline">把「被遮住的块」换成「动作引起的下一状态」，JEPA 就成了机器人可以在里面<em>规划</em>的世界模型。</div>
+  <p class="desc">JEPA 的终极用途不是分类，而是预测。在 LeCun 2022 年的认知架构《A Path Towards Autonomous Machine Intelligence》里，<strong>JEPA 就是世界模型（World Model）</strong>：给定当前状态、动作与隐变量，预测未来的抽象状态。</p>
+
+  <div class="two-col">
+    <div class="minicard"><h3>① 预测要便宜</h3><p>像素级视频预测每一步都要生成整幅画面；表征空间 rollout 只需一次 predictor 前向，适合 MPC 里反复采样。</p></div>
+    <div class="minicard"><h3>② 只预测重要的</h3><p>机器人不需要精确纹理；JEPA 的抽象目标天然忽略无关细节，预测任务相关的状态。</p></div>
+    <div class="minicard"><h3>③ 未来是多解的</h3><p>predictor 以动作 / 隐变量 / 目标为条件，表示「给定动作后可能发生的多种结果」，而不是强行给一个像素均值。</p></div>
+    <div class="minicard"><h3>④ 目标可以是图像</h3><p>把目标帧编码成 s<sub>g</sub>，规划变成「找动作序列使预测终态接近 s<sub>g</sub>」——不需要奖励函数，也不需要任务专用训练。</p></div>
+  </div>
+
+  <h3>LeCun (2022) 的六个模块</h3>
+  <div class="tablewrap">
+    <table class="data-table">
+      <thead><tr><th>模块</th><th>作用</th></tr></thead>
+      <tbody>
+        <tr><td><b>感知 Perception</b></td><td>把观察 o<sub>t</sub> 编码为抽象状态 s<sub>t</sub>（encoder）。</td></tr>
+        <tr><td><b>世界模型 World Model · JEPA</b></td><td>预测：给定 s<sub>t</sub>、动作 a<sub>t</sub>、隐变量 z，输出未来状态 ŝ<sub>t+1</sub> 的表征。</td></tr>
+        <tr><td><b>代价 Cost</b></td><td>intrinsic cost + 可训练 critic：评价状态「有多好」；任务目标常写成到 s<sub>g</sub> 的距离。</td></tr>
+        <tr><td><b>动作器 Actor</b></td><td>提出 / 优化动作序列：采样 + 打分、策略网络，或在潜空间做梯度优化。</td></tr>
+        <tr><td><b>短期记忆</b></td><td>存 key-value 状态，帮世界模型在部分可观测下预测。</td></tr>
+        <tr><td><b>配置器 Configurator</b></td><td>顶层调制：设定目标、子目标、超参数，切换技能。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>训练模式怎么改：动作条件 JEPA</h3>
+  <p class="desc">把 I-JEPA 的「空间上被遮住的块」换成「时间上未来的一帧（或几帧）」，把 mask token 换成动作，训练目标几乎不变：</p>
+  <div class="formula"><span class="math display">\mathcal L_{\text{dyn}}=\left\|g_\phi(s_t,a_t)-s_{t+1}\right\|^2,\qquad s_t=f_\theta(o_t),\;\; s_{t+1}=f_{\bar\theta}(o_{t+1})</span></div>
+  <p class="desc">a<sub>t</sub> 经嵌入后与状态一起作为 predictor 的条件；s<sub>t+1</sub> 来自 EMA target encoder（stop-grad）。数据是离线机器人轨迹，<strong>不需要奖励</strong>。</p>
+
+  <div class="tablewrap">
+    <table class="data-table">
+      <thead><tr><th>I-JEPA（图像自监督）</th><th>动作条件 JEPA（机器人）</th></tr></thead>
+      <tbody>
+        <tr><td>context block x</td><td>当前观察 o<sub>t</sub>（可含多帧历史）</td></tr>
+        <tr><td>target block y</td><td>未来观察 o<sub>t+1</sub>（或 k 步之后）</td></tr>
+        <tr><td>mask token / 位置嵌入 z</td><td>动作 a<sub>t</sub>（+ 本体感觉 / 隐变量 z）</td></tr>
+        <tr><td>target encoder（EMA）</td><td>同一 target encoder 编码未来帧</td></tr>
+        <tr><td>predictor g<sub>φ</sub></td><td>动作条件世界模型 g<sub>φ</sub></td></tr>
+        <tr><td>L2 表征损失</td><td>同样的 L2 表征损失</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>用 JEPA 做规划：图像目标 + 潜空间 MPC</h3>
+  <ol class="steplist">
+    <li><b>编码目标。</b>当前帧 o<sub>t</sub> → s<sub>t</sub>；目标图像 o<sub>g</sub> → s<sub>g</sub> = f<sub>θ</sub>(o<sub>g</sub>)。</li>
+    <li><b>采样候选动作序列。</b>从高斯分布（CEM）采 N 条长度 H 的序列 a<sub>t:t+H</sub>，或随机射击 / 梯度优化。</li>
+    <li><b>在潜空间滚动预测。</b>对每条候选：ŝ<sub>t+1</sub> = g<sub>φ</sub>(s<sub>t</sub>, a<sub>t</sub>)，再以 ŝ<sub>t+1</sub> 为输入继续滚 H 步——全程不生成像素。</li>
+    <li><b>打分并选优。</b>代价 = ‖ŝ<sub>t+H</sub> − s<sub>g</sub>‖²（可加安全 / 平滑项）。CEM 迭代：保留 top-k、更新采样分布、重复若干轮。</li>
+    <li><b>执行与重规划。</b>只执行第一条动作 a<sub>t</sub>；拿到新观察后 t ← t+1，回到第 1 步（MPC / receding horizon）。</li>
+  </ol>
+
+  <figure class="figure">
+    <figcaption><b>在表征空间里规划（Latent planning）</b>　不生成任何未来像素：代价直接在 embedding 空间计算，因此 rollout 很快，也能容忍细节不可预测。<span class="n">（示意图，非实验数据）</span></figcaption>
+    <svg class="diagram" viewBox="0 0 760 250" role="img" aria-label="潜空间规划示意图：当前帧与目标帧经 encoder 编码为 s_t 与 s_g；多条候选动作序列在表征空间滚动，绿色候选终点最接近目标">
+      <rect class="latent" x="230" y="14" width="520" height="226" rx="14"/>
+      <text x="246" y="38" class="ts tsa">表征空间 S（不生成像素）</text>
+
+      <rect class="bx" x="10" y="46" width="104" height="34" rx="8"/>
+      <text x="62" y="63" dy=".35em">当前帧 o<tspan class="sub" dy="4">t</tspan></text>
+      <rect class="bx" x="10" y="162" width="104" height="34" rx="8"/>
+      <text x="62" y="179" dy=".35em">目标帧 o<tspan class="sub" dy="4">g</tspan></text>
+      <rect class="bx enc" x="134" y="92" width="84" height="60" rx="8"/>
+      <text x="176" y="113" dy=".35em">encoder</text>
+      <text x="176" y="134" dy=".35em" class="ts">f<tspan class="sub" dy="3">θ</tspan> (frozen)</text>
+      <path class="ln" d="M114 63 H122 V112 H134"/>
+      <path class="ln" d="M114 179 H122 V132 H134"/>
+      <path class="ln" d="M218 122 H230"/>
+
+      <path class="roll" d="M292 180 L362 198 L438 204 L512 198 L585 186"/>
+      <path class="roll" d="M292 180 L356 142 L414 82 L470 52 L520 42"/>
+      <path class="roll" d="M292 180 L358 174 L426 166 L494 152 L560 142"/>
+      <path class="roll" d="M292 180 L370 152 L452 122 L520 128 L590 120"/>
+      <circle class="dg" cx="585" cy="186" r="4"/>
+      <circle class="dg" cx="520" cy="42" r="4"/>
+      <circle class="dg" cx="560" cy="142" r="4"/>
+      <circle class="dg" cx="590" cy="120" r="4"/>
+
+      <path class="roll-good" d="M292 180 L366 152 L440 142 L512 112 L578 92 L640 62"/>
+      <circle class="dgg" cx="366" cy="152" r="4"/>
+      <circle class="dgg" cx="440" cy="142" r="4"/>
+      <circle class="dgg" cx="512" cy="112" r="4"/>
+      <circle class="dgg" cx="578" cy="92" r="4"/>
+      <circle class="dgg" cx="640" cy="62" r="5"/>
+
+      <circle class="start" cx="292" cy="180" r="6"/>
+      <text x="292" y="200" dy=".35em" class="ts">s<tspan class="sub" dy="3">t</tspan></text>
+      <text x="655" y="50" dy=".35em" class="star">★</text>
+      <text x="655" y="78" dy=".35em" class="ts">s<tspan class="sub" dy="3">g</tspan></text>
+
+      <line x1="246" y1="222" x2="270" y2="222" stroke="var(--green)" stroke-width="3"/>
+      <text x="278" y="222" dy=".35em" class="ts tsa">选中的候选（只执行第一步，然后重规划）</text>
+      <text x="635" y="210" dy=".35em" class="ts">cost = ‖ŝ<tspan class="sub" dy="3">t+H</tspan><tspan dy="-3"> − s</tspan><tspan class="sub" dy="3">g</tspan><tspan dy="-3">‖²</tspan></text>
+    </svg>
+  </figure>
+
+  <div class="callout"><b>真实系统 · V-JEPA 2-AC（Meta，2025）：</b>V-JEPA 2 先在 <b>100 万+ 小时</b>互联网视频上做 action-free JEPA 预训练；随后用 <b>不到 62 小时</b> DROID 机器人视频后训练出动作条件世界模型 <b>V-JEPA 2-AC</b>。部署时在<b>两个实验室的 Franka 机械臂</b>上<b>零样本</b>做 pick &amp; place：不采这些机器人的数据、没有任务特定训练、没有奖励函数——只靠「图像目标 + 潜空间规划」。（arXiv:2506.09985）</div>
+  <p class="desc"><b>DINO-WM</b>（Zhou et al., 2024）是另一条佐证：冻结 DINOv2 的 patch 特征作为表征空间，用离线轨迹训练「给定动作预测下一 patch 特征」的动力学模型，再以目标特征为预测目标做动作序列优化——在迷宫、Push 操作、多粒子等六个环境上零样本规划，无需专家示范、奖励或逆模型。（arXiv:2411.04983）</p>
+
+  <h3>落地清单：把一个 JEPA 接到机器人上</h3>
+  <ol class="steplist">
+    <li><b>选 / 训 encoder。</b>大规模视频或图像上做 action-free JEPA 预训练（或直接用现成 V-JEPA / DINOv2 特征）；先冻结它。</li>
+    <li><b>采轨迹。</b>少量机器人数据 (o<sub>t</sub>, a<sub>t</sub>, o<sub>t+1</sub>)；不需要奖励，也不需要语言标注。</li>
+    <li><b>训 predictor。</b>动作嵌入 + 当前状态 → 下一状态表征（L2）；EMA target encoder + stop-grad 防塌缩。</li>
+    <li><b>定义代价。</b>图像目标：‖ŝ − s<sub>g</sub>‖²；可叠加安全性、平滑性、碰撞惩罚等约束项。</li>
+    <li><b>在线规划。</b>CEM / MPC 在潜空间采样滚动、执行第一步、重规划；实时性要求高时把规划蒸馏成策略网络（actor）。</li>
+  </ol>
+
+  <div class="two-col">
+    <div class="minicard"><h3>还没解决的问题</h3><p>模型被「钻空子」：规划器会利用世界模型的误差（cost hacking），潜空间里「看起来近」不等于物理可达——需要不确定性估计、短 horizon、模型集成。接触动力学、长程任务、实时性也仍是难点。</p></div>
+    <div class="minicard"><h3>三种结合方式</h3><p><b>A · 感知 backbone：</b>冻结 I-JEPA / V-JEPA 当特征提取器接策略或 RL。<b>B · 世界模型（主路线）：</b>动作条件 predictor + 潜空间 MPC——V-JEPA 2-AC、DINO-WM。<b>C · 分层规划：</b>高层 JEPA 预测子目标表征，低层策略去达成；仍在早期。</p></div>
+  </div>
+</section>
+
+<!-- ============ 07 ============ -->
+<section class="lesson" id="cheat">
+  <div class="lesson-head"><div class="num">07</div><div><h2>速查表、边界与两道自检</h2><div class="subtitle">Cheat sheet · Pitfalls · Quick checks</div></div></div>
+  <div class="tablewrap">
+    <table class="data-table">
+      <thead><tr><th>概念</th><th>公式 / 要点</th><th>口径</th></tr></thead>
+      <tbody>
+        <tr><td><b>JEPA 目标</b></td><td class="num-cell">‖ g<sub>φ</sub>(s<sub>x</sub>, z) − s<sub>y</sub> ‖²，s<sub>y</sub> = f<sub>θ̄</sub>(y)</td><td>表征空间；θ̄ 为 EMA，stop-grad</td></tr>
+        <tr><td><b>I-JEPA 掩码</b></td><td class="num-cell">4 target (0.15–0.2, aspect 0.75–1.5) + 1 context (0.85–1.0)</td><td>context 减去与 target 的重叠；无增强、单视图</td></tr>
+        <tr><td><b>EMA</b></td><td class="num-cell">θ̄ ← τθ̄ + (1−τ)θ，τ: 0.996 → 1.0</td><td>target encoder 权重更新；防塌缩</td></tr>
+        <tr><td><b>结果</b></td><td class="num-cell">81.1 IN-1K linear（ViT-H/16@448，300 ep）</td><td>&lt;1200 GPU-hours；16×A100 &lt;72 h</td></tr>
+        <tr><td><b>V-JEPA 2-AC</b></td><td class="num-cell">L<sub>dyn</sub> = ‖ g<sub>φ</sub>(s<sub>t</sub>, a<sub>t</sub>) − s<sub>t+1</sub> ‖²</td><td>&lt;62 h DROID；Franka 零样本图像目标规划</td></tr>
+        <tr><td><b>规划代价</b></td><td class="num-cell">cost = ‖ ŝ<sub>t+H</sub> − s<sub>g</sub> ‖²</td><td>CEM / MPC 在潜空间采样；只执行第一步</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="two-col">
+    <div class="minicard"><h3>边界与常见误区</h3><p>① 不要把「预测表征」误读为「不用 encoder 的预测」：s<sub>y</sub> 本身就是学出来的；② JEPA 仍依赖 EMA / 不对称结构防塌缩（LeJEPA 2025 等理论工作在解释这一点）；③ 论文 Table 6 的 context 比例 0.25 是批次内统一截断后的平均值，单次采样会上下浮动；④ V-JEPA 2-AC 的零样本局限在实验室的 pick &amp; place，不等于通用机器人。</p></div>
+    <div class="minicard"><h3>一句话总结</h3><p>JEPA = 在表征空间的条件预测：用预测性代替增强不变性，用 EMA target encoder 代替负样本；把它从「预测被遮住的块」推广到「预测动作后的下一状态」，就得到可以在潜空间里规划的世界模型。</p></div>
+  </div>
+  <details class="ex"><summary>1. 为什么 JEPA 不重建像素，反而语义更强？</summary><div class="ans">像素里包含大量不可预测的低层细节（纹理、噪声、背景）。把损失放在像素空间会迫使模型把容量花在这些细节上；在表征空间预测时，target encoder 会学出对下游有用的抽象，细节被自然过滤。消融里预测像素直接把 1% linear probe 从 66.9 掉到 40.7（ViT-L/16，Table 7）。</div></details>
+  <details class="ex"><summary>2. 为什么 target encoder 用 EMA 就能防止塌缩？</summary><div class="ans">如果两支 encoder 一起用梯度最小化「预测误差」，它们可以一起输出常数而让损失归零。JEPA 让 target 一侧不接收梯度（stop-grad），并用 θ 的 EMA 缓慢更新 θ̄；再加上独立、较窄的 predictor 造成信息瓶颈，编码器很难靠「变懒」降低损失。具体理论机制仍开放（LeJEPA 2025 给出可证明的替代正则）。</div></details>
+</section>
+
+<p class="foot">少年游 · JEPA：联合嵌入预测架构 · 掩码采样与潜空间示意均在浏览器本地计算</p>
+</div>
+<script src="../../assets/vendor/katex.min.js"></script>
+<script src="../../assets/topnav.js?v=3"></script>
+<script src="jepa.js?v=1"></script>
+</body>
+</html>
